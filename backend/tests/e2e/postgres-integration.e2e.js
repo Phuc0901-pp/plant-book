@@ -28,31 +28,47 @@ async function run() {
   assert.strictEqual(health.body.status, 'ok');
 
   const uniq = `${Date.now()}_${crypto.randomBytes(3).toString('hex')}`;
-  const email = `e2e_owner_${uniq}@tanbao.vn`;
+  const phone = `09${String(Date.now()).slice(-8)}`;
   const password = 'IsoE2ePassword@2026';
 
   const reg = await apiReq('/api/auth/register', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ full_name: 'E2E Chủ Vườn', email, password, phone: `09${String(Date.now()).slice(-8)}` })
+    body: JSON.stringify({ full_name: 'E2E Chủ Vườn', password, phone })
   });
   assert.ok([200, 201].includes(reg.status), `Register failed: ${JSON.stringify(reg.body)}`);
+  const farmerId = reg.body.user && reg.body.user.id;
+  assert.ok(farmerId, 'Registered farmer ID missing');
 
   const login = await apiReq('/api/auth/login', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ identifier: email, password })
+    body: JSON.stringify({ email: phone, password })
   });
-  assert.strictEqual(login.status, 200);
+  assert.strictEqual(login.status, 200, `Farmer login failed: ${JSON.stringify(login.body)}`);
   const tok = login.body.token;
   assert.ok(tok, 'Login JWT missing');
   const authHdr = { Authorization: `Bearer ${tok}`, 'Content-Type': 'application/json' };
 
+  const adminLogin = await apiReq('/api/auth/login', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      email: process.env.ADMIN_EMAIL || 'admin@tanbaocorp.vn',
+      password: process.env.ADMIN_PASSWORD || 'Tanbao@123'
+    })
+  });
+  assert.strictEqual(adminLogin.status, 200, `Admin login failed: ${JSON.stringify(adminLogin.body)}`);
+  const adminTok = adminLogin.body.token;
+  assert.ok(adminTok, 'Admin JWT missing');
+  const adminAuthHdr = { Authorization: `Bearer ${adminTok}`, 'Content-Type': 'application/json' };
+
   const farmRes = await apiReq('/api/farms', {
     method: 'POST',
-    headers: authHdr,
+    headers: adminAuthHdr,
     body: JSON.stringify({
       name: `Vườn E2E ${uniq}`,
+      user_id: farmerId,
       puc_code: `VN-E2E-${uniq.slice(-4)}`,
       area: 10000,
       latitude: 10.95,

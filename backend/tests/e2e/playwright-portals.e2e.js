@@ -38,32 +38,33 @@ async function run() {
     await page.waitForSelector('#login-page, #app', { timeout: 15000 });
 
     const uniq = `${Date.now()}`;
-    const email = `pw_e2e_${uniq}@tanbao.vn`;
+    const phone = `09${uniq.slice(-8)}`;
     const password = 'PlaywrightIso@2026';
 
-    const regRes = await page.evaluate(async ({ emailVal, passVal, u }) => {
+    const regRes = await page.evaluate(async ({ passVal, phoneVal }) => {
       const r = await fetch('/api/auth/register', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ full_name: 'Playwright Farmer', email: emailVal, password: passVal, phone: `09${u.slice(-8)}` })
+        body: JSON.stringify({ full_name: 'Playwright Farmer', password: passVal, phone: phoneVal })
       });
       return { status: r.status, body: await r.json() };
-    }, { emailVal: email, passVal: password, u: uniq });
+    }, { passVal: password, phoneVal: phone });
     assert.ok([200, 201].includes(regRes.status));
 
-    const loginRes = await page.evaluate(async ({ emailVal, passVal }) => {
+    const loginRes = await page.evaluate(async ({ phoneVal, passVal }) => {
       const r = await fetch('/api/auth/login', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ identifier: emailVal, password: passVal })
+        body: JSON.stringify({ email: phoneVal, password: passVal })
       });
       const d = await r.json();
       if (d.token) {
         localStorage.setItem('pb_token', d.token);
         localStorage.setItem('pb_user', JSON.stringify(d.user));
+        localStorage.setItem('user', JSON.stringify(d.user));
       }
       return { status: r.status, token: Boolean(d.token) };
-    }, { emailVal: email, passVal: password });
+    }, { phoneVal: phone, passVal: password });
     assert.strictEqual(loginRes.status, 200);
     assert.strictEqual(loginRes.token, true);
 
