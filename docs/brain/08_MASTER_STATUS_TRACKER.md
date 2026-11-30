@@ -1,5 +1,5 @@
 # 📌 PHÂN KHÚC 08: MA TRẬN TỔNG HỢP TRẠNG THÁI (ĐÃ XONG vs CHƯA LÀM)
-> **Mục đích:** Bảng điều hành nhanh toàn hệ thống **Plant Book `v1.3.7 Build 21`** tại baseline `0e28414`.  
+> **Mục đích:** Bảng điều hành nhanh toàn hệ thống **Plant Book `v1.3.7 Build 21`** tại baseline `9a1b656`.  
 > Mọi mục dưới đây được đối chiếu trực tiếp từ mã nguồn, test suite và kết quả CI thực tế.
 
 ---
@@ -8,13 +8,13 @@
 
 | Phân khúc | Đã hoàn thiện cốt lõi | Đang lỗi / Cần xử lý ngay (P0–P1) | Backlog nâng cấp (P2) |
 | :--- | :---: | :--- | :--- |
-| **01. Backend & DB** | 🟢 95% | 🔴 `npm run migrate:up` fail trên Postgres 16 CI | Read-replica, PgBouncer, Auto-partition |
+| **01. Backend & DB** | 🟢 98% | — (Postgres 16 CI GREEN) | Read-replica, PgBouncer, Auto-partition |
 | **02. An ninh ISO 27001** | 🟢 95% | — | PBKDF2 offline verifier, CodeQL/WAF |
 | **03. AI Bé Mầm v3** | 🟢 90% | — | Mobile Vision chụp lá, `pgvector` RAG, LLM Eval CI |
-| **04. Web Portals & UI** | 🟢 90% | 🟡 Playwright E2E bị chặn bởi DB CI · Verify mobile U417/U460 | Nút Dark Mode Toggle UI, i18n Admin/User |
+| **04. Web Portals & UI** | 🟢 93% | 🟡 Verify Playwright mobile viewport (`375x812`) cho U417/U460 | Nút Dark Mode Toggle UI, i18n Admin/User |
 | **05. Flutter Mobile App** | 🟢 88% | 🟠 Thêm `geolocator` GPS thật · Xóa `5733.9` ở `user_farm_detail_page.dart:170` | Dọn `48` `print()`, bundle font `Inter`, tách 6 God-files, WebView JS diffing, Dark Mode/Tablet |
 | **06. GIS / IoT / NFC** | 🟢 85% | — | Nối MQTT/ESP32 thực địa, Offline map tiles, GS1 Quốc gia |
-| **07. Testing & CI/CD** | 🟢 85% | 🔴 Sửa job `postgres-and-playwright-e2e` trong `ci-quality-gate.yml` | Keystore Play Store & Apple Dist Signing, k6 staging cron |
+| **07. Testing & CI/CD** | 🟢 95% | — (ISO + PG16 + Playwright + Mobile ALL GREEN) | Keystore Play Store & Apple Dist Signing, k6 staging cron |
 
 ---
 
@@ -25,16 +25,14 @@
 3. **Bé Mầm AI Agent v3:** Native Gemini Function Calling (`7` tools), vấn đáp 3 bước, PII redaction, Prompt-Injection sanitizer, DLP leak scanner, Biosecurity/PHI Post-Verifier, RateLimiter + Bulkhead + CircuitBreaker + L0 Cache, Admin AI Training Studio.
 4. **Web PWA 3 Cổng:** Biên dịch SSOT `build-html.js` kèm SHA-256 cache-busting, `SmartAutoRefresh` không giật lag, IndexedDB `tanbao_offline_db`, Notification Bell + Web Push SW, **U417 Collapsible Sidebar** + **U460 Bé Mầm Gooey Radial Menu** (đã fix lỗi che mặt & bị topbar che ở `0e28414`).
 5. **Flutter Mobile `v1.3.7+21`:** SSOT `AppConcepts` & `AppStateStore`, `_MfaOtpDialog`, Hive AES-256 hardened, Offline sync chống trùng, WS backoff `5s..60s`, `SimpleMarkdownText` AI Chat, Desugaring Android, 6-pillar test suite `comprehensive_mobile_suite_test.dart`, **CI Android APK/AAB & iOS IPA GREEN** (`v1.3.7` Release).
-6. **Nghiệp Vụ Nông Nghiệp & Kiểm Định:** Mapbox GL v3 + Chaikin contour, NTAG213 5 lớp, PHI Quarantine Lock + mã lô `PUC-YYYYMMDD-Code`, Open-Meteo ET0, Carbon MRV IPCC Tier-2, **222/222 Backend ISO Tests PASSED**.
+6. **Nghiệp Vụ Nông Nghiệp & Kiểm Định:** Mapbox GL v3 + Chaikin contour, NTAG213 5 lớp, PHI Quarantine Lock + mã lô `PUC-YYYYMMDD-Code`, Open-Meteo ET0, Carbon MRV IPCC Tier-2, **222/222 Backend ISO Tests PASSED** & **Real PostgreSQL 16 + Playwright Chromium E2E GREEN** (`9a1b656`).
 
 ---
 
 ## 3. Danh Sách Việc CHƯA XONG / CẦN LÀM TIẾP (Theo Thứ Tự Ưu Tiên)
 
-### 🔴 P0 — Khẩn cấp (Chặn Quality Gate CI)
-| ID | Hạng mục | File / Vị trí | Tiêu chí hoàn thành (DoD) |
-| :--- | :--- | :--- | :--- |
-| **P0-1** | Sửa lỗi step `Run Migrations on Real PostgreSQL 16` | `.github/workflows/ci-quality-gate.yml`, `backend/db/migrate.js`, `backend/db/migrations/*` | `npm run migrate:up` chạy 2 lần liên tiếp trên Postgres 16 sạch exit 0; toàn bộ job `postgres-and-playwright-e2e` (gồm Playwright Chromium) xanh 🟢 trên `main` |
+### 🟢 P0 — Chặn Quality Gate CI *(Đã giải quyết 100% tại `9a1b656`)*
+- `Run Migrations on Real PostgreSQL 16` + `Run PostgreSQL Integration E2E` + `Run Playwright Browser E2E` đã chuyển sang **GREEN** (Run `46373487320`).
 
 ### 🟠 P1 — Quan trọng (Ảnh hưởng trực tiếp trải nghiệm thực địa & độ tin cậy)
 | ID | Hạng mục | File / Vị trí | Tiêu chí hoàn thành (DoD) |

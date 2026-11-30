@@ -1,6 +1,6 @@
 # 🧪 PHÂN KHÚC 07: KIỂM ĐỊNH (QA/QC), CI/CD & HẠ TẦNG DEVOPS
 > **Phạm vi:** `backend/tests/`, `.github/workflows/`, `docker-compose*`, `NAS_DEPLOYMENT.md`, `backend/services/apmMetricsService.js`  
-> **Trạng thái tổng quan:** 🟡 ISO Master Suite (`222/222`) & Mobile CI (Android/iOS) **GREEN** · **🔴 PostgreSQL 16 + Playwright CI đang FAIL ở bước Migration**
+> **Trạng thái tổng quan:** 🟢 ISO Master Suite (`222/222`), **PostgreSQL 16 + Playwright Chromium E2E** & Mobile CI (Android/iOS) **ALL GREEN**
 
 ---
 
@@ -27,7 +27,7 @@
 | Workflow / Môi trường | Mục đích | Trạng thái mới nhất |
 | :--- | :--- | :---: |
 | **`ci-quality-gate.yml` → Job `iso-qc-qa`** | `node --check` toàn bộ JS + `build-html.js` + `npm run test:iso` (`222/222`) | 🟢 **GREEN** |
-| **`ci-quality-gate.yml` → Job `postgres-and-playwright-e2e`** | Chạy `npm run migrate:up` x2 trên Postgres 16 + Redis 7 + Playwright Chromium + k6 | 🔴 **FAIL tại `Run Migrations on Real PostgreSQL 16`** |
+| **`ci-quality-gate.yml` → Job `postgres-and-playwright-e2e`** | Chạy `npm run migrate:up` x2 trên Postgres 16 + Redis 7 + Playwright Chromium | 🟢 **GREEN** (Run `46373487320`, commit `9a1b656`) |
 | **`build-apk.yml`** | Chạy `flutter test` + Build APK Universal/Split + AAB (`v1.3.7+21`) + GitHub Release | 🟢 **GREEN** (Run `45930831585`, commit `75b24ce`) |
 | **`build-ios.yml`** | Build iOS `.ipa` + OTA `manifest.plist` (`v1.3.7+21`) + GitHub Release | 🟢 **GREEN** (Run `45930831538`, commit `75b24ce`) |
 | **`keep-awake.yml`** | Ping healthcheck giữ server miễn phí/Render không ngủ đông | 🟢 Hoạt động |
@@ -42,7 +42,7 @@
 | Bộ ISO Backend 222/222 test cases + `node --check` + `build-html.js` gate | ✅ Đã xong | Chạy ~2–3s, đạt 100% mỗi commit |
 | GitHub Actions tự động test & đóng gói Android APK/AAB + iOS IPA | ✅ Đã xong | Phát hành `v1.3.7` thành công trên GitHub Releases |
 | OpenMetrics `/metrics` + APM `p50/p95/p99` (`apmMetricsService.js`) | ✅ Đã xong | Bảo vệ bằng `APM_METRICS_TOKEN` |
-| **Sửa lỗi `Run Migrations on Real PostgreSQL 16` trong `ci-quality-gate.yml`** | ⚠️ **ĐANG LỖI (P0)** | Phải đọc log lỗi chạy `npm run migrate:up` trên Postgres 16 sạch, sửa SQL/runner để thông suốt bước Migration lẫn Playwright E2E phía sau |
-| **Chạy lại Playwright Chromium E2E & kiểm tra U417/U460 tự động** | ⏳ Bị chặn bởi lỗi DB | Ngay khi sửa xong migration Postgres 16, bổ sung assertion Playwright cho U417 sidebar & U460 Bé Mầm radial menu |
+| Sửa lỗi `Run Migrations on Real PostgreSQL 16` & E2E trong `ci-quality-gate.yml` | ✅ Đã xong | Đã thông suốt cả 4 bước (`migrate:up` x2, `server`, `test:e2e:pg`, `test:e2e:browser`) và PASS tại Run `46373487320` |
+| **Bổ sung Playwright assertion riêng cho mobile viewport U417/U460** | ⏳ Chưa làm | E2E hiện pass desktop `1366x900` với 0 `pageerror`; nên thêm test mobile `375x812` & mở menu U460 |
 | **Cấu hình Production Code Signing (Google Play Keystore & Apple Distribution Cert)** | ⏳ Chưa làm | Hiện CI build bản debug/unsigned/ad-hoc phục vụ test nội bộ; chưa nạp secrets keystore & provisioning profile để đẩy thẳng Google Play Console / App Store Connect |
 | **k6 200-VU Load Test định kỳ trên Staging** | ⏳ Làm một phần | Đã có cấu hình/biến `k6_target_url` trong workflow dispatch, chưa chạy tự động theo lịch trên môi trường staging thật |

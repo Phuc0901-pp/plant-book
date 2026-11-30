@@ -1,6 +1,6 @@
 # 🎨 PHÂN KHÚC 04: FRONTEND WEB PORTALS (3 CỔNG PWA & UI/UX COMPONENTS)
 > **Phạm vi:** `frontend/admin/`, `frontend/user/`, `frontend/public/`, `frontend/assets/`, `frontend/i18n/`, `backend/scripts/build-html.js`  
-> **Trạng thái tổng quan:** 🟢 SSOT Build & Components mới nhất (U417 + U460) hoàn tất · 🟡 Chưa có Dark Mode Toggle UI & Playwright E2E CI đang bị kẹt ở bước Postgres 16
+> **Trạng thái tổng quan:** 🟢 SSOT Build, U417/U460 & **Playwright Chromium E2E CI GREEN** · ⏳ Chưa có nút Dark Mode Toggle UI
 
 ---
 
@@ -39,6 +39,7 @@
 | Offline-First PWA (`sw.js` + IndexedDB `tanbao_offline_db` + Sync queue) | ✅ Đã xong | Ghi nhật ký/ảnh ngoại tuyến trên cổng User PWA |
 | `SmartAutoRefresh` + Notification Bell + Web Audio + Service Worker Push | ✅ Đã xong | Kiểm định qua Suites `30` & `32` |
 | U417 Collapsible Sidebar + U460 Bé Mầm Gooey Menu + Fix 3 lỗi UI screenshot | ✅ Đã xong | Commit `d9a758a` & `0e28414`, verified 222/222 static QA |
-| **Kiểm thử thị giác trực tiếp (Playwright Chromium E2E + Mobile Viewport cho U417/U460)** | ⚠️ **Chưa verify thực địa** | Job `Real PostgreSQL 16 + Playwright Chromium E2E` đang bị chặn ở bước chạy migration Postgres 16 trước khi tới bước chạy Playwright; đồng thời cần kiểm tra thực tế U417/U460 trên màn hình mobile hẹp (`360px–430px`) |
+| **Playwright Chromium E2E trên 3 cổng (`/user/`, `/admin/`, `/report.html`)** | ✅ Đã xong | Pass 100% ở Run `46373487320` (`9a1b656`) |
+| **Kiểm thử tự động responsive Mobile Viewport (`360px–430px`) cho U417/U460** | ⏳ Chưa làm | E2E hiện test viewport desktop `1366x900`; cần bổ sung test viewport mobile cho tương tác sidebar & menu Bé Mầm |
 | **Nút bật/tắt Dark Mode (`data-theme="dark"`) trên Web Portals** | ⏳ Chưa làm | Token màu tối đã khai báo sẵn trong `u417` và `u460`, nhưng portal chính (`admin/user/public`) vẫn chạy giao diện Sáng cố định, chưa có toggle chuyển theme toàn trang |
 | **Đa ngôn ngữ toàn diện trên Admin & User Portal** | ⏳ Làm một phần | `i18n-engine.js` mới phủ tốt cổng Public/Report; cổng User & Admin chủ yếu hardcode tiếng Việt |

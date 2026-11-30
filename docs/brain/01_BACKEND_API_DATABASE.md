@@ -1,6 +1,6 @@
 # 🗄️ PHÂN KHÚC 01: BACKEND API, SERVICES & CƠ SỞ DỮ LIỆU
 > **Phạm vi:** `backend/server.js`, `backend/routes/`, `backend/services/`, `backend/db/`, `backend/config/`, `backend/utils/`  
-> **Trạng thái tổng quan:** 🟡 Core & Modular Architecture hoàn thiện (**222/222 ISO static/unit tests PASS**) · **⚠️ Đang lỗi migration trên PostgreSQL 16 CI**
+> **Trạng thái tổng quan:** 🟢 Core, Modular Architecture & **PostgreSQL 16 CI hoàn thiện** (**222/222 ISO PASS + Real PG16 E2E PASS**)
 
 ---
 
@@ -66,7 +66,7 @@
 | Hash-chain chống sửa lùi nhật ký (`withFarmHashChainLock`) | ✅ Đã xong | Bảo vệ đồng thời theo Farm + `SAVEPOINT` cho Offline Batch Sync (Suite `17`) |
 | Cache Redis/RAM + `singleflight.js` + `EventBus` | ✅ Đã xong | Tránh duplicate query đồng thời và invalidate cache tức thì |
 | Chuẩn bị kiến trúc Event Sourcing / Soft-delete | ✅ Đã xong | `deleted_at IS NULL` nhất quán trên query cây & nhật ký (Suite `12`) |
-| **Chạy `npm run migrate:up` 2 lần trên PostgreSQL 16 CI sạch** | ⚠️ **Đang lỗi** | Job `Real PostgreSQL 16 + Playwright Chromium E2E` trong `.github/workflows/ci-quality-gate.yml` đang **FAIL** ở bước `Run Migrations on Real PostgreSQL 16`. Cần debug nguyên nhân trên Postgres 16 sạch (xung đột idempotency / `005_*` trùng số / `init.js` vs migration). |
+| **Chạy `npm run migrate:up` 2 lần trên PostgreSQL 16 CI sạch** | ✅ Đã xong | Đã sửa `init.js` (`deleted_at` trước partial index), `migrate.js` (Vanilla PG16 compat cho `009`–`012`), và `reportQueryService.js` (`farm_plots` join qua `farm_id + plot_code`). Job CI Postgres 16 **SUCCESS** ở `9a1b656` (`46373487320`) |
 | Bảng `017_signed_pdf_registry.sql` thừa so với quyết định bỏ `.p12` | ⏳ Tồn đọng nhỏ | Route/UI PAdES `.p12` đã gỡ, nhưng file SQL `017` vẫn chạy trong migrations; nên đánh dấu deprecated hoặc giữ no-op an toàn để không gãy lịch sử migration. |
 | Read-Replica DB & PgBouncer Connection Pooler | ⏳ Chưa làm | Hiện chạy single Postgres pool; chưa có cấu hình tự động tách read/write cho quy mô >10.000 users đồng thời. |
 | Partitioning tự động cho `plant_logs` & `audit_logs` trong runtime | ⏳ Làm một phần | Mới có script chuẩn bị `backend/scripts/migrate_partitioning.js`, chưa bật cron/tự động rotate partition theo năm trên production. |
