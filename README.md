@@ -10,6 +10,7 @@
 > - **Trạng thái kiểm định**: **33 Test Suites · 222 / 222 Test Cases Đạt 100.0% (0 Failed · ~2.04s)**  
 > - **Tiêu chuẩn tuân thủ**: `ISO/IEC 25010` · `ISO/IEC 27001` · `ISO/IEC 29119` · `ISO/IEC 42001` · `ISO 22005` · `ISO 19115` · `VietGAP (TCVN 11892-1:2017)` · `GlobalG.A.P.` · `OWASP Top 10 & LLM Top 10`  
 > - **CI/CD & Quality Gate**: 🟢 [PostgreSQL 16 + Playwright CI](plant-app-deploy/.github/workflows/ci-quality-gate.yml) | 🟢 [Android APK/AAB](https://github.com/Phuc0901-pp/plant-book/actions/workflows/build-apk.yml) | 🟢 [iOS IPA](https://github.com/Phuc0901-pp/plant-book/actions/workflows/build-ios.yml)
+> - **🧠 Bộ Não Hệ Thống Chuẩn Hóa (System Brain SSOT)**: Xem phân tích kiến trúc chi tiết từng phân khúc tại [docs/brain/00_INDEX.md](docs/brain/00_INDEX.md) và ma trận **Đã xong vs Chưa làm** tại [docs/brain/08_MASTER_STATUS_TRACKER.md](docs/brain/08_MASTER_STATUS_TRACKER.md).
 
 ---
 
