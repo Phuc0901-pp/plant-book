@@ -132,7 +132,7 @@ async function run() {
   assert.strictEqual(metricsRes.status, 200);
   assert.ok(String(metricsRes.body).includes('plantbook_http_requests_total'));
 
-  console.log(JSON.stringify({ success: true, e2e: 'postgres-integration', farmId, certUuid }));
+  console.log(JSON.stringify({ success: true, e2e: 'postgres-integration', farmId }));
 }
 
 run().catch(err => {
