@@ -29,7 +29,10 @@ async function run() {
   });
 
   const pageErrors = [];
-  const context = await browser.newContext({ viewport: { width: 1366, height: 900 } });
+  const context = await browser.newContext({
+    viewport: { width: 1366, height: 900 },
+    userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36'
+  });
   const page = await context.newPage();
   page.on('pageerror', err => pageErrors.push(err.message));
 
