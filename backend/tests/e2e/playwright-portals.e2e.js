@@ -68,11 +68,17 @@ async function run() {
     assert.strictEqual(loginRes.status, 200);
     assert.strictEqual(loginRes.token, true);
 
-    await page.reload({ waitUntil: 'domcontentloaded' });
-    await page.waitForSelector('#page-home.active, #app', { timeout: 15000 });
+    await page.reload({ waitUntil: 'load' });
+    await page.waitForFunction(() => {
+      const appEl = document.getElementById('app');
+      return appEl
+        && window.getComputedStyle(appEl).display !== 'none'
+        && typeof window.showPage === 'function'
+        && typeof window.openUserExportLogsModal === 'function';
+    }, { timeout: 15000 });
 
     await page.evaluate(() => {
-      if (typeof window.showPage === 'function') window.showPage('logs');
+      window.showPage('logs');
     });
     await page.waitForTimeout(300);
     const logsActive = await page.evaluate(() => {
