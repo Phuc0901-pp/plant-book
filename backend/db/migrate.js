@@ -34,30 +34,32 @@ function adaptMigrationSqlForEnv(file, sql, caps) {
   }
 
   if ((!caps.has_vault || !caps.has_supabase_roles) && file === '010_phase2_optimization_and_vault.sql') {
-    return sql
-      .replace(/REVOKE ALL ON FUNCTION[\s\S]*?TO service_role;/gi, '')
-      .replace(/DO \$v\$[\s\S]*?END \$v\$;/gi, '')
-      .replace(/CREATE OR REPLACE FUNCTION public\.get_nfc_hmac_secret[\s\S]*?TO service_role;/gi, '')
-      .replace(/ALTER POLICY[\s\S]*?TO anon;/gi, '');
+    return `
+      UPDATE public.plant_logs
+      SET is_deleted = true, deleted_at = COALESCE(deleted_at, NOW())
+      WHERE plant_id IS NULL AND COALESCE(is_deleted, false) = false;
+
+      UPDATE public.plants
+      SET is_deleted = true, deleted_at = COALESCE(deleted_at, NOW()), is_public = false
+      WHERE farm_id IS NULL AND COALESCE(is_deleted, false) = false;
+
+      ALTER TABLE public.users SET (
+        autovacuum_vacuum_scale_factor = 0.05,
+        autovacuum_vacuum_threshold = 10,
+        autovacuum_analyze_scale_factor = 0.05
+      );
+    `;
   }
 
   if (!caps.has_postgis && file === '011_iso_19115_gps_gis_hardening.sql') {
-    return sql
-      .replace(/CREATE EXTENSION IF NOT EXISTS postgis;/gi, '')
-      .replace(/CREATE INDEX IF NOT EXISTS idx_plants_postgis_gist[\s\S]*?longitude IS NOT NULL;/gi, '');
+    const markerIdx = sql.indexOf('CREATE INDEX IF NOT EXISTS idx_plants_postgis_gist');
+    const cleanHead = (markerIdx >= 0 ? sql.slice(0, markerIdx) : sql)
+      .replace(/CREATE EXTENSION IF NOT EXISTS postgis;/gi, '');
+    return cleanHead.trim() || 'SELECT 1;';
   }
 
   if ((!caps.has_sync_tombstones || !caps.has_supabase_roles) && file === '012_enterprise_cleanup_and_security.sql') {
-    let adapted = sql;
-    if (!caps.has_sync_tombstones) {
-      adapted = adapted
-        .replace(/CREATE INDEX IF NOT EXISTS idx_sync_tombstones_deleted_at[\s\S]*?\(deleted_at\);/gi, '')
-        .replace(/DROP FUNCTION IF EXISTS public\.cleanup_old_sync_tombstones[\s\S]*?\$\$;/gi, '');
-    }
-    if (!caps.has_supabase_roles) {
-      adapted = adapted.replace(/DO \$\$[\s\S]*?REVOKE INSERT, UPDATE, DELETE, TRUNCATE ON public\.spatial_ref_sys[\s\S]*?END \$\$;/gi, '');
-    }
-    return adapted.trim() || 'SELECT 1;';
+    return 'SELECT 1;';
   }
 
   return sql;
