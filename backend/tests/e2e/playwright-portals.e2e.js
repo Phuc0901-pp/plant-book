@@ -80,26 +80,23 @@ async function run() {
     await page.evaluate(() => {
       window.showPage('logs');
     });
-    await page.waitForTimeout(300);
-    const logsActive = await page.evaluate(() => {
+    await page.waitForFunction(() => {
       const el = document.getElementById('page-logs');
       return Boolean(el && el.classList.contains('active'));
-    });
-    assert.strictEqual(logsActive, true, 'User logs page failed to activate');
+    }, { timeout: 8000 });
 
     await page.evaluate(() => {
-      if (typeof window.openUserExportLogsModal === 'function') window.openUserExportLogsModal('csv');
+      window.openUserExportLogsModal('csv');
     });
     await page.waitForSelector('#user-export-logs-modal', { state: 'visible', timeout: 8000 });
 
     await page.keyboard.press('Escape');
-    await page.waitForTimeout(150);
-    const modalHiddenAfterEsc = await page.evaluate(() => {
+    await page.waitForFunction(() => {
       const m = document.getElementById('user-export-logs-modal');
       return !m || m.style.display === 'none';
-    });
-    assert.strictEqual(modalHiddenAfterEsc, true, 'Escape key did not close #user-export-logs-modal');
+    }, { timeout: 5000 });
 
+    await page.evaluate(() => localStorage.clear());
     await page.goto(`${BASE_URL}/admin/`, { waitUntil: 'domcontentloaded', timeout: 15000 });
     const adminTitle = await page.title();
     assert.ok(adminTitle.length > 0, 'Admin portal failed to load');
