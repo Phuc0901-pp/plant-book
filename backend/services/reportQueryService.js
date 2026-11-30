@@ -141,7 +141,7 @@ async function queryIsoCareReport(pool, reqUser, query = {}) {
   }
   if (plotId && !isNaN(plotId)) {
     params.push(plotId);
-    conditions.push(`p.plot_id = $${params.length}`);
+    conditions.push(`fp.id = $${params.length}`);
   }
   if (plantId && !isNaN(plantId)) {
     params.push(plantId);
@@ -174,15 +174,15 @@ async function queryIsoCareReport(pool, reqUser, query = {}) {
     SELECT pl.id, pl.plant_id, pl.log_date, pl.log_type, pl.note, pl.details,
            pl.operator_name, pl.equipment_used, pl.batch_code, pl.puc_code,
            pl.is_phi_violation, pl.cost, pl.record_hash, pl.prev_log_hash, pl.is_locked, pl.created_at,
-           p.tree_code, p.plant_type, p.plant_variety, p.farm_id, p.plot_id,
+           p.tree_code, p.plant_type, p.plant_variety, p.farm_id, fp.id as plot_id,
            p.phi_until_date as plant_phi_until_date, p.health_status,
            f.name as farm_name, f.puc_code as farm_puc_code, f.vietgap_cert_number,
-           fp.plot_code, fp.plot_name,
+           COALESCE(fp.plot_code, p.plot_code) as plot_code, fp.plot_name,
            u.full_name as creator_name
     FROM plant_logs pl
     JOIN plants p ON p.id = pl.plant_id
     LEFT JOIN farms f ON f.id = p.farm_id
-    LEFT JOIN farm_plots fp ON fp.id = p.plot_id
+    LEFT JOIN farm_plots fp ON fp.farm_id = p.farm_id AND UPPER(fp.plot_code) = UPPER(p.plot_code)
     LEFT JOIN users u ON u.id = pl.created_by
     ${whereClause}
     ORDER BY pl.log_date DESC, pl.id DESC
