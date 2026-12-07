@@ -28,7 +28,13 @@ router.get('/', auth, async (req, res) => {
       FROM farms f
       LEFT JOIN plants p ON p.farm_id = f.id AND p.deleted_at IS NULL
       LEFT JOIN users u ON u.id = f.user_id
-      LEFT JOIN users u_assigned ON u_assigned.farm_id = f.id AND u_assigned.role != 'admin'
+      LEFT JOIN LATERAL (
+        SELECT id, full_name, email, phone, account_tier, role
+        FROM users
+        WHERE farm_id = f.id AND role != 'admin'
+        ORDER BY (parent_user_id IS NOT NULL) ASC, id ASC
+        LIMIT 1
+      ) u_assigned ON true
     `;
     const params = [];
     if (req.user.role !== 'admin') {
@@ -62,7 +68,13 @@ router.get('/:id', auth, async (req, res) => {
              COALESCE(f.user_id, u_assigned.id) as user_id
       FROM farms f
       LEFT JOIN users u ON u.id = f.user_id
-      LEFT JOIN users u_assigned ON u_assigned.farm_id = f.id AND u_assigned.role != 'admin'
+      LEFT JOIN LATERAL (
+        SELECT id, full_name, email, phone, account_tier, role
+        FROM users
+        WHERE farm_id = f.id AND role != 'admin'
+        ORDER BY (parent_user_id IS NOT NULL) ASC, id ASC
+        LIMIT 1
+      ) u_assigned ON true
       WHERE f.id = $1
       LIMIT 1
     `, [req.params.id]);
@@ -237,7 +249,13 @@ router.get(['/:id/full-dataset', '/:id/export-json'], async (req, res) => {
              COALESCE(u.account_tier, u_assigned.account_tier, 'normal') as owner_account_tier
       FROM farms f
       LEFT JOIN users u ON u.id = f.user_id
-      LEFT JOIN users u_assigned ON u_assigned.farm_id = f.id AND u_assigned.role != 'admin'
+      LEFT JOIN LATERAL (
+        SELECT id, full_name, email, phone, account_tier, role
+        FROM users
+        WHERE farm_id = f.id AND role != 'admin'
+        ORDER BY (parent_user_id IS NOT NULL) ASC, id ASC
+        LIMIT 1
+      ) u_assigned ON true
       WHERE f.id = $1
       LIMIT 1
     `, [farmId]);

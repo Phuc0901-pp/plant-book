@@ -180,4 +180,17 @@ describe('Suite 2: Farms Management, GIS Spatial Algorithms & VietGAP PUC Code',
     expect(feature.geometry.coordinates[0].length).toBe(5);
   });
 
+  it('2.8 Should prevent duplicate farms fan-out when multiple sub-users share farm_id', () => {
+    const fs = require('fs');
+    const path = require('path');
+    const farmsSrc = fs.readFileSync(path.join(__dirname, '../../routes/farms.js'), 'utf8');
+    const usersSrc = fs.readFileSync(path.join(__dirname, '../../routes/users.js'), 'utf8');
+
+    expect(/LEFT\s+JOIN\s+users\s+u_assigned/i.test(farmsSrc)).toBe(false);
+    const lateralMatches = farmsSrc.match(/LEFT\s+JOIN\s+LATERAL\s*\(/gi) || [];
+    expect(lateralMatches.length).toBeGreaterThanOrEqual(3);
+    expect(/ORDER BY \(parent_user_id IS NOT NULL\) ASC,\s*id ASC\s+LIMIT 1/i.test(farmsSrc)).toBe(true);
+    expect(usersSrc.includes("delCacheByPattern('farms_user_')")).toBe(true);
+  });
+
 });

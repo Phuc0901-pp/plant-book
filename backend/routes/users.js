@@ -198,7 +198,7 @@ router.post('/my-team', ensureFarmOwnerPrivilege, async (req, res) => {
       }
     }
 
-    try { await delCacheByPattern('users_'); } catch (_) {}
+    try { await delCacheByPattern('users_'); await delCacheByPattern('farms_user_'); } catch (_) {}
 
     res.status(201).json({
       success: true,
@@ -301,7 +301,7 @@ router.put('/my-team/:id', ensureFarmOwnerPrivilege, async (req, res) => {
       }
     }
 
-    try { await delCacheByPattern('users_'); } catch (_) {}
+    try { await delCacheByPattern('users_'); await delCacheByPattern('farms_user_'); } catch (_) {}
 
     res.json({
       success: true,
@@ -349,7 +349,7 @@ router.delete('/my-team/:id', ensureFarmOwnerPrivilege, async (req, res) => {
     await pool.query('UPDATE plant_logs SET created_by = NULL WHERE created_by = $1', [memberId]);
     await pool.query('DELETE FROM users WHERE id = $1', [memberId]);
 
-    try { await delCacheByPattern('users_'); } catch (_) {}
+    try { await delCacheByPattern('users_'); await delCacheByPattern('farms_user_'); } catch (_) {}
 
     res.json({
       success: true,
