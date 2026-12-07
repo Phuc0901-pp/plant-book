@@ -1243,6 +1243,10 @@ export function applySubRoleUiRestrictions(user) {
     if (btnThresholds) btnThresholds.style.display = 'inline-flex';
     if (btnTeamRbac) btnTeamRbac.style.display = 'inline-flex';
   }
+  document.querySelectorAll('[data-owner-only="true"]').forEach((el) => {
+    if (!el.dataset.origDisplay) el.dataset.origDisplay = el.style.display || '';
+    el.style.display = isSubAccount ? 'none' : el.dataset.origDisplay;
+  });
 
   const subAccountCard = document.getElementById('settings-subaccount-privilege-card');
   if (subAccountCard) {

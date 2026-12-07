@@ -205,6 +205,10 @@ function showApp() {
   if (settingNameEl)  settingNameEl.textContent  = user?.full_name || user?.name || '—';
   if (settingEmailEl) settingEmailEl.textContent = user?.phone || user?.email || '—';
 
+  if (typeof window.applySubRoleUiRestrictions === 'function') {
+    window.applySubRoleUiRestrictions(user);
+  }
+
   if (typeof window.handleRouteFromHash === 'function') {
     window.handleRouteFromHash();
   } else {
