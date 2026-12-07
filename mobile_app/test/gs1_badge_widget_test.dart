@@ -38,7 +38,7 @@ void main() {
 
     final copyBtn = find.text('Sao chép mã bằng chứng');
     expect(copyBtn, findsOneWidget);
-    final size = tester.getSize(find.ancestor(of: copyBtn, matching: find.byType(OutlinedButton)));
+    final size = tester.getSize(find.ancestor(of: copyBtn, matching: find.byWidgetPredicate((w) => w is OutlinedButton)));
     expect(size.height >= 48.0, isTrue);
   });
 
