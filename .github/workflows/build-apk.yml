@@ -23,10 +23,10 @@ jobs:
           distribution: 'temurin'
           java-version: '17'
 
-      - name: Set up Flutter (Pinned Stable v3.27.4)
+      - name: Set up Flutter (Pinned Stable v3.32.0)
         uses: subosito/flutter-action@v2
         with:
-          flutter-version: '3.27.4'
+          flutter-version: '3.32.0'
           channel: 'stable'
           cache: true
 
@@ -66,7 +66,10 @@ jobs:
 
       - name: Run Flutter Unit & Security Tests (FIPS 180-4 / RBAC / Carbon MRV)
         working-directory: mobile_app
-        run: flutter test --reporter expanded
+        shell: bash
+        run: |
+          set -o pipefail
+          flutter test --reporter expanded 2>&1 | tee ../build_error.log
 
       - name: Build Fat Release APK (Universal - Signed TBSG Agtech)
         working-directory: mobile_app
