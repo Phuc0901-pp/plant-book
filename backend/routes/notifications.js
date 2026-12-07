@@ -4,11 +4,8 @@ const pool = require('../config/db');
 const auth = require('../middleware/auth');
 const { getVapidPublicKey, isWebPushConfigured } = require('../services/webPushService');
 const { resolveMetricMeta, validateRulePayload } = require('../modules/alerts/alert.metrics.ssot');
+const { isSubAccountUser, getOwnedAlertRuleSources } = require('../modules/alerts/alert.sources.service');
 const { logAudit } = require('../services/auditLogger');
-
-function isReadOnlySubRole(user) {
-  return Boolean(user && user.role !== 'admin' && user.sub_role === 'auditor_readonly');
-}
 
 router.get('/telemetry-status', auth, async (req, res) => {
   try {
@@ -143,6 +140,19 @@ router.delete('/:id', auth, async (req, res) => {
   }
 });
 
+router.get('/rule-sources', auth, async (req, res) => {
+  try {
+    if (isSubAccountUser(req.user)) {
+      return res.status(403).json({ error: 'Chỉ chủ tài khoản mới có quyền thiết lập quy tắc thông báo tự động.' });
+    }
+    const sources = await getOwnedAlertRuleSources(pool, req.user);
+    return res.json({ success: true, ...sources });
+  } catch (err) {
+    console.error('Error fetching alert rule sources:', err);
+    return res.status(500).json({ error: 'Lỗi server khi tải nguồn trang trại & thiết bị IoT.' });
+  }
+});
+
 router.get('/rules', auth, async (req, res) => {
   try {
     const userId = req.user.id;
@@ -203,8 +213,8 @@ router.post('/rules', auth, async (req, res) => {
       frequency
     } = req.body;
 
-    if (isReadOnlySubRole(req.user)) {
-      return res.status(403).json({ error: 'Tài khoản Chỉ đọc (Auditor) không được phép tạo quy tắc cảnh báo.' });
+    if (isSubAccountUser(req.user)) {
+      return res.status(403).json({ error: 'Chỉ chủ tài khoản mới được phép tạo quy tắc cảnh báo.' });
     }
 
     const validation = validateRulePayload(req.body, { isUpdate: false });
@@ -212,22 +222,23 @@ router.post('/rules', auth, async (req, res) => {
       return res.status(400).json({ error: validation.error });
     }
 
-    if (farm_id && req.user.role !== 'admin') {
+    let resolvedFarmId = null;
+    if (farm_id !== undefined && farm_id !== null && farm_id !== '') {
       const parsedFarmId = parseInt(farm_id, 10);
-      if (isNaN(parsedFarmId) || parsedFarmId <= 0) {
+      if (!Number.isInteger(parsedFarmId) || parsedFarmId <= 0) {
         return res.status(400).json({ error: 'Mã trang trại không hợp lệ.' });
       }
-      const farmCheck = await pool.query('SELECT id, user_id FROM farms WHERE id = $1 AND (is_deleted IS NOT TRUE)', [parsedFarmId]);
-      if (farmCheck.rows.length === 0) {
-        return res.status(404).json({ error: 'Trang trại không tồn tại.' });
+      if (req.user.role !== 'admin') {
+        const farmCheck = await pool.query('SELECT id, user_id FROM farms WHERE id = $1 AND (is_deleted IS NOT TRUE)', [parsedFarmId]);
+        if (farmCheck.rows.length === 0) {
+          return res.status(404).json({ error: 'Trang trại không tồn tại.' });
+        }
+        const fRow = farmCheck.rows[0];
+        if (Number(fRow.user_id) !== Number(req.user.id)) {
+          return res.status(403).json({ error: 'Bạn chỉ được phép cấu hình cảnh báo cho trang trại thuộc quyền sở hữu của mình.' });
+        }
       }
-      const fRow = farmCheck.rows[0];
-      const allowedFarm = Number(fRow.user_id) === Number(req.user.id)
-        || (req.user.parent_user_id && Number(fRow.user_id) === Number(req.user.parent_user_id))
-        || (req.user.farm_id && Number(req.user.farm_id) === Number(fRow.id));
-      if (!allowedFarm) {
-        return res.status(403).json({ error: 'Bạn không có quyền tạo quy tắc cảnh báo cho trang trại này.' });
-      }
+      resolvedFarmId = parsedFarmId;
     }
 
     const catType = category_type || alert_level || 'warning';
@@ -243,7 +254,7 @@ router.post('/rules', auth, async (req, res) => {
       RETURNING *
     `, [
       userId,
-      farm_id || null,
+      resolvedFarmId,
       title.trim(),
       catType,
       metricKey,
@@ -287,8 +298,8 @@ router.post('/rules', auth, async (req, res) => {
 
 router.put('/rules/:id', auth, async (req, res) => {
   try {
-    if (isReadOnlySubRole(req.user)) {
-      return res.status(403).json({ error: 'Tài khoản Chỉ đọc (Auditor) không được phép sửa quy tắc cảnh báo.' });
+    if (isSubAccountUser(req.user)) {
+      return res.status(403).json({ error: 'Chỉ chủ tài khoản mới được phép sửa quy tắc cảnh báo.' });
     }
     const validation = validateRulePayload(req.body, { isUpdate: true });
     if (!validation.ok) {
@@ -297,6 +308,7 @@ router.put('/rules/:id', auth, async (req, res) => {
     const userId = req.user.id;
     const ruleId = req.params.id;
     const {
+      farm_id,
       is_enabled,
       title,
       category_type,
@@ -322,6 +334,27 @@ router.put('/rules/:id', auth, async (req, res) => {
     }
 
     const current = existing.rows[0];
+    let nextFarmId = current.farm_id || null;
+    if (farm_id !== undefined) {
+      if (farm_id === null || farm_id === '') {
+        nextFarmId = null;
+      } else {
+        const parsedFarmId = parseInt(farm_id, 10);
+        if (!Number.isInteger(parsedFarmId) || parsedFarmId <= 0) {
+          return res.status(400).json({ error: 'Mã trang trại không hợp lệ.' });
+        }
+        if (req.user.role !== 'admin') {
+          const farmCheck = await pool.query('SELECT id, user_id FROM farms WHERE id = $1 AND (is_deleted IS NOT TRUE)', [parsedFarmId]);
+          if (farmCheck.rows.length === 0) {
+            return res.status(404).json({ error: 'Trang trại không tồn tại.' });
+          }
+          if (Number(farmCheck.rows[0].user_id) !== Number(req.user.id)) {
+            return res.status(403).json({ error: 'Bạn chỉ được phép gắn trang trại thuộc quyền sở hữu của mình.' });
+          }
+        }
+        nextFarmId = parsedFarmId;
+      }
+    }
     const newEnabled = is_enabled !== undefined ? Boolean(is_enabled) : current.is_enabled;
     const newTitle = title ? title.trim() : current.title;
     const newCatType = category_type || alert_level || current.category_type || 'warning';
@@ -343,29 +376,31 @@ router.put('/rules/:id', auth, async (req, res) => {
     const updateRes = await pool.query(`
       UPDATE user_alert_rules
       SET
-        is_enabled = $1,
-        title = $2,
-        category_type = $3,
-        metric_key = $4,
-        metric_name = $5,
-        operator = $6,
-        threshold_value = $7,
-        unit = $8,
-        action_type = $9,
-        action_recommendation = $10,
-        alert_level = $11,
-        check_offline_iot = $12,
-        check_disease_history = $13,
-        reconfirm_event_type = $14,
-        conditions_json = $15,
-        match_type = $16,
-        notify_time_type = $17,
-        custom_time = $18,
-        frequency = $19,
+        farm_id = $1,
+        is_enabled = $2,
+        title = $3,
+        category_type = $4,
+        metric_key = $5,
+        metric_name = $6,
+        operator = $7,
+        threshold_value = $8,
+        unit = $9,
+        action_type = $10,
+        action_recommendation = $11,
+        alert_level = $12,
+        check_offline_iot = $13,
+        check_disease_history = $14,
+        reconfirm_event_type = $15,
+        conditions_json = $16,
+        match_type = $17,
+        notify_time_type = $18,
+        custom_time = $19,
+        frequency = $20,
         updated_at = NOW()
-      WHERE id = $20 AND user_id = $21
+      WHERE id = $21 AND user_id = $22
       RETURNING *
     `, [
+      nextFarmId,
       newEnabled,
       newTitle,
       newCatType,
@@ -412,8 +447,8 @@ router.put('/rules/:id', auth, async (req, res) => {
 
 router.delete('/rules/:id', auth, async (req, res) => {
   try {
-    if (isReadOnlySubRole(req.user)) {
-      return res.status(403).json({ error: 'Tài khoản Chỉ đọc (Auditor) không được phép xóa quy tắc cảnh báo.' });
+    if (isSubAccountUser(req.user)) {
+      return res.status(403).json({ error: 'Chỉ chủ tài khoản mới được phép xóa quy tắc cảnh báo.' });
     }
     const userId = req.user.id;
     const delRes = await pool.query('DELETE FROM user_alert_rules WHERE id = $1 AND user_id = $2 RETURNING id, title', [req.params.id, userId]);

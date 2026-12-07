@@ -5606,97 +5606,110 @@ window.onerror = function(message, source, lineno, colno, error) {
   </div>
 </div>
 
-<div id="threshold-rule-modal" class="modal-overlay" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.65); z-index:99999; align-items:center; justify-content:center; padding:16px; backdrop-filter:blur(4px);">
-  <div style="background:#ffffff; border-radius:24px; max-width:620px; width:100%; padding:26px; box-shadow:0 24px 50px rgba(0,0,0,0.25); max-height:90vh; overflow-y:auto; position:relative; z-index:100000;">
+<div id="threshold-rule-modal" class="modal-overlay" onclick="if(event.target===this)closeThresholdRuleModal()" style="display:none; position:fixed; inset:0; background:rgba(15,23,42,0.62); z-index:99999; align-items:center; justify-content:center; padding:12px; backdrop-filter:blur(4px);">
+  <div role="dialog" aria-modal="true" aria-labelledby="threshold-modal-title" style="background:#ffffff; border-radius:20px; max-width:660px; width:100%; box-sizing:border-box; padding:22px; box-shadow:0 24px 50px rgba(15,23,42,0.28); max-height:92vh; overflow-y:auto; position:relative; z-index:100000;">
 
-    <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1.5px solid #f1f5f9; padding-bottom:14px; margin-bottom:18px;">
-      <h3 style="margin:0; font-size:18px; font-weight:900; color:#0f172a; display:flex; align-items:center; gap:10px;">
-        <i data-lucide="bell" class="lucide-sm" style="color:#059669; font-size:20px;"></i>
+    <div style="display:flex; justify-content:space-between; align-items:center; gap:12px; border-bottom:1.5px solid #f1f5f9; padding-bottom:12px; margin-bottom:16px;">
+      <h3 style="margin:0; font-size:17.5px; font-weight:800; color:#0f172a; display:flex; align-items:center; gap:10px;">
+        <span style="width:36px; height:36px; border-radius:10px; background:#ecfdf5; color:#059669; display:inline-flex; align-items:center; justify-content:center; flex-shrink:0;">
+          <i data-lucide="bell-ring" class="lucide-sm" aria-hidden="true"></i>
+        </span>
         <span id="threshold-modal-title">Cấu hình Quy tắc Thông báo Tự động</span>
       </h3>
-      <button type="button" class="modal-close modal-close-dark" onclick="closeThresholdRuleModal()" aria-label="Đóng" title="Đóng"><i data-lucide="x"></i></button>
+      <button type="button" class="modal-close modal-close-dark" onclick="closeThresholdRuleModal()" aria-label="Đóng" title="Đóng" style="min-width:44px; min-height:44px; border-radius:12px; display:inline-flex; align-items:center; justify-content:center;"><i data-lucide="x"></i></button>
     </div>
 
-    <form id="threshold-rule-form" onsubmit="saveThresholdRule(event)" style="display:flex; flex-direction:column; gap:16px;">
+    <form id="threshold-rule-form" onsubmit="saveThresholdRule(event)" style="display:flex; flex-direction:column; gap:15px;">
       <input type="hidden" id="rule-id" value="" />
 
       <div>
-        <label style="font-size:13px; font-weight:800; color:#1e293b; display:block; margin-bottom:6px;">1. Tên quy tắc thông báo <span style="color:#ef4444">*</span></label>
-        <input type="text" id="rule-title" placeholder="Ví dụ: Cảnh báo Độ ẩm Đất Tầng 10cm & Dự báo Mưa rào" required style="width:100%; padding:11px 14px; border:1.5px solid #cbd5e1; border-radius:12px; font-size:13.5px; font-weight:600; outline:none;" />
+        <label for="rule-title" style="font-size:13px; font-weight:800; color:#1e293b; display:block; margin-bottom:6px;">1. Tên quy tắc thông báo <span style="color:#dc2626">*</span></label>
+        <input type="text" id="rule-title" placeholder="Ví dụ: Cảnh báo Độ ẩm Đất Tầng 10cm & Dự báo Mưa rào" required style="width:100%; box-sizing:border-box; min-height:44px; padding:10px 14px; border:1.5px solid #cbd5e1; border-radius:12px; font-size:13.5px; font-weight:600; color:#0f172a; outline:none;" />
+      </div>
+
+      <div style="background:#f8fafc; border:1.5px solid #cbd5e1; border-radius:14px; padding:13px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; margin-bottom:7px;">
+          <label for="rule-farm-id" style="font-size:13px; font-weight:800; color:#0f172a; margin:0; display:inline-flex; align-items:center; gap:6px;">
+            <i data-lucide="map-pin" class="lucide-sm" style="color:#059669;" aria-hidden="true"></i> 2. Trang trại sở hữu &amp; Thiết bị IoT <span style="color:#dc2626">*</span>
+          </label>
+          <span id="rule-farm-iot-status" style="font-size:11px; font-weight:700; color:#047857; background:#ecfdf5; border:1px solid #a7f3d0; padding:3px 9px; border-radius:999px;">Đang tải thiết bị IoT...</span>
+        </div>
+        <select id="rule-farm-id" onchange="onRuleFarmChange()" style="width:100%; box-sizing:border-box; min-height:44px; padding:10px 12px; border:1.5px solid #cbd5e1; border-radius:10px; font-size:13px; font-weight:700; color:#0f172a; background:#ffffff; outline:none; cursor:pointer;"></select>
+        <div style="font-size:11.5px; color:#475569; margin-top:5px;">Chỉ chủ trang trại được thiết lập ngưỡng. Danh sách thiết bị &amp; chỉ số bên dưới lấy trực tiếp từ cảm biến gắn cho trang trại này.</div>
       </div>
 
       <div>
-        <label style="font-size:13px; font-weight:800; color:#1e293b; display:block; margin-bottom:8px;">2. Thể loại quy tắc thông báo <span style="color:#ef4444">*</span></label>
-        <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:10px;">
+        <label style="font-size:13px; font-weight:800; color:#1e293b; display:block; margin-bottom:8px;">3. Thể loại quy tắc thông báo <span style="color:#dc2626">*</span></label>
+        <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(150px, 1fr)); gap:10px;">
 
-          <label style="position:relative; border:2px solid #fecaca; background:#fef2f2; padding:10px 8px; border-radius:14px; cursor:pointer; text-align:center; display:flex; flex-direction:column; align-items:center; gap:4px; transition:all 0.2s ease;">
-            <input type="radio" name="rule_category" value="danger" checked onchange="onRuleCategoryChange('danger')" style="position:absolute; top:8px; right:8px; accent-color:#dc2626;" />
-            <i data-lucide="alert-triangle" class="lucide-sm" style="font-size:22px; color:#dc2626; margin-top:2px;"></i>
+          <label style="position:relative; min-height:44px; border:2px solid #fecaca; background:#fef2f2; padding:10px 8px; border-radius:14px; cursor:pointer; text-align:center; display:flex; flex-direction:column; align-items:center; gap:4px; transition:all 0.2s ease;">
+            <input type="radio" name="rule_category" value="danger" checked onchange="onRuleCategoryChange('danger')" style="position:absolute; top:8px; right:8px; accent-color:#dc2626; width:16px; height:16px;" />
+            <i data-lucide="alert-triangle" class="lucide-sm" style="font-size:20px; color:#dc2626; margin-top:2px;" aria-hidden="true"></i>
             <span style="color:#991b1b; font-size:13px; font-weight:800;">Cảnh báo</span>
-            <span style="font-size:10.5px; color:#dc2626; font-weight:600;">Khẩn cấp &amp; Vượt ngưỡng</span>
+            <span style="font-size:10.5px; color:#b91c1c; font-weight:600;">Khẩn cấp &amp; Vượt ngưỡng</span>
           </label>
 
-          <label style="position:relative; border:2px solid #fed7aa; background:#fff7ed; padding:10px 8px; border-radius:14px; cursor:pointer; text-align:center; display:flex; flex-direction:column; align-items:center; gap:4px; transition:all 0.2s ease;">
-            <input type="radio" name="rule_category" value="warning" onchange="onRuleCategoryChange('warning')" style="position:absolute; top:8px; right:8px; accent-color:#d97706;" />
-            <i data-lucide="megaphone" class="lucide-sm" style="font-size:22px; color:#d97706; margin-top:2px;"></i>
+          <label style="position:relative; min-height:44px; border:2px solid #fed7aa; background:#fff7ed; padding:10px 8px; border-radius:14px; cursor:pointer; text-align:center; display:flex; flex-direction:column; align-items:center; gap:4px; transition:all 0.2s ease;">
+            <input type="radio" name="rule_category" value="warning" onchange="onRuleCategoryChange('warning')" style="position:absolute; top:8px; right:8px; accent-color:#d97706; width:16px; height:16px;" />
+            <i data-lucide="megaphone" class="lucide-sm" style="font-size:20px; color:#d97706; margin-top:2px;" aria-hidden="true"></i>
             <span style="color:#92400e; font-size:13px; font-weight:800;">Khuyến cáo</span>
-            <span style="font-size:10.5px; color:#d97706; font-weight:600;">Kỹ thuật canh tác</span>
+            <span style="font-size:10.5px; color:#b45309; font-weight:600;">Kỹ thuật canh tác</span>
           </label>
 
-          <label style="position:relative; border:2px solid #bbf7d0; background:#f0fdf4; padding:10px 8px; border-radius:14px; cursor:pointer; text-align:center; display:flex; flex-direction:column; align-items:center; gap:4px; transition:all 0.2s ease;">
-            <input type="radio" name="rule_category" value="info" onchange="onRuleCategoryChange('info')" style="position:absolute; top:8px; right:8px; accent-color:#16a34a;" />
-            <i data-lucide="info" class="lucide-sm" style="font-size:22px; color:#16a34a; margin-top:2px;"></i>
+          <label style="position:relative; min-height:44px; border:2px solid #bbf7d0; background:#f0fdf4; padding:10px 8px; border-radius:14px; cursor:pointer; text-align:center; display:flex; flex-direction:column; align-items:center; gap:4px; transition:all 0.2s ease;">
+            <input type="radio" name="rule_category" value="info" onchange="onRuleCategoryChange('info')" style="position:absolute; top:8px; right:8px; accent-color:#16a34a; width:16px; height:16px;" />
+            <i data-lucide="info" class="lucide-sm" style="font-size:20px; color:#16a34a; margin-top:2px;" aria-hidden="true"></i>
             <span style="color:#166534; font-size:13px; font-weight:800;">Thông báo</span>
-            <span style="font-size:10.5px; color:#16a34a; font-weight:600;">Xác nhận hệ thống</span>
+            <span style="font-size:10.5px; color:#15803d; font-weight:600;">Xác nhận hệ thống</span>
           </label>
         </div>
       </div>
 
-      <div style="background:#f8fafc; border:1.5px solid #e2e8f0; border-radius:16px; padding:16px;">
-        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
-          <label style="font-size:13px; font-weight:800; color:#1e293b; margin:0;">
-            <i data-lucide="sliders" class="lucide-sm" style="color:#059669;"></i> 3. Thiết lập Điều kiện Kích hoạt
+      <div style="background:#f8fafc; border:1.5px solid #e2e8f0; border-radius:16px; padding:14px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
+          <label style="font-size:13px; font-weight:800; color:#1e293b; margin:0; display:inline-flex; align-items:center; gap:6px;">
+            <i data-lucide="sliders" class="lucide-sm" style="color:#059669;" aria-hidden="true"></i> 4. Thiết lập Điều kiện Kích hoạt IoT
           </label>
-          <button type="button" onclick="addConditionRow()" class="btn-xs" style="background:#ecfdf5; color:#059669; border:1px solid #a7f3d0; border-radius:8px; padding:4px 10px; font-weight:700; cursor:pointer;">
-            <i data-lucide="plus" class="lucide-sm"></i> Thêm điều kiện
+          <button type="button" onclick="addConditionRow()" class="btn-xs" style="min-height:44px; background:#ecfdf5; color:#047857; border:1.5px solid #6ee7b7; border-radius:10px; padding:6px 12px; font-size:12.5px; font-weight:800; cursor:pointer; display:inline-flex; align-items:center; gap:5px;">
+            <i data-lucide="plus" class="lucide-sm" aria-hidden="true"></i> Thêm điều kiện
           </button>
         </div>
 
+        <div id="rule-match-type-box" style="display:flex; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px; font-size:12px; color:#334155;">
+          <span style="font-weight:700;">Tổ hợp điều kiện:</span>
+          <label style="display:inline-flex; align-items:center; gap:5px; cursor:pointer; background:#ffffff; border:1px solid #cbd5e1; border-radius:8px; padding:4px 10px; font-weight:700;">
+            <input type="radio" name="rule_match_type" value="AND" checked onchange="updateRuleConditionsSummary()" style="accent-color:#059669;" /> Thỏa TẤT CẢ (VÀ)
+          </label>
+          <label style="display:inline-flex; align-items:center; gap:5px; cursor:pointer; background:#ffffff; border:1px solid #cbd5e1; border-radius:8px; padding:4px 10px; font-weight:700;">
+            <input type="radio" name="rule_match_type" value="OR" onchange="updateRuleConditionsSummary()" style="accent-color:#059669;" /> Thỏa BẤT KỲ (HOẶC)
+          </label>
+        </div>
+
         <div id="rule-pane-metric" style="display:flex; flex-direction:column; gap:10px;">
-          <div id="rule-conditions-container" style="display:flex; flex-direction:column; gap:8px;">
-          </div>
+          <div id="rule-conditions-container" style="display:flex; flex-direction:column; gap:8px;"></div>
 
           <div id="rule-box-danger-options" style="display:flex; flex-direction:column; gap:8px; margin-top:2px; background:#ffffff; border:1px solid #fed7aa; padding:10px 12px; border-radius:10px;">
-            <label style="display:flex; align-items:center; gap:8px; font-size:12.5px; font-weight:700; color:#991b1b; cursor:pointer; margin:0;">
-              <input type="checkbox" id="rule-check-offline-iot" onchange="updateRuleConditionsSummary()" style="accent-color:#dc2626; width:16px; height:16px; margin:0;" />
+            <label style="display:flex; align-items:center; gap:8px; min-height:36px; font-size:12.5px; font-weight:700; color:#991b1b; cursor:pointer; margin:0;">
+              <input type="checkbox" id="rule-check-offline-iot" onchange="updateRuleConditionsSummary()" style="accent-color:#dc2626; width:18px; height:18px; margin:0; flex-shrink:0;" />
               Kiểm tra thiết bị IoT không có dữ liệu (null hoặc bằng 0)
             </label>
-            <label style="display:flex; align-items:center; gap:8px; font-size:12.5px; font-weight:700; color:#92400e; cursor:pointer; margin:0;">
-              <input type="checkbox" id="rule-check-weather-tomorrow" onchange="updateRuleConditionsSummary()" style="accent-color:#d97706; width:16px; height:16px; margin:0;" />
+            <label style="display:flex; align-items:center; gap:8px; min-height:36px; font-size:12.5px; font-weight:700; color:#92400e; cursor:pointer; margin:0;">
+              <input type="checkbox" id="rule-check-weather-tomorrow" onchange="updateRuleConditionsSummary()" style="accent-color:#d97706; width:18px; height:18px; margin:0; flex-shrink:0;" />
               Kết hợp Dự báo Khí tượng
             </label>
           </div>
 
-          <div id="rule-box-warning-options" style="display:flex; flex-direction:column; gap:8px; margin-top:2px; background:#ffffff; border:1px solid #bbf7d0; padding:10px 12px; border-radius:10px;">
-            <label style="display:flex; align-items:center; gap:8px; font-size:12.5px; font-weight:700; color:#166534; cursor:pointer; margin:0;">
-              <input type="checkbox" id="rule-check-disease-history" checked onchange="updateRuleConditionsSummary()" style="accent-color:#16a34a; width:16px; height:16px; margin:0;" />
+          <div id="rule-box-warning-options" style="display:none; flex-direction:column; gap:8px; margin-top:2px; background:#ffffff; border:1px solid #bbf7d0; padding:10px 12px; border-radius:10px;">
+            <label style="display:flex; align-items:center; gap:8px; min-height:36px; font-size:12.5px; font-weight:700; color:#166534; cursor:pointer; margin:0;">
+              <input type="checkbox" id="rule-check-disease-history" onchange="updateRuleConditionsSummary()" style="accent-color:#16a34a; width:18px; height:18px; margin:0; flex-shrink:0;" />
               Truy cập Lịch sử canh tác: Tự kiểm tra các cây từng ghi nhận bị bệnh để đưa ra khuyến cáo chăm sóc đặc biệt
             </label>
           </div>
-
-          <div id="rule-conditions-summary-box" style="background:#e0f2fe; border:1px solid #bae6fd; border-radius:10px; padding:8px 12px; font-size:12px; color:#0369a1; font-weight:600; display:flex; align-items:flex-start; gap:6px;">
-            <i data-lucide="git-branch" class="lucide-sm" style="margin-top:2px; color:#0284c7;"></i>
-            <div>
-              <span style="font-weight:800; color:#0c4a6e;">Tóm tắt Logic: </span>
-              <span id="rule-conditions-summary">Độ ẩm đất tầng 10cm &lt; 50%</span>
-            </div>
-          </div>
-
         </div>
 
         <div id="rule-pane-info" style="display:none; flex-direction:column; gap:10px;">
           <span style="font-size:12px; font-weight:700; color:#334155;">Loại sự kiện Xác nhận Hệ thống (Reconfirm)</span>
-          <select id="rule-reconfirm-event" style="width:100%; padding:10px 12px; border:1.5px solid #cbd5e1; border-radius:10px; font-size:13px; font-weight:600; outline:none;" onchange="updateRuleConditionsSummary()">
+          <select id="rule-reconfirm-event" style="width:100%; box-sizing:border-box; min-height:44px; padding:10px 12px; border:1.5px solid #cbd5e1; border-radius:10px; font-size:13px; font-weight:600; outline:none;" onchange="updateRuleConditionsSummary()">
             <option value="log_update">Reconfirm toàn bộ hoạt động cập nhật nhật ký canh tác (Tưới nước, Bón phân, Phun thuốc...)</option>
             <option value="harvest">Reconfirm toàn bộ thông tin thu hoạch nông sản</option>
             <option value="disease">Reconfirm thông tin ghi nhận tình trạng sâu bệnh hại</option>
@@ -5704,11 +5717,18 @@ window.onerror = function(message, source, lineno, colno, error) {
           </select>
         </div>
 
+        <div id="rule-conditions-summary-box" style="margin-top:10px; background:#e0f2fe; border:1px solid #7dd3fc; border-radius:10px; padding:9px 12px; font-size:12px; color:#0369a1; font-weight:600; display:flex; align-items:flex-start; gap:6px;">
+          <i data-lucide="git-branch" class="lucide-sm" style="margin-top:2px; color:#0284c7; flex-shrink:0;" aria-hidden="true"></i>
+          <div>
+            <span style="font-weight:800; color:#0c4a6e;">Tóm tắt Logic: </span>
+            <span id="rule-conditions-summary">Độ ẩm đất tầng 10cm &lt; 50%</span>
+          </div>
+        </div>
       </div>
 
       <div>
-        <label style="font-size:13px; font-weight:800; color:#1e293b; display:block; margin-bottom:4px;">4. Hoạt động Canh tác kết hợp</label>
-        <select id="rule-action-type" style="width:100%; padding:10px 12px; border:1.5px solid #cbd5e1; border-radius:10px; font-size:13px; font-weight:600; outline:none;">
+        <label for="rule-action-type" style="font-size:13px; font-weight:800; color:#1e293b; display:block; margin-bottom:4px;">5. Hoạt động Canh tác kết hợp</label>
+        <select id="rule-action-type" style="width:100%; box-sizing:border-box; min-height:44px; padding:10px 12px; border:1.5px solid #cbd5e1; border-radius:10px; font-size:13px; font-weight:600; outline:none;">
           <option value="Tưới nước">Bật/Tắt hệ thống tưới nước rễ</option>
           <option value="Bón phân">Bón bổ sung phân hữu cơ / vi sinh</option>
           <option value="Phun thuốc">Phun thuốc phòng trừ sâu bệnh</option>
@@ -5719,13 +5739,13 @@ window.onerror = function(message, source, lineno, colno, error) {
       </div>
 
       <div style="background:#f8fafc; border:1.5px solid #e2e8f0; border-radius:14px; padding:14px;">
-        <label style="font-size:13px; font-weight:800; color:#1e293b; display:block; margin-bottom:8px;">
-          <i data-lucide="clock" class="lucide-sm" style="color:#059669;"></i> 5. Thời gian Thông báo & Tần suất gửi
+        <label style="font-size:13px; font-weight:800; color:#1e293b; display:flex; align-items:center; gap:6px; margin-bottom:8px;">
+          <i data-lucide="clock" class="lucide-sm" style="color:#059669;" aria-hidden="true"></i> 6. Thời gian Thông báo &amp; Tần suất gửi
         </label>
-        <div style="display:grid; grid-template-columns: 1.4fr 1fr; gap:10px; align-items:start;">
+        <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(210px, 1fr)); gap:10px; align-items:start;">
           <div>
             <span style="font-size:11.5px; font-weight:700; color:#475569; display:block; margin-bottom:4px;">Khung thời gian gửi</span>
-            <select id="rule-notify-time-type" onchange="onNotifyTimeTypeChange()" style="width:100%; padding:9px 12px; border:1.5px solid #cbd5e1; border-radius:10px; font-size:12.5px; font-weight:600; outline:none;">
+            <select id="rule-notify-time-type" onchange="onNotifyTimeTypeChange()" style="width:100%; box-sizing:border-box; min-height:44px; padding:9px 12px; border:1.5px solid #cbd5e1; border-radius:10px; font-size:12.5px; font-weight:600; outline:none;">
               <option value="instant">Thông báo ngay lập tức (Thời gian thực)</option>
               <option value="morning">Buổi sáng sớm (06:00 - 08:00)</option>
               <option value="noon">Buổi trưa (11:00 - 13:00)</option>
@@ -5734,42 +5754,41 @@ window.onerror = function(message, source, lineno, colno, error) {
               <option value="custom">Khung giờ tùy chỉnh</option>
             </select>
             <div id="rule-custom-time-wrapper" style="display:none; margin-top:6px;">
-              <input type="time" id="rule-custom-time" value="07:00" style="width:100%; padding:8px 10px; border:1.5px solid #cbd5e1; border-radius:8px; font-size:12.5px; font-weight:700; outline:none;" />
+              <input type="time" id="rule-custom-time" value="07:00" style="width:100%; box-sizing:border-box; min-height:44px; padding:8px 10px; border:1.5px solid #cbd5e1; border-radius:8px; font-size:12.5px; font-weight:700; outline:none;" />
             </div>
           </div>
 
           <div>
             <span style="font-size:11.5px; font-weight:700; color:#475569; display:block; margin-bottom:4px;">Tần suất gửi</span>
-            <select id="rule-frequency" style="width:100%; padding:9px 12px; border:1.5px solid #cbd5e1; border-radius:10px; font-size:12.5px; font-weight:600; outline:none;">
+            <select id="rule-frequency" style="width:100%; box-sizing:border-box; min-height:44px; padding:9px 12px; border:1.5px solid #cbd5e1; border-radius:10px; font-size:12.5px; font-weight:600; outline:none;">
               <option value="always">Mỗi khi có đo đạc vượt ngưỡng</option>
-              <option value="15min">Tối đa 1 lần / 15 phút</option>
-              <option value="1hour">Tối đa 1 lần / 1 giờ</option>
-              <option value="once_daily">Tối đa 1 lần / ngày</option>
+              <option value="hourly">Tối đa 1 lần / 1 giờ</option>
+              <option value="once_per_day">Tối đa 1 lần / ngày</option>
             </select>
           </div>
         </div>
       </div>
 
       <div>
-        <label style="font-size:13px; font-weight:800; color:#1e293b; display:block; margin-bottom:4px;">6. Nội dung Khuyến nghị / Quy trình Thông báo tự động <span style="color:#ef4444">*</span></label>
-        <textarea id="rule-recommendation" rows="3" placeholder="Ví dụ: Độ ẩm đất tầng 10cm < 50% & Sáng mai dự báo mưa rào. Khuyến nghị tưới bổ sung đến khi độ ẩm đất >= 50%!" required style="width:100%; padding:11px 14px; border:1.5px solid #cbd5e1; border-radius:12px; font-size:13px; outline:none; resize:none;"></textarea>
+        <label for="rule-recommendation" style="font-size:13px; font-weight:800; color:#1e293b; display:block; margin-bottom:4px;">7. Nội dung Khuyến nghị / Quy trình Thông báo tự động <span style="color:#dc2626">*</span></label>
+        <textarea id="rule-recommendation" rows="3" placeholder="Ví dụ: Độ ẩm đất tầng 10cm < 50% & Sáng mai dự báo mưa rào. Khuyến nghị tưới bổ sung đến khi độ ẩm đất >= 50%!" required style="width:100%; box-sizing:border-box; padding:11px 14px; border:1.5px solid #cbd5e1; border-radius:12px; font-size:13px; color:#0f172a; outline:none; resize:vertical;"></textarea>
       </div>
 
       <div style="background:#f1f5f9; border:1px solid #cbd5e1; border-radius:14px; padding:12px;">
-        <span style="font-size:11px; font-weight:800; color:#64748b; text-transform:uppercase; display:block; margin-bottom:6px;"><i data-lucide="eye" class="lucide-sm"></i> Mẫu Thông báo hiển thị cho Nông hộ:</span>
+        <span style="font-size:11px; font-weight:800; color:#475569; text-transform:uppercase; display:flex; align-items:center; gap:5px; margin-bottom:6px;"><i data-lucide="eye" class="lucide-sm" aria-hidden="true"></i> Mẫu Thông báo hiển thị cho Nông hộ:</span>
         <div id="rule-live-preview-box" style="background:#fef2f2; border:1px solid #fecaca; border-radius:12px; padding:10px 12px; display:flex; align-items:flex-start; gap:10px;">
-          <i id="preview-icon" data-lucide="alert-triangle" class="lucide-sm" style="color:#dc2626; font-size:18px; margin-top:2px;"></i>
+          <i id="preview-icon" data-lucide="alert-triangle" class="lucide-sm" style="color:#dc2626; font-size:18px; margin-top:2px; flex-shrink:0;" aria-hidden="true"></i>
           <div>
-            <div id="preview-title" style="font-size:12.5px; font-weight:800; color:#0f172a;">Cảnh báo Độ ẩm Đất Tầng 10cm & Dự báo Mưa rào</div>
-            <div id="preview-message" style="font-size:12px; color:#475569; margin-top:2px;">Độ ẩm đất tầng 10cm < 50% & Sáng mai dự báo mưa rào. Khuyến nghị tưới bổ sung đến khi độ ẩm đất >= 50%!</div>
+            <div id="preview-title" style="font-size:12.5px; font-weight:800; color:#0f172a;">Cảnh báo Độ ẩm Đất Tầng 10cm &amp; Dự báo Mưa rào</div>
+            <div id="preview-message" style="font-size:12px; color:#334155; margin-top:2px;">Độ ẩm đất tầng 10cm &lt; 50% &amp; Sáng mai dự báo mưa rào. Khuyến nghị tưới bổ sung đến khi độ ẩm đất &gt;= 50%!</div>
           </div>
         </div>
       </div>
 
-      <div style="display:flex; justify-content:flex-end; gap:10px; margin-top:4px;">
-        <button type="button" onclick="closeThresholdRuleModal()" style="background:#f1f5f9; color:#475569; border:none; padding:11px 20px; border-radius:12px; font-size:13.5px; font-weight:700; cursor:pointer;">Hủy</button>
-        <button type="submit" style="background:linear-gradient(135deg, #10b981, #047857); color:white; border:none; padding:11px 24px; border-radius:12px; font-size:13.5px; font-weight:800; cursor:pointer; box-shadow:0 4px 14px rgba(16,185,129,0.35);">
-          <i data-lucide="check-circle-2" class="lucide-sm"></i> Lưu Quy tắc Cài đặt
+      <div style="display:flex; justify-content:flex-end; flex-wrap:wrap; gap:10px; margin-top:4px;">
+        <button type="button" onclick="closeThresholdRuleModal()" style="min-height:44px; background:#f1f5f9; color:#334155; border:1px solid #cbd5e1; padding:10px 20px; border-radius:12px; font-size:13.5px; font-weight:700; cursor:pointer;">Hủy</button>
+        <button type="submit" style="min-height:44px; background:linear-gradient(135deg, #10b981, #047857); color:#ffffff; border:none; padding:10px 22px; border-radius:12px; font-size:13.5px; font-weight:800; cursor:pointer; display:inline-flex; align-items:center; gap:7px; box-shadow:0 4px 14px rgba(16,185,129,0.35);">
+          <i data-lucide="check-circle-2" class="lucide-sm" aria-hidden="true"></i> Lưu Quy tắc Cài đặt
         </button>
       </div>
     </form>
@@ -6988,7 +7007,7 @@ if ('serviceWorker' in navigator) {
 <script type="module" src="/user/js/auth.js?v=v1.3.7-eae02089"></script>
 
 <script type="module" src="/user/js/app.js?v=v1.3.7-4f3c5f63"></script>
-<script src="/user/js/router.js?v=v1.3.7-88a32f3f"></script>
+<script src="/user/js/router.js?v=v1.3.7-f337182b"></script>
 <script src="/assets/js/u417-collapsible-sidebar.js?v=v1.3.7-d48cef21"></script>
 <script src="/assets/js/u460-mascot-goo-menu.js?v=v1.3.7-0d641106"></script>
 <script src="/js/smart-auto-refresh.js?v=v1.3.7-7138356c"></script>

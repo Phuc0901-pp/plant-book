@@ -6,11 +6,14 @@
     openNfcModal: { name: 'nfc', argIndex: 0 },
     openFarmDetailView: { name: 'farm', argIndex: 0 },
     openFeatureDetailModal: { name: 'feature', argIndex: 0 },
-    openProUpgradeModal: { name: 'pro', argIndex: -1 }
+    openProUpgradeModal: { name: 'pro', argIndex: -1 },
+    openAddThresholdRuleModal: { name: 'threshold-rule', argIndex: -1 },
+    editThresholdRule: { name: 'threshold-rule', argIndex: 0 }
   };
   var CLOSE_FNS = [
     'closePlantProfileModal', 'closeCareModal', 'closeNfcModal',
-    'closeFarmDetailView', 'closeFeatureDetailModal', 'closeProUpgradeModal'
+    'closeFarmDetailView', 'closeFeatureDetailModal', 'closeProUpgradeModal',
+    'closeThresholdRuleModal'
   ];
   var state = { page: 'home', tab: '', modal: '', id: '', p: '' };
   var restoring = false;
@@ -86,13 +89,17 @@
         closeAllModalsSilently();
       } else {
         setTimeout(function () {
-          Object.keys(MODAL_PARAM_MAP).forEach(function (fn) {
-            var cfg = MODAL_PARAM_MAP[fn];
-            if (cfg.name === parsed.modal && typeof root[fn] === 'function') {
-              restoring = true;
-              try { cfg.argIndex >= 0 && parsed.id ? root[fn](parsed.id) : root[fn](); } finally { restoring = false; }
-            }
+          var matches = Object.keys(MODAL_PARAM_MAP).filter(function (fn) {
+            return MODAL_PARAM_MAP[fn].name === parsed.modal && typeof root[fn] === 'function';
           });
+          var picked = matches.find(function (fn) {
+            return parsed.id ? MODAL_PARAM_MAP[fn].argIndex >= 0 : MODAL_PARAM_MAP[fn].argIndex < 0;
+          }) || matches[0];
+          if (picked) {
+            var cfg = MODAL_PARAM_MAP[picked];
+            restoring = true;
+            try { cfg.argIndex >= 0 && parsed.id ? root[picked](parsed.id) : root[picked](); } finally { restoring = false; }
+          }
         }, 120);
       }
       state = parsed;

@@ -1,5 +1,12 @@
 import { api, API, token } from '../core/api.js';
 import { toast, esc } from '../core/utils.js';
+import {
+  getAlertRuleSources,
+  getOwnedFarms,
+  getDevicesForFarm,
+  getMetricsForDevice,
+  findDeviceIdForMetric
+} from './alert-rule-sources.js';
 
 let _currentRules = [];
 
@@ -105,101 +112,87 @@ export async function loadThresholdRules() {
 }
 window.loadThresholdRules = loadThresholdRules;
 
-const DEVICE_GROUPS = {
-  soil: {
-    id: 'soil',
-    name: 'Cảm biến Đất Đa tầng (Multilayer 7-in-1)',
-    badge: 'Đất đa tầng',
-    metrics: {
-      soil_moisture_10cm: { name: 'Độ ẩm đất tầng 10cm', unit: '%' },
-      soil_moisture_20cm: { name: 'Độ ẩm đất tầng 20cm', unit: '%' },
-      soil_moisture_30cm: { name: 'Độ ẩm đất tầng 30cm', unit: '%' },
-      soil_moisture_50cm: { name: 'Độ ẩm đất tầng 50cm', unit: '%' },
-      soil_temp_10cm:     { name: 'Nhiệt độ đất tầng 10cm', unit: '°C' },
-      soil_temp_20cm:     { name: 'Nhiệt độ đất tầng 20cm', unit: '°C' },
-      soil_ph:            { name: 'Độ pH Đất', unit: 'pH' },
-      soil_ec:            { name: 'Độ EC dẫn điện đất', unit: 'mS/cm' },
-      soil_salinity:      { name: 'Độ mặn đất', unit: '‰' },
-      soil_nitrogen:      { name: 'Dinh dưỡng Nitơ (N)', unit: 'mg/kg' },
-      soil_phosphorus:    { name: 'Dinh dưỡng Phốt pho (P)', unit: 'mg/kg' },
-      soil_potassium:     { name: 'Dinh dưỡng Kali (K)', unit: 'mg/kg' }
-    }
-  },
-  air: {
-    id: 'air',
-    name: 'Trạm Môi trường Không khí (Air Station #01)',
-    badge: 'Không khí',
-    metrics: {
-      air_temp:           { name: 'Nhiệt độ không khí', unit: '°C' },
-      air_humidity:       { name: 'Độ ẩm không khí', unit: '%' },
-      wind_speed:         { name: 'Tốc độ gió', unit: 'km/h' },
-      rainfall:           { name: 'Lượng & Cường độ mưa', unit: 'mm' },
-      uv_index:           { name: 'Chỉ số bức xạ UV', unit: 'Index' },
-      solar_radiation:    { name: 'Cường độ nắng / Bức xạ', unit: 'W/m²' }
-    }
-  },
-  water: {
-    id: 'water',
-    name: 'Môi trường Nước tưới (Bể tưới IoT)',
-    badge: 'Nước tưới',
-    metrics: {
-      water_ph:           { name: 'pH Nước tưới', unit: 'pH' },
-      water_do:           { name: 'Oxy hòa tan (DO)', unit: 'mg/L' },
-      water_turbidity:    { name: 'Độ đục nước', unit: 'NTU' },
-      water_level:        { name: 'Mực nước bể lưu', unit: '%' }
-    }
-  },
-  weather: {
-    id: 'weather',
-    name: 'Dự báo Khí tượng & Thời tiết Nông nghiệp',
-    badge: 'Khí tượng',
-    metrics: {
-      rain_chance:        { name: 'Khả năng mưa ngày mai', unit: '%' },
-      forecast_temp_max:  { name: 'Dự báo Nhiệt độ cao nhất', unit: '°C' },
-      forecast_temp_min:  { name: 'Dự báo Nhiệt độ thấp nhất', unit: '°C' },
-      forecast_humidity:  { name: 'Dự báo Độ ẩm không khí', unit: '%' },
-      forecast_wind:      { name: 'Dự báo Tốc độ gió', unit: 'km/h' }
-    }
-  },
-  custom: {
-    id: 'custom',
-    name: 'Nguồn dữ liệu Khác (Tự nhập tay)',
-    badge: 'Tự nhập',
-    metrics: {}
-  }
-};
-
-function _findDeviceGroupForMetric(metricKey) {
-  if (!metricKey) return 'soil';
-  for (const [devKey, dev] of Object.entries(DEVICE_GROUPS)) {
-    if (dev.metrics && dev.metrics[metricKey]) return devKey;
-  }
-  return 'custom';
+function _selectedRuleFarmId() {
+  const el = document.getElementById('rule-farm-id');
+  return el && el.value ? Number(el.value) : (getOwnedFarms()[0]?.id || 0);
 }
 
-function _getMetricInfo(devKey, metricKey) {
-  return DEVICE_GROUPS[devKey]?.metrics?.[metricKey] || null;
+function _populateRuleFarmSelect(preferredFarmId) {
+  const sel = document.getElementById('rule-farm-id');
+  const statusEl = document.getElementById('rule-farm-iot-status');
+  if (!sel) return 0;
+  const farms = getOwnedFarms();
+  if (farms.length === 0) {
+    sel.innerHTML = '<option value="">Chưa có trang trại sở hữu (Dùng chuẩn SSOT mặc định)</option>';
+    if (statusEl) statusEl.textContent = '0 trang trại sở hữu';
+    return 0;
+  }
+  const activeId = farms.some((f) => Number(f.id) === Number(preferredFarmId))
+    ? Number(preferredFarmId)
+    : Number(farms[0].id);
+  sel.innerHTML = farms.map((f) => {
+    const devCount = (f.devices || []).length;
+    const glnTxt = f.gln ? ` · GLN ${f.gln}` : '';
+    return `<option value="${Number(f.id)}" ${Number(f.id) === activeId ? 'selected' : ''}>${esc(f.name)} (${devCount} thiết bị IoT${esc(glnTxt)})</option>`;
+  }).join('');
+  _updateRuleFarmStatus(activeId);
+  return activeId;
 }
+
+function _updateRuleFarmStatus(farmId) {
+  const statusEl = document.getElementById('rule-farm-iot-status');
+  if (!statusEl) return;
+  const farm = getOwnedFarms().find((f) => Number(f.id) === Number(farmId));
+  const realCount = (farm?.devices || []).length;
+  const glnPart = farm?.gln ? ` · GLN (414) ${farm.gln}` : '';
+  statusEl.textContent = realCount > 0
+    ? `${realCount} thiết bị IoT thật${glnPart}`
+    : `Chưa gắn IoT · Dùng SSOT${glnPart}`;
+  statusEl.style.background = realCount > 0 ? '#ecfdf5' : '#fff7ed';
+  statusEl.style.color = realCount > 0 ? '#047857' : '#b45309';
+  statusEl.style.borderColor = realCount > 0 ? '#a7f3d0' : '#fed7aa';
+}
+
+export function onRuleFarmChange() {
+  const fid = _selectedRuleFarmId();
+  _updateRuleFarmStatus(fid);
+  const devs = getDevicesForFarm(fid);
+  document.querySelectorAll('#rule-conditions-container .rule-condition-row').forEach((row) => {
+    const devSel = row.querySelector('.cond-device');
+    const prevDev = devSel?.value || '';
+    if (devSel) {
+      devSel.innerHTML = devs.map((d) => `<option value="${esc(d.id)}">${esc(d.name)}</option>`).join('');
+      const nextDev = devs.some((d) => String(d.id) === String(prevDev)) ? prevDev : (devs[0]?.id || 'custom');
+      devSel.value = nextDev;
+      onConditionDeviceChange(row.id);
+    }
+  });
+  updateRuleConditionsSummary();
+}
+window.onRuleFarmChange = onRuleFarmChange;
 
 export function addConditionRow(data = null) {
-  const container = document.getElementById('rule-conditions-list');
+  const container = document.getElementById('rule-conditions-container');
   if (!container) return;
 
+  const farmId = _selectedRuleFarmId();
+  const devices = getDevicesForFarm(farmId);
   const rowId = 'cond-' + Date.now() + '-' + Math.random().toString(36).substring(2, 6);
 
-  let devKey = data?.device_source || (data?.metric_key ? _findDeviceGroupForMetric(data.metric_key) : 'soil');
-  if (data?.is_custom) devKey = 'custom';
+  let devId = data?.is_custom ? 'custom' : findDeviceIdForMetric(farmId, data?.metric_key, data?.device_source);
+  const devObj = devices.find((d) => String(d.id) === String(devId)) || devices[0];
+  devId = devObj?.id || 'custom';
 
-  const isCustom = devKey === 'custom';
+  const isCustom = devId === 'custom';
   const customName = data?.custom_name || (isCustom ? data?.metric_name || '' : '');
   const customUnit = data?.custom_unit || (isCustom ? data?.unit || '' : '');
+  const metrics = isCustom ? [] : getMetricsForDevice(farmId, devId);
+  const metricObj = metrics.find((m) => m.metric_key === data?.metric_key) || metrics[0] || { metric_key: 'soil_moisture_10cm', name: 'Độ ẩm đất tầng 10cm', unit: '%', uom: 'P1' };
 
-  const metricKey = isCustom ? '' : (data?.metric_key || Object.keys(DEVICE_GROUPS[devKey]?.metrics || {})[0] || 'soil_moisture_10cm');
+  const metricKey = isCustom ? '' : metricObj.metric_key;
   const operator = data?.operator || '<';
-  const thresholdVal = data?.threshold_value !== undefined ? data.threshold_value : 50;
-
-  const metricInfo = isCustom ? { name: customName, unit: customUnit } : (DEVICE_GROUPS[devKey]?.metrics?.[metricKey] || { name: metricKey, unit: '%' });
-  const unit = metricInfo?.unit || (isCustom ? customUnit : '%');
+  const thresholdVal = data?.threshold_value !== undefined ? data.threshold_value : (data?.value !== undefined ? data.value : 50);
+  const unit = isCustom ? customUnit : (metricObj.unit || '%');
 
   const row = document.createElement('div');
   row.id = rowId;
@@ -207,53 +200,41 @@ export function addConditionRow(data = null) {
   row.style.cssText = 'background:#ffffff; border:1.5px solid #cbd5e1; border-radius:14px; padding:12px 14px; display:flex; flex-direction:column; gap:10px; box-shadow:0 2px 8px rgba(0,0,0,0.03); transition:all 0.2s ease;';
 
   row.innerHTML = `
-    <!-- Row Header -->
     <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px dashed #e2e8f0; padding-bottom:8px;">
-      <div style="display:flex; align-items:center; gap:8px;">
+      <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
         <span class="condition-index-badge" style="font-size:11.5px; font-weight:800; color:#047857; background:#dcfce7; padding:3px 8px; border-radius:6px; display:inline-flex; align-items:center; gap:4px;">
-          <i data-lucide="git-commit" class="lucide-sm"></i> Điều kiện <span class="cond-num"></span>
+          <i data-lucide="git-commit" class="lucide-sm" aria-hidden="true"></i> Điều kiện <span class="cond-num"></span>
         </span>
-        <span class="cond-device-badge" style="font-size:11px; font-weight:700; color:#475569; background:#f1f5f9; padding:3px 8px; border-radius:6px;">
-          ${DEVICE_GROUPS[devKey]?.badge || 'Đất'}
+        <span class="cond-device-badge" style="font-size:11px; font-weight:700; color:#334155; background:#f1f5f9; padding:3px 8px; border-radius:6px;">
+          ${esc(devObj?.badge || 'Cảm biến')}
         </span>
       </div>
-      <button type="button" onclick="removeConditionRow('${rowId}')" title="Xóa điều kiện này" style="background:#fee2e2; border:none; color:#dc2626; width:26px; height:26px; border-radius:6px; font-size:12px; cursor:pointer; display:inline-flex; align-items:center; justify-content:center; transition:background 0.2s;">
-        <i data-lucide="trash-2" class="lucide-sm"></i>
+      <button type="button" onclick="removeConditionRow('${rowId}')" aria-label="Xóa điều kiện này" title="Xóa điều kiện này" style="background:#fee2e2; border:none; color:#dc2626; min-width:36px; min-height:36px; border-radius:8px; font-size:12px; cursor:pointer; display:inline-flex; align-items:center; justify-content:center;">
+        <i data-lucide="trash-2" class="lucide-sm" aria-hidden="true"></i>
       </button>
     </div>
 
-    <!-- Step 1: Device Source Selector -->
     <div>
-      <span style="font-size:11.5px; font-weight:700; color:#475569; display:block; margin-bottom:4px;">
-        1. Chọn Thiết bị IoT / Nguồn dữ liệu:
-      </span>
-      <select class="cond-device" onchange="onConditionDeviceChange('${rowId}')" style="width:100%; padding:8px 10px; border:1.5px solid #cbd5e1; border-radius:8px; font-size:12.5px; font-weight:700; color:#0f172a; outline:none; background:#f8fafc;">
-        ${Object.entries(DEVICE_GROUPS).map(([k, v]) => `
-          <option value="${k}" ${k === devKey ? 'selected' : ''}>${v.name}</option>
-        `).join('')}
+      <span style="font-size:11.5px; font-weight:700; color:#475569; display:block; margin-bottom:4px;">1. Thiết bị IoT của trang trại / Nguồn dữ liệu:</span>
+      <select class="cond-device" onchange="onConditionDeviceChange('${rowId}')" style="width:100%; box-sizing:border-box; min-height:44px; padding:8px 10px; border:1.5px solid #cbd5e1; border-radius:8px; font-size:12.5px; font-weight:700; color:#0f172a; outline:none; background:#f8fafc;">
+        ${devices.map((d) => `<option value="${esc(d.id)}" ${String(d.id) === String(devId) ? 'selected' : ''}>${esc(d.name)}</option>`).join('')}
       </select>
     </div>
 
-    <!-- Step 2: Metric Field & Comparison -->
-    <div style="display:grid; grid-template-columns: 1.8fr 1fr 1.2fr; gap:8px; align-items:center;">
-
-      <!-- Metric Selector or Custom Inputs -->
+    <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(150px, 1fr)); gap:8px; align-items:center;">
       <div class="cond-metric-wrapper">
-        <select class="cond-metric" onchange="onConditionMetricChange('${rowId}')" style="width:100%; padding:9px 10px; border:1.5px solid #cbd5e1; border-radius:8px; font-size:12.5px; font-weight:600; outline:none; display:${isCustom ? 'none' : 'block'};">
-          ${!isCustom && DEVICE_GROUPS[devKey]?.metrics ? Object.entries(DEVICE_GROUPS[devKey].metrics).map(([k, v]) => `
-            <option value="${k}" ${k === metricKey ? 'selected' : ''}>${v.name} (${v.unit})</option>
-          `).join('') : ''}
+        <select class="cond-metric" onchange="onConditionMetricChange('${rowId}')" style="width:100%; box-sizing:border-box; min-height:44px; padding:9px 10px; border:1.5px solid #cbd5e1; border-radius:8px; font-size:12.5px; font-weight:600; outline:none; display:${isCustom ? 'none' : 'block'};">
+          ${!isCustom ? metrics.map((m) => `<option value="${esc(m.metric_key)}" ${m.metric_key === metricKey ? 'selected' : ''}>${esc(m.name)} (${esc(m.unit || m.uom || '')})</option>`).join('') : ''}
         </select>
 
         <div class="cond-custom-fields" style="display:${isCustom ? 'flex' : 'none'}; gap:6px;">
-          <input type="text" class="cond-custom-name" value="${esc(customName)}" placeholder="Tên chỉ số (VD: CO2)" oninput="updateRuleConditionsSummary()" style="flex:1; padding:8px 10px; border:1.5px solid #cbd5e1; border-radius:8px; font-size:12px; font-weight:600; outline:none;" />
-          <input type="text" class="cond-custom-unit" value="${esc(customUnit)}" placeholder="Đơn vị (ppm)" oninput="onCustomUnitInput('${rowId}')" style="width:75px; padding:8px 8px; border:1.5px solid #cbd5e1; border-radius:8px; font-size:12px; font-weight:700; outline:none; text-align:center;" />
+          <input type="text" class="cond-custom-name" value="${esc(customName)}" placeholder="Tên chỉ số (VD: CO2)" oninput="updateRuleConditionsSummary()" style="flex:1; min-width:0; min-height:44px; padding:8px 10px; border:1.5px solid #cbd5e1; border-radius:8px; font-size:12px; font-weight:600; outline:none;" />
+          <input type="text" class="cond-custom-unit" value="${esc(customUnit)}" placeholder="Đơn vị" oninput="onCustomUnitInput('${rowId}')" style="width:72px; min-height:44px; padding:8px 8px; border:1.5px solid #cbd5e1; border-radius:8px; font-size:12px; font-weight:700; outline:none; text-align:center;" />
         </div>
       </div>
 
-      <!-- Operator -->
       <div>
-        <select class="cond-operator" onchange="updateRuleConditionsSummary()" style="width:100%; padding:9px 10px; border:1.5px solid #cbd5e1; border-radius:8px; font-size:12.5px; font-weight:600; outline:none;">
+        <select class="cond-operator" onchange="updateRuleConditionsSummary()" style="width:100%; box-sizing:border-box; min-height:44px; padding:9px 10px; border:1.5px solid #cbd5e1; border-radius:8px; font-size:12.5px; font-weight:600; outline:none;">
           <option value="<" ${operator === '<' ? 'selected' : ''}>Nhỏ hơn (&lt;)</option>
           <option value="<=" ${operator === '<=' ? 'selected' : ''}>Nhỏ hơn hoặc bằng (&le;)</option>
           <option value=">" ${operator === '>' ? 'selected' : ''}>Lớn hơn (&gt;)</option>
@@ -262,15 +243,15 @@ export function addConditionRow(data = null) {
         </select>
       </div>
 
-      <!-- Threshold Value & Unit -->
       <div style="display:flex; align-items:center; gap:4px;">
-        <input type="number" step="any" class="cond-value" value="${thresholdVal}" placeholder="50" oninput="updateRuleConditionsSummary()" style="width:100%; min-width:60px; padding:9px 10px; border:1.5px solid #cbd5e1; border-radius:8px; font-size:12.5px; font-weight:700; outline:none;" />
-        <span class="cond-unit" style="background:#f1f5f9; border:1px solid #cbd5e1; padding:7px 10px; border-radius:8px; font-size:12px; font-weight:800; color:#475569; min-width:32px; text-align:center;">${unit || '%'}</span>
+        <input type="number" step="any" class="cond-value" value="${esc(String(thresholdVal))}" placeholder="50" oninput="updateRuleConditionsSummary()" style="width:100%; min-width:60px; box-sizing:border-box; min-height:44px; padding:9px 10px; border:1.5px solid #cbd5e1; border-radius:8px; font-size:12.5px; font-weight:700; outline:none;" />
+        <span class="cond-unit" style="background:#f1f5f9; border:1px solid #cbd5e1; min-height:44px; display:inline-flex; align-items:center; justify-content:center; padding:0 10px; border-radius:8px; font-size:12px; font-weight:800; color:#334155; min-width:38px;">${esc(unit || '%')}</span>
       </div>
     </div>
   `;
 
   container.appendChild(row);
+  if (window.lucide) lucide.createIcons({ attrs: {}, nameAttr: 'data-lucide', root: row });
   _renumberConditionRows();
   updateRuleConditionsSummary();
 }
@@ -280,36 +261,36 @@ export function onConditionDeviceChange(rowId) {
   const row = document.getElementById(rowId);
   if (!row) return;
 
+  const farmId = _selectedRuleFarmId();
+  const devices = getDevicesForFarm(farmId);
   const devSel = row.querySelector('.cond-device');
   const metricSel = row.querySelector('.cond-metric');
   const customFields = row.querySelector('.cond-custom-fields');
   const unitSpan = row.querySelector('.cond-unit');
   const badgeEl = row.querySelector('.cond-device-badge');
-
   if (!devSel) return;
-  const devKey = devSel.value;
-  if (badgeEl) badgeEl.textContent = DEVICE_GROUPS[devKey]?.badge || 'Cảm biến';
 
-  if (devKey === 'custom') {
+  const devId = devSel.value;
+  const devObj = devices.find((d) => String(d.id) === String(devId));
+  if (badgeEl) badgeEl.textContent = devObj?.badge || 'Cảm biến';
+
+  if (devId === 'custom') {
     if (metricSel) metricSel.style.display = 'none';
     if (customFields) customFields.style.display = 'flex';
     const customUnitInput = row.querySelector('.cond-custom-unit');
     if (unitSpan && customUnitInput) unitSpan.textContent = customUnitInput.value || '';
   } else {
+    const metrics = getMetricsForDevice(farmId, devId);
     if (metricSel) {
+      const prevMetric = metricSel.value;
       metricSel.style.display = 'block';
-      const groupMetrics = DEVICE_GROUPS[devKey]?.metrics || {};
-      metricSel.innerHTML = Object.entries(groupMetrics).map(([k, v]) => `
-        <option value="${k}">${v.name} (${v.unit})</option>
-      `).join('');
-
-      const firstKey = Object.keys(groupMetrics)[0];
-      const unit = groupMetrics[firstKey]?.unit || '%';
-      if (unitSpan) unitSpan.textContent = unit;
+      metricSel.innerHTML = metrics.map((m) => `<option value="${esc(m.metric_key)}">${esc(m.name)} (${esc(m.unit || m.uom || '')})</option>`).join('');
+      if (metrics.some((m) => m.metric_key === prevMetric)) metricSel.value = prevMetric;
+      const selectedMeta = metrics.find((m) => m.metric_key === metricSel.value) || metrics[0];
+      if (unitSpan) unitSpan.textContent = selectedMeta?.unit || '%';
     }
     if (customFields) customFields.style.display = 'none';
   }
-
   updateRuleConditionsSummary();
 }
 window.onConditionDeviceChange = onConditionDeviceChange;
@@ -319,9 +300,7 @@ export function onCustomUnitInput(rowId) {
   if (!row) return;
   const customUnitInput = row.querySelector('.cond-custom-unit');
   const unitSpan = row.querySelector('.cond-unit');
-  if (customUnitInput && unitSpan) {
-    unitSpan.textContent = customUnitInput.value.trim() || '';
-  }
+  if (customUnitInput && unitSpan) unitSpan.textContent = customUnitInput.value.trim() || '';
   updateRuleConditionsSummary();
 }
 window.onCustomUnitInput = onCustomUnitInput;
@@ -329,7 +308,7 @@ window.onCustomUnitInput = onCustomUnitInput;
 export function removeConditionRow(rowId) {
   const row = document.getElementById(rowId);
   if (!row) return;
-  const container = document.getElementById('rule-conditions-list');
+  const container = document.getElementById('rule-conditions-container');
   if (container && container.querySelectorAll('.rule-condition-row').length <= 1) {
     toast('Cần duy trì ít nhất 1 điều kiện cảm biến.', 'info');
     return;
@@ -343,42 +322,39 @@ window.removeConditionRow = removeConditionRow;
 export function onConditionMetricChange(rowId) {
   const row = document.getElementById(rowId);
   if (!row) return;
+  const farmId = _selectedRuleFarmId();
   const devSel = row.querySelector('.cond-device');
   const metricSel = row.querySelector('.cond-metric');
   const unitSpan = row.querySelector('.cond-unit');
   if (devSel && metricSel && unitSpan) {
-    const devKey = devSel.value;
-    const metricKey = metricSel.value;
-    const unit = DEVICE_GROUPS[devKey]?.metrics?.[metricKey]?.unit || '%';
-    unitSpan.textContent = unit;
+    const metrics = getMetricsForDevice(farmId, devSel.value);
+    const meta = metrics.find((m) => m.metric_key === metricSel.value);
+    unitSpan.textContent = meta?.unit || '%';
   }
   updateRuleConditionsSummary();
 }
 window.onConditionMetricChange = onConditionMetricChange;
 
 function _renumberConditionRows() {
-  const container = document.getElementById('rule-conditions-list');
+  const container = document.getElementById('rule-conditions-container');
   if (!container) return;
-  const rows = container.querySelectorAll('.rule-condition-row');
-  rows.forEach((r, idx) => {
+  container.querySelectorAll('.rule-condition-row').forEach((r, idx) => {
     const numEl = r.querySelector('.cond-num');
     if (numEl) numEl.textContent = `#${idx + 1}`;
   });
 }
 
 export function getConditionsFromUI() {
-  const container = document.getElementById('rule-conditions-list');
+  const container = document.getElementById('rule-conditions-container');
   if (!container) return [];
 
-  const rows = container.querySelectorAll('.rule-condition-row');
+  const farmId = _selectedRuleFarmId();
   const conditions = [];
-
-  rows.forEach(r => {
-    const devKey = r.querySelector('.cond-device')?.value || 'soil';
-    const isCustom = devKey === 'custom';
+  container.querySelectorAll('.rule-condition-row').forEach((r) => {
+    const devId = r.querySelector('.cond-device')?.value || 'custom';
+    const isCustom = devId === 'custom';
     const operator = r.querySelector('.cond-operator')?.value || '<';
-    const rawVal = r.querySelector('.cond-value')?.value;
-    const parsedVal = parseFloat(rawVal);
+    const parsedVal = parseFloat(r.querySelector('.cond-value')?.value);
     const thresholdVal = Number.isFinite(parsedVal) ? parsedVal : NaN;
 
     if (isCustom) {
@@ -389,25 +365,27 @@ export function getConditionsFromUI() {
         is_custom: true,
         metric_key: 'custom_' + Date.now(),
         metric_name: customName,
-        operator: operator,
+        operator,
         threshold_value: thresholdVal,
-        unit: customUnit
+        unit: customUnit,
+        uom: 'C62'
       });
     } else {
-      const metricKey = r.querySelector('.cond-metric')?.value || 'soil_moisture_10cm';
-      const metricInfo = DEVICE_GROUPS[devKey]?.metrics?.[metricKey] || { name: metricKey, unit: '%' };
+      const metrics = getMetricsForDevice(farmId, devId);
+      const metricKey = r.querySelector('.cond-metric')?.value || metrics[0]?.metric_key || 'soil_moisture_10cm';
+      const meta = metrics.find((m) => m.metric_key === metricKey) || { name: metricKey, unit: '%', uom: 'C62' };
       conditions.push({
-        device_source: devKey,
+        device_source: devId,
         is_custom: false,
         metric_key: metricKey,
-        metric_name: metricInfo.name,
-        operator: operator,
+        metric_name: meta.name,
+        operator,
         threshold_value: thresholdVal,
-        unit: metricInfo.unit
+        unit: meta.unit || '',
+        uom: meta.uom || 'C62'
       });
     }
   });
-
   return conditions;
 }
 window.getConditionsFromUI = getConditionsFromUI;
@@ -416,32 +394,26 @@ export function updateRuleConditionsSummary() {
   const summaryEl = document.getElementById('rule-conditions-summary');
   if (!summaryEl) return;
 
-  const matchRadio = document.querySelector('input[name="rule_match_type"]:checked');
-  const matchType = matchRadio ? matchRadio.value : 'AND';
-  const matchWord = matchType === 'OR' ? ' HOẶC ' : ' VÀ ';
-
-  const conditions = getConditionsFromUI();
-  const parts = [];
-
-  conditions.forEach(c => {
-    parts.push(`[${c.metric_name} ${c.operator} ${c.threshold_value}${c.unit}]`);
-  });
-
-  const offIot = document.getElementById('rule-check-offline-iot')?.checked;
-  if (offIot) parts.push(`[Quét IoT mất kết nối/0]`);
-
-  const weatherTom = document.getElementById('rule-check-weather-tomorrow')?.checked;
-  if (weatherTom) parts.push(`[Sáng mai có mưa rào]`);
-
-  const disHist = document.getElementById('rule-check-disease-history')?.checked;
-  if (disHist) parts.push(`[Tra lịch sử bệnh cây]`);
-
-  if (parts.length === 0) {
-    summaryEl.textContent = 'Chưa thiết lập điều kiện nào.';
-  } else {
-    summaryEl.textContent = parts.join(matchWord);
+  const category = document.querySelector('#threshold-rule-form input[name="rule_category"]:checked')?.value || 'danger';
+  if (category === 'info') {
+    const evSel = document.getElementById('rule-reconfirm-event');
+    summaryEl.textContent = evSel?.selectedOptions?.[0]?.textContent || 'Xác nhận hệ thống';
+    updateRuleLivePreview();
+    return;
   }
 
+  const matchType = document.querySelector('input[name="rule_match_type"]:checked')?.value || 'AND';
+  const matchWord = matchType === 'OR' ? ' HOẶC ' : ' VÀ ';
+  const parts = getConditionsFromUI().map((c) => `[${c.metric_name} ${c.operator} ${c.threshold_value}${c.unit}]`);
+
+  if (category === 'danger') {
+    if (document.getElementById('rule-check-offline-iot')?.checked) parts.push('[Quét IoT mất kết nối/0]');
+    if (document.getElementById('rule-check-weather-tomorrow')?.checked) parts.push('[Kết hợp Dự báo Khí tượng]');
+  } else if (category === 'warning') {
+    if (document.getElementById('rule-check-disease-history')?.checked) parts.push('[Tra lịch sử bệnh cây]');
+  }
+
+  summaryEl.textContent = parts.length === 0 ? 'Chưa thiết lập điều kiện nào.' : parts.join(matchWord);
   updateRuleLivePreview();
 }
 window.updateRuleConditionsSummary = updateRuleConditionsSummary;
@@ -601,7 +573,7 @@ export function renderThresholdRulesUI(rules) {
 }
 
 export function onRuleCategoryChange(category) {
-  const iotPane = document.getElementById('rule-pane-iot');
+  const iotPane = document.getElementById('rule-pane-metric');
   const infoPane = document.getElementById('rule-pane-info');
   const dangerBox = document.getElementById('rule-box-danger-options');
   const warningBox = document.getElementById('rule-box-warning-options');
@@ -683,7 +655,7 @@ export function onNotifyTimeTypeChange() {
 }
 window.onNotifyTimeTypeChange = onNotifyTimeTypeChange;
 
-export function openAddThresholdRuleModal() {
+export async function openAddThresholdRuleModal() {
   const modal = document.getElementById('threshold-rule-modal');
   if (!modal) {
     console.error('[ThresholdRule] Modal #threshold-rule-modal không tìm thấy trong DOM.');
@@ -696,13 +668,11 @@ export function openAddThresholdRuleModal() {
   try {
     const form = document.getElementById('threshold-rule-form');
     const titleEl = document.getElementById('threshold-modal-title');
-
     if (form) form.reset();
 
     const ruleId = document.getElementById('rule-id');
     const ruleTitleInput = document.getElementById('rule-title');
     const ruleRec = document.getElementById('rule-recommendation');
-
     if (ruleId) ruleId.value = '';
     if (ruleTitleInput) ruleTitleInput.value = 'Cảnh báo Độ ẩm Đất Tầng 10cm & Dự báo Mưa rào';
     if (ruleRec) ruleRec.value = 'Độ ẩm đất tầng 10cm < 50% & Sáng mai dự báo mưa rào. Khuyến nghị tưới bổ sung đến khi độ ẩm đất >= 50%!';
@@ -724,7 +694,10 @@ export function openAddThresholdRuleModal() {
 
     if (titleEl) titleEl.textContent = 'Cấu hình Quy tắc Thông báo Tự động';
 
-    const conditionsContainer = document.getElementById('rule-conditions-list');
+    await getAlertRuleSources();
+    _populateRuleFarmSelect();
+
+    const conditionsContainer = document.getElementById('rule-conditions-container');
     if (conditionsContainer) {
       conditionsContainer.innerHTML = '';
       addConditionRow({
@@ -737,18 +710,20 @@ export function openAddThresholdRuleModal() {
 
     try { onRuleCategoryChange('danger'); } catch(_) {}
     try { updateRuleConditionsSummary(); } catch(_) {}
+    if (window.lucide) lucide.createIcons();
 
     if (ruleTitleInput) ruleTitleInput.oninput = updateRuleLivePreview;
     if (ruleRec) ruleRec.oninput = updateRuleLivePreview;
-
   } catch (err) {
     console.warn('[ThresholdRule] openAddThresholdRuleModal helper error (modal already open):', err);
   }
 }
 window.openAddThresholdRuleModal = openAddThresholdRuleModal;
 
-export function editThresholdRule(id) {
-  const rule = _currentRules.find(r => r.id === id);
+export async function editThresholdRule(id) {
+  const numId = Number(id);
+  if (_currentRules.length === 0) await loadThresholdRules();
+  const rule = _currentRules.find((r) => Number(r.id) === numId);
   if (!rule) {
     toast('Không tìm thấy quy tắc cần chỉnh sửa.', 'error');
     return;
@@ -770,16 +745,17 @@ export function editThresholdRule(id) {
     const ruleIdEl = document.getElementById('rule-id');
     const ruleTitleEl = document.getElementById('rule-title');
     const ruleRecEl = document.getElementById('rule-recommendation');
-
     if (ruleIdEl) ruleIdEl.value = rule.id;
     if (ruleTitleEl) ruleTitleEl.value = rule.title || rule.metric_name || '';
     if (ruleRecEl) ruleRecEl.value = rule.action_recommendation || '';
+
+    await getAlertRuleSources();
+    _populateRuleFarmSelect(rule.farm_id);
 
     const cat = rule.category_type || rule.alert_level || 'warning';
     if (form) {
       const rad = form.querySelector(`input[name="rule_category"][value="${cat}"]`);
       if (rad) rad.checked = true;
-
       const matchVal = rule.match_type || 'AND';
       const radMatch = form.querySelector(`input[name="rule_match_type"][value="${matchVal}"]`);
       if (radMatch) radMatch.checked = true;
@@ -798,16 +774,14 @@ export function editThresholdRule(id) {
 
     const offIot = document.getElementById('rule-check-offline-iot');
     if (offIot) offIot.checked = Boolean(rule.check_offline_iot);
-
     const disHist = document.getElementById('rule-check-disease-history');
     if (disHist) disHist.checked = Boolean(rule.check_disease_history);
-
     if (rule.reconfirm_event_type) {
       const recEv = document.getElementById('rule-reconfirm-event');
       if (recEv) recEv.value = rule.reconfirm_event_type;
     }
 
-    const conditionsContainer = document.getElementById('rule-conditions-list');
+    const conditionsContainer = document.getElementById('rule-conditions-container');
     if (conditionsContainer) {
       conditionsContainer.innerHTML = '';
       let conds = [];
@@ -824,18 +798,16 @@ export function editThresholdRule(id) {
           unit: rule.unit || '%'
         }];
       }
-
-      conds.forEach(c => addConditionRow(c));
+      conds.forEach((c) => addConditionRow({ ...c, metric_key: c.metric_key || c.metric, threshold_value: c.threshold_value ?? c.threshold ?? c.value }));
     }
 
     if (titleEl) titleEl.textContent = 'Chỉnh sửa Quy tắc Cài đặt Ngưỡng';
-
     try { onRuleCategoryChange(cat); } catch(_) {}
     try { updateRuleConditionsSummary(); } catch(_) {}
+    if (window.lucide) lucide.createIcons();
 
     if (ruleTitleEl) ruleTitleEl.oninput = updateRuleLivePreview;
     if (ruleRecEl) ruleRecEl.oninput = updateRuleLivePreview;
-
   } catch (err) {
     console.warn('[ThresholdRule] editThresholdRule helper error (modal already open):', err);
   }
@@ -847,6 +819,16 @@ export function closeThresholdRuleModal() {
   if (modal) modal.style.display = 'none';
 }
 window.closeThresholdRuleModal = closeThresholdRuleModal;
+
+if (typeof document !== 'undefined' && !window._thresholdModalEscBound) {
+  window._thresholdModalEscBound = true;
+  document.addEventListener('keydown', (ev) => {
+    if (ev.key === 'Escape') {
+      const modal = document.getElementById('threshold-rule-modal');
+      if (modal && modal.style.display !== 'none') closeThresholdRuleModal();
+    }
+  });
+}
 
 export async function saveThresholdRule(e) {
   if (e && e.preventDefault) e.preventDefault();
@@ -879,7 +861,9 @@ export async function saveThresholdRule(e) {
     unit: '%'
   };
 
+  const rawFarmId = document.getElementById('rule-farm-id')?.value;
   const payload = {
+    farm_id: rawFarmId ? Number(rawFarmId) : null,
     title: titleVal,
     category_type: category,
     alert_level: category,
