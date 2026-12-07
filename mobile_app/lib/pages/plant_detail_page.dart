@@ -147,8 +147,10 @@ class _PlantDetailPageState extends State<PlantDetailPage>
       return;
     }
 
-    showDialog<bool>(
+    showModalBottomSheet<bool>(
       context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
       builder: (BuildContext context) => LogEditDialog(
         plantIds: <int>[widget.plant.id],
         farmName: widget.plant.farmName,
@@ -192,8 +194,10 @@ class _PlantDetailPageState extends State<PlantDetailPage>
       return;
     }
 
-    showDialog<bool>(
+    showModalBottomSheet<bool>(
       context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
       builder: (BuildContext context) => LogEditDialog(
         plantIds: <int>[widget.plant.id],
         log: log,

@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
-import '../../services/api_service.dart';
+import '../../components/admin/admin_ui_kit.dart';
+import '../../components/interactive_gis_map_widget.dart';
+import '../../components/loading_indicator.dart';
+import '../../core/theme/admin_design_tokens.dart';
 import '../../models/farm.dart';
 import '../../models/plant.dart';
-import '../../utils/theme.dart';
-import '../../components/loading_indicator.dart';
-import '../../components/interactive_gis_map_widget.dart';
+import '../../services/api_service.dart';
 import '../farm_detail_page.dart';
 
 class AdminFarmMapPage extends StatefulWidget {
@@ -17,6 +18,7 @@ class AdminFarmMapPage extends StatefulWidget {
 class _AdminFarmMapPageState extends State<AdminFarmMapPage> {
   final ApiService _apiService = ApiService();
   bool _isLoading = true;
+  String? _errorMessage;
   int _viewMode = 0;
   List<Farm> _farms = [];
   List<Plant> _plants = [];
@@ -28,19 +30,27 @@ class _AdminFarmMapPageState extends State<AdminFarmMapPage> {
   }
 
   Future<void> _loadData() async {
-    setState(() => _isLoading = true);
+    setState(() {
+      _isLoading = true;
+      _errorMessage = null;
+    });
     try {
       final results = await Future.wait<dynamic>([
         _apiService.fetchFarms(),
         _apiService.fetchPlants(),
       ]);
+      if (!mounted) return;
       setState(() {
         _farms = results[0] as List<Farm>;
         _plants = results[1] as List<Plant>;
         _isLoading = false;
       });
     } catch (_) {
-      setState(() => _isLoading = false);
+      if (!mounted) return;
+      setState(() {
+        _errorMessage = 'Không thể tải dữ liệu bản đồ GIS. Vui lòng thử lại.';
+        _isLoading = false;
+      });
     }
   }
 
@@ -56,231 +66,182 @@ class _AdminFarmMapPageState extends State<AdminFarmMapPage> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: const Color(0xFFF8FAFC),
-      appBar: AppBar(
-        backgroundColor: const Color(0xFF064E3B),
-        title: const Text('Bản đồ GIS Toàn quốc', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.refresh_rounded),
-            tooltip: 'Làm mới',
-            onPressed: _loadData,
-          ),
-        ],
-      ),
+    return AdminScaffold(
+      title: 'Bản đồ GIS Toàn quốc',
+      subtitle: '${_farms.length} Trang trại · ${_plants.length} Cây trồng định vị',
+      activeRoute: 'gis',
+      showDrawer: false,
+      onRefresh: _loadData,
       body: _isLoading
           ? const LoadingIndicator(message: 'Đang tải bản đồ ranh giới GIS & Vệ tinh...')
-          : Column(
-              children: [
-                Container(
-                  width: double.infinity,
-                  decoration: const BoxDecoration(
-                    gradient: LinearGradient(
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                      colors: [
-                        Color(0xFF0F172A),
-                        Color(0xFF1E293B),
-                        Color(0xFF064E3B),
-                      ],
-                    ),
-                  ),
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
+          : _errorMessage != null
+              ? LucianErrorState(
+                  message: _errorMessage!,
+                  onRetry: _loadData,
+                )
+              : Column(
+                  children: [
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: AdminTokens.sp16,
+                        vertical: AdminTokens.sp12,
+                      ),
+                      decoration: const BoxDecoration(
+                        color: AdminTokens.surface,
+                        border: Border(
+                          bottom: BorderSide(color: AdminTokens.border, width: 1),
+                        ),
+                      ),
+                      child: Row(
                         children: [
-                          const Text(
-                            'HỆ THỐNG GIS TOÀN QUỐC',
-                            style: TextStyle(
-                              color: Colors.white,
-                              fontWeight: FontWeight.bold,
-                              fontSize: 13,
-                              letterSpacing: 0.6,
+                          Expanded(
+                            child: LucianSlidingTabs(
+                              tabs: const ['Bản đồ GIS', 'Danh sách'],
+                              selectedIndex: _viewMode,
+                              onChanged: (idx) => setState(() => _viewMode = idx),
                             ),
                           ),
-                          const SizedBox(height: 3),
-                          Text(
-                            '${_farms.length} Trang trại · ${_plants.length} Cây trồng định vị',
-                            style: const TextStyle(color: Colors.white70, fontSize: 11.5),
+                          const SizedBox(width: AdminTokens.sp12),
+                          LucianStatusPill(
+                            label: '${_farms.length} vùng',
+                            icon: Icons.layers_rounded,
+                            color: AdminTokens.brandDark,
+                            backgroundColor: AdminTokens.brandSoft,
+                            borderColor: AdminTokens.brandBorder,
                           ),
                         ],
                       ),
-                      Container(
-                        decoration: BoxDecoration(
-                          color: Colors.white.withOpacity(0.12),
-                          borderRadius: BorderRadius.circular(10),
-                        ),
-                        child: Row(
-                          children: [
-                            _toggleBtn(0, Icons.map_rounded, 'Bản đồ'),
-                            _toggleBtn(1, Icons.list_rounded, 'Danh sách'),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-
-                Expanded(
-                  child: _viewMode == 0
-                      ? Padding(
-                          padding: const EdgeInsets.all(12),
-                          child: InteractiveGisMapWidget(
-                            farms: _farms,
-                            plants: _plants,
-                            height: double.infinity,
-                          ),
-                        )
-                      : _farms.isEmpty
-                          ? Center(
-                              child: Column(
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                children: const [
-                                  Icon(Icons.home_work_outlined, size: 48, color: Color(0xFF94A3B8)),
-                                  SizedBox(height: 8),
-                                  Text('Chưa có trang trại nào', style: TextStyle(color: Color(0xFF64748B))),
-                                ],
+                    ),
+                    Expanded(
+                      child: _viewMode == 0
+                          ? Padding(
+                              padding: const EdgeInsets.all(AdminTokens.sp12),
+                              child: InteractiveGisMapWidget(
+                                farms: _farms,
+                                plants: _plants,
+                                height: double.infinity,
                               ),
                             )
-                          : ListView.builder(
-                              padding: const EdgeInsets.all(12),
-                              itemCount: _farms.length,
-                              itemBuilder: (context, idx) {
-                                final farm = _farms[idx];
-                                return Container(
-                                  margin: const EdgeInsets.only(bottom: 10),
-                                  decoration: BoxDecoration(
-                                    color: Colors.white,
-                                    borderRadius: BorderRadius.circular(14),
-                                    border: Border.all(color: const Color(0xFFE2E8F0)),
-                                    boxShadow: [
-                                      BoxShadow(
-                                        color: Colors.black.withOpacity(0.03),
-                                        blurRadius: 8,
-                                        offset: const Offset(0, 2),
+                          : _farms.isEmpty
+                              ? LucianEmptyState(
+                                  icon: Icons.home_work_outlined,
+                                  title: 'Chưa có trang trại nào',
+                                  subtitle:
+                                      'Thêm trang trại mới để hiển thị vị trí và ranh giới trên bản đồ GIS.',
+                                  actionLabel: 'Tải lại',
+                                  actionIcon: Icons.refresh_rounded,
+                                  onAction: _loadData,
+                                )
+                              : ListView.builder(
+                                  padding: const EdgeInsets.all(AdminTokens.sp16),
+                                  itemCount: _farms.length,
+                                  itemBuilder: (context, idx) {
+                                    final farm = _farms[idx];
+                                    return Container(
+                                      key: ValueKey('farm_map_${farm.id}'),
+                                      margin: const EdgeInsets.only(bottom: AdminTokens.sp12),
+                                      decoration: AdminTokens.cardDecoration(
+                                        radius: AdminTokens.rLg,
                                       ),
-                                    ],
-                                  ),
-                                  child: InkWell(
-                                    borderRadius: BorderRadius.circular(14),
-                                    onTap: () {
-                                      Navigator.push(
-                                        context,
-                                        MaterialPageRoute(builder: (_) => FarmDetailPage(farm: farm)),
-                                      );
-                                    },
-                                    child: Padding(
-                                      padding: const EdgeInsets.all(14),
-                                      child: Row(
-                                        crossAxisAlignment: CrossAxisAlignment.start,
-                                        children: [
-                                          Container(
-                                            padding: const EdgeInsets.all(10),
-                                            decoration: BoxDecoration(
-                                              color: const Color(0xFFECFDF5),
-                                              borderRadius: BorderRadius.circular(12),
-                                              border: Border.all(color: const Color(0xFFA7F3D0)),
-                                            ),
-                                            child: const Icon(Icons.location_on_rounded, color: Color(0xFF059669), size: 22),
-                                          ),
-                                          const SizedBox(width: 12),
-                                          Expanded(
-                                            child: Column(
+                                      child: Material(
+                                        color: Colors.transparent,
+                                        borderRadius: BorderRadius.circular(AdminTokens.rLg),
+                                        child: InkWell(
+                                          borderRadius: BorderRadius.circular(AdminTokens.rLg),
+                                          onTap: () {
+                                            Navigator.push(
+                                              context,
+                                              MaterialPageRoute(
+                                                builder: (_) => FarmDetailPage(farm: farm),
+                                              ),
+                                            );
+                                          },
+                                          child: Padding(
+                                            padding: const EdgeInsets.all(AdminTokens.sp16),
+                                            child: Row(
                                               crossAxisAlignment: CrossAxisAlignment.start,
                                               children: [
-                                                Text(
-                                                  farm.name,
-                                                  style: const TextStyle(
-                                                    fontWeight: FontWeight.bold,
-                                                    fontSize: 15,
-                                                    color: Color(0xFF0F172A),
+                                                Container(
+                                                  width: 44,
+                                                  height: 44,
+                                                  decoration: BoxDecoration(
+                                                    color: AdminTokens.brandSoft,
+                                                    borderRadius: BorderRadius.circular(AdminTokens.rMd),
+                                                    border: Border.all(color: AdminTokens.brandBorder),
                                                   ),
-                                                  maxLines: 1,
-                                                  overflow: TextOverflow.ellipsis,
+                                                  alignment: Alignment.center,
+                                                  child: const Icon(
+                                                    Icons.location_on_rounded,
+                                                    color: AdminTokens.brand,
+                                                    size: 22,
+                                                  ),
                                                 ),
-                                                const SizedBox(height: 3),
-                                                Text(
-                                                  farm.description ?? 'Trang trại chuẩn VietGAP',
-                                                  style: const TextStyle(fontSize: 12, color: Color(0xFF64748B)),
-                                                  maxLines: 1,
-                                                  overflow: TextOverflow.ellipsis,
+                                                const SizedBox(width: AdminTokens.sp12),
+                                                Expanded(
+                                                  child: Column(
+                                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                                    children: [
+                                                      Text(
+                                                        farm.name,
+                                                        style: const TextStyle(
+                                                          fontWeight: FontWeight.w700,
+                                                          fontSize: 15,
+                                                          color: AdminTokens.ink,
+                                                        ),
+                                                        maxLines: 1,
+                                                        overflow: TextOverflow.ellipsis,
+                                                      ),
+                                                      const SizedBox(height: AdminTokens.sp4),
+                                                      Text(
+                                                        farm.description ?? 'Trang trại chuẩn VietGAP',
+                                                        style: const TextStyle(
+                                                          fontSize: 12.5,
+                                                          color: AdminTokens.inkSubtle,
+                                                        ),
+                                                        maxLines: 1,
+                                                        overflow: TextOverflow.ellipsis,
+                                                      ),
+                                                      const SizedBox(height: AdminTokens.sp8),
+                                                      Wrap(
+                                                        spacing: AdminTokens.sp8,
+                                                        runSpacing: AdminTokens.sp4,
+                                                        children: [
+                                                          LucianStatusPill(
+                                                            label: _formatArea(farm.area),
+                                                            icon: Icons.aspect_ratio_rounded,
+                                                            color: AdminTokens.info,
+                                                            backgroundColor: AdminTokens.infoSoft,
+                                                            borderColor: AdminTokens.infoBorder,
+                                                          ),
+                                                          LucianStatusPill(
+                                                            label: '${farm.plantCount ?? 0} cây',
+                                                            icon: Icons.eco_rounded,
+                                                            color: AdminTokens.brandDark,
+                                                            backgroundColor: AdminTokens.brandSoft,
+                                                            borderColor: AdminTokens.brandBorder,
+                                                          ),
+                                                        ],
+                                                      ),
+                                                    ],
+                                                  ),
                                                 ),
-                                                const SizedBox(height: 8),
-                                                Wrap(
-                                                  spacing: 12,
-                                                  runSpacing: 4,
-                                                  children: [
-                                                    Row(
-                                                      mainAxisSize: MainAxisSize.min,
-                                                      children: [
-                                                        const Icon(Icons.aspect_ratio_rounded, size: 14, color: Color(0xFF059669)),
-                                                        const SizedBox(width: 4),
-                                                        Text(
-                                                          _formatArea(farm.area),
-                                                          style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
-                                                        ),
-                                                      ],
-                                                    ),
-                                                    Row(
-                                                      mainAxisSize: MainAxisSize.min,
-                                                      children: [
-                                                        const Icon(Icons.eco_rounded, size: 14, color: Color(0xFF059669)),
-                                                        const SizedBox(width: 4),
-                                                        Text(
-                                                          '${farm.plantCount ?? 0} cây',
-                                                          style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
-                                                        ),
-                                                      ],
-                                                    ),
-                                                  ],
+                                                const SizedBox(width: AdminTokens.sp8),
+                                                const Icon(
+                                                  Icons.chevron_right_rounded,
+                                                  color: AdminTokens.inkSubtle,
                                                 ),
                                               ],
                                             ),
                                           ),
-                                        ],
+                                        ),
                                       ),
-                                    ),
-                                  ),
-                                );
-                              },
-                            ),
+                                    );
+                                  },
+                                ),
+                    ),
+                  ],
                 ),
-              ],
-            ),
-    );
-  }
-
-  Widget _toggleBtn(int mode, IconData icon, String label) {
-    final bool isSelected = _viewMode == mode;
-    return InkWell(
-      onTap: () => setState(() => _viewMode = mode),
-      borderRadius: BorderRadius.circular(8),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-        decoration: BoxDecoration(
-          color: isSelected ? const Color(0xFF10B981) : Colors.transparent,
-          borderRadius: BorderRadius.circular(8),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(icon, size: 15, color: isSelected ? Colors.white : Colors.white70),
-            const SizedBox(width: 4),
-            Text(
-              label,
-              style: TextStyle(
-                fontSize: 11,
-                fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
-                color: isSelected ? Colors.white : Colors.white70,
-              ),
-            ),
-          ],
-        ),
-      ),
     );
   }
 }

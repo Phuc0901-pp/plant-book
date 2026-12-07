@@ -4,6 +4,7 @@ SET timezone = 'Asia/Ho_Chi_Minh';
 CREATE EXTENSION IF NOT EXISTS "uuid-ossp";
 CREATE EXTENSION IF NOT EXISTS "pg_trgm";
 CREATE EXTENSION IF NOT EXISTS "unaccent";
+CREATE EXTENSION IF NOT EXISTS "pgcrypto";
 
 DO $$
 BEGIN
@@ -27,6 +28,6 @@ CREATE TABLE IF NOT EXISTS nas_system_info (
 INSERT INTO nas_system_info (key, value)
 VALUES
     ('deployment_target', 'Company Local NAS'),
-    ('app_version', 'v1.3.5'),
+    ('app_version', 'v1.3.7'),
     ('initialized_at', NOW()::text)
 ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = NOW();

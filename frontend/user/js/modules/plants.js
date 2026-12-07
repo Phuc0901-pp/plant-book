@@ -1,6 +1,7 @@
 import { esc, healthBadge, sanitizeCoordinates, formatSmartArea, toast, getCropImageSrc, isGrowthMedia, isDiseaseMedia, formatDate } from '../core/utils.js';
 import { api } from '../core/api.js';
 import { animateValue } from './countup.js';
+import { renderIoTDemoData, stopIoTAutoRefresh } from './plants-iot-weather.js';
 
 let _plantsCache = [];
 let _farmsCache  = [];
@@ -142,7 +143,7 @@ export async function submitSelfInitFarm() {
   const desc = document.getElementById('self-farm-desc')?.value;
 
   if (!name) {
-    alert('Vui lòng nhập Tên Trang trại.');
+    if (window.toast) window.toast('Vui lòng nhập Tên Trang trại.', 'warning');
     return;
   }
 
@@ -347,15 +348,17 @@ function _plantRow(p) {
   const uidVal = p.nfc_uid ? `'${esc(p.nfc_uid)}'` : 'null';
 
   const farmIdVal = p.farm_id || (_activeFarmId || 0);
-  const pubUrl = p.public_url || (farmIdVal && p.id ? `https://plant-book.onrender.com/${farmIdVal}/${p.id}${p.nfc_uid ? '/' + encodeURIComponent(p.nfc_uid) : ''}` : '');
+  const originBase = (typeof window !== 'undefined' && window.location && window.location.origin) ? window.location.origin : '';
+  const rawPubUrl = p.public_url || (farmIdVal && p.id ? `${originBase}/${farmIdVal}/${p.id}${p.nfc_uid ? '/' + encodeURIComponent(p.nfc_uid) : ''}` : '');
+  const pubUrl = /^(https?:\/\/|\/)/i.test(String(rawPubUrl || '')) ? String(rawPubUrl) : '';
   const shortUrlText = farmIdVal && p.id ? `/${farmIdVal}/${p.id}${p.nfc_uid ? '/...' : ''}` : 'Chưa có';
 
   const publicUrlCell = pubUrl ? `
     <div style="display:flex;align-items:center;gap:6px;">
-      <a href="${esc(pubUrl)}" target="_blank" title="${esc(pubUrl)}" style="font-size:11.5px;font-family:monospace;color:#059669;font-weight:700;text-decoration:none;background:#ecfdf5;border:1px solid #a7f3d0;padding:3px 8px;border-radius:6px;max-width:130px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:inline-block;">
+      <a href="${esc(pubUrl)}" target="_blank" rel="noopener noreferrer" title="${esc(pubUrl)}" style="font-size:11.5px;font-family:monospace;color:#059669;font-weight:700;text-decoration:none;background:#ecfdf5;border:1px solid #a7f3d0;padding:3px 8px;border-radius:6px;max-width:130px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:inline-block;">
         ${esc(shortUrlText)}
       </a>
-      <button type="button" onclick="navigator.clipboard.writeText('${esc(pubUrl)}'); if(window.toast) window.toast('📋 Đã copy Public URL!', 'success');" title="Copy URL" style="border:none;background:#f1f5f9;color:#475569;border-radius:4px;padding:4px 7px;font-size:11px;cursor:pointer;">
+      <button type="button" data-action="copy-plant-url" data-url="${esc(pubUrl)}" title="Copy URL" style="border:none;background:#f1f5f9;color:#475569;border-radius:4px;padding:4px 7px;font-size:11px;cursor:pointer;">
         <i data-lucide="copy" class="lucide-sm"></i>
       </button>
     </div>` : `<span style="font-size:11px;color:#94a3b8;">Chưa gán</span>`;
@@ -410,13 +413,13 @@ function _plantRow(p) {
       <td data-label="URL Công khai"><div>${publicUrlCell}</div></td>
       <td data-label="Thao tác" class="plant-actions-cell">
         <div class="erp-plant-action-btns">
-          <button type="button" class="btn-erp-plant-action btn-erp-plant-profile" onclick="openPlantProfileModal(${p.id})" title="Xem hồ sơ nội bộ cây trồng (Bảo toàn GPS)">
+          <button type="button" class="btn-erp-plant-action btn-erp-plant-profile" data-action="open-plant-profile" data-plant-id="${Number(p.id)}" title="Xem hồ sơ nội bộ cây trồng (Bảo toàn GPS)">
             <i data-lucide="file-text" class="lucide-sm"></i> <span>Hồ sơ ERP</span>
           </button>
-          <button type="button" class="btn-erp-plant-action btn-erp-plant-care" onclick="openCareModal(${p.id}, '${treeCodeSafe}', '${plantTypeSafe}')" title="Ghi chép hoạt động chăm sóc & canh tác">
+          <button type="button" class="btn-erp-plant-action btn-erp-plant-care" data-action="open-plant-care" data-plant-id="${Number(p.id)}" data-tree-code="${treeCodeSafe}" data-plant-type="${plantTypeSafe}" title="Ghi chép hoạt động chăm sóc & canh tác">
             <i data-lucide="file-check" class="lucide-sm"></i> <span>Ghi nhật ký</span>
           </button>
-          <button type="button" class="${nfcBtnClass}" onclick="openNfcModal(${p.id}, '${treeCodeSafe}', '${slugSafe}', ${uidVal})" title="${nfcBtnTitle}">
+          <button type="button" class="${nfcBtnClass}" data-action="open-plant-nfc" data-plant-id="${Number(p.id)}" data-tree-code="${treeCodeSafe}" data-slug="${slugSafe}" data-nfc-uid="${esc(p.nfc_uid || '')}" title="${nfcBtnTitle}">
             <i data-lucide="tag" class="lucide-sm"></i> <span>${nfcBtnText}</span>
           </button>
         </div>
@@ -427,6 +430,36 @@ function _plantRow(p) {
 
 let _activeRangeFilter = 'all';
 let _gpsNearbyPlants = null;
+
+if (typeof document !== 'undefined' && typeof window !== 'undefined' && !window.__plantRowActionsBound) {
+  window.__plantRowActionsBound = true;
+  document.addEventListener('click', (ev) => {
+    const btn = ev.target && ev.target.closest ? ev.target.closest('[data-action]') : null;
+    if (!btn) return;
+    const action = btn.getAttribute('data-action');
+    if (action === 'copy-plant-url') {
+      const url = btn.getAttribute('data-url') || '';
+      if (url && navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(url);
+      }
+      if (window.toast) window.toast('📋 Đã copy Public URL!', 'success');
+    } else if (action === 'open-plant-profile') {
+      const id = Number(btn.getAttribute('data-plant-id'));
+      if (id && typeof window.openPlantProfileModal === 'function') window.openPlantProfileModal(id);
+    } else if (action === 'open-plant-care') {
+      const id = Number(btn.getAttribute('data-plant-id'));
+      const code = btn.getAttribute('data-tree-code') || '';
+      const ptype = btn.getAttribute('data-plant-type') || '';
+      if (id && typeof window.openCareModal === 'function') window.openCareModal(id, code, ptype);
+    } else if (action === 'open-plant-nfc') {
+      const id = Number(btn.getAttribute('data-plant-id'));
+      const code = btn.getAttribute('data-tree-code') || '';
+      const slug = btn.getAttribute('data-slug') || '';
+      const uid = btn.getAttribute('data-nfc-uid') || null;
+      if (id && typeof window.openNfcModal === 'function') window.openNfcModal(id, code, slug, uid);
+    }
+  });
+}
 
 export function setPlantRangeFilter(range, btn) {
   _activeRangeFilter = range || 'all';
@@ -606,13 +639,14 @@ export function openFarmDetailView(farmId, updateHash = true) {
   if (masterView) masterView.style.display = 'none';
   if (detailView) detailView.style.display = 'block';
 
-  if (updateHash && typeof window.encodeId === 'function' && typeof window.getUserHash === 'function') {
+  if (updateHash && !window.UserRouter && typeof window.encodeId === 'function' && typeof window.getUserHash === 'function') {
     const userHash = window.getUserHash();
     const farmHash = window.encodeId('farm', farmId);
     window.location.hash = `#/u/${userHash}/farms/${farmHash}`;
   }
 
   switchFarmSubtab('map');
+  renderIoTDemoData(farmId);
 
   const farm = (_farmsCache || []).find(f => String(f.id) === String(farmId));
   if (farm) {
@@ -698,13 +732,14 @@ export function openFarmDetailView(farmId, updateHash = true) {
 window.openFarmDetailView = openFarmDetailView;
 
 export function closeFarmDetailView(updateHash = true) {
+  stopIoTAutoRefresh();
   const masterView = document.getElementById('farm-master-view');
   const detailView = document.getElementById('farm-detail-view');
 
   if (detailView) detailView.style.display = 'none';
   if (masterView) masterView.style.display = 'block';
 
-  if (updateHash && typeof window.getUserHash === 'function') {
+  if (updateHash && !window.UserRouter && typeof window.getUserHash === 'function') {
     const userHash = window.getUserHash();
     window.location.hash = `#/u/${userHash}/farms`;
   }
@@ -944,7 +979,7 @@ export async function submitEditFarm() {
   const pucCode = document.getElementById('edit-farm-puc')?.value?.trim() || null;
 
   if (!name) {
-    alert('Vui lòng nhập Tên Trang trại.');
+    if (window.toast) window.toast('Vui lòng nhập Tên Trang trại.', 'warning');
     return;
   }
 
@@ -967,7 +1002,7 @@ export async function submitEditFarm() {
       })
     });
 
-    alert(data.message || 'Cập nhật trang trại thành công!');
+    if (window.toast) window.toast(data.message || 'Cập nhật trang trại thành công!', 'success');
     closeEditFarmModal();
 
     if (window.loadUserDashboard) {
@@ -976,7 +1011,7 @@ export async function submitEditFarm() {
       window.location.reload();
     }
   } catch (err) {
-    alert('Lỗi khi cập nhật trang trại: ' + err.message);
+    if (window.toast) window.toast('Lỗi khi cập nhật trang trại: ' + err.message, 'error');
   } finally {
     const btn = document.getElementById('btn-submit-edit-farm');
     if (btn) btn.disabled = false;
@@ -996,7 +1031,7 @@ export async function deleteUserFarm(farmId, farmName) {
       }
     }
   } catch (err) {
-    alert(err.message || 'Lỗi khi xóa trang trại.');
+    if (window.toast) window.toast(err.message || 'Lỗi khi xóa trang trại.', 'error');
   }
 }
 window.deleteUserFarm = deleteUserFarm;
@@ -1004,14 +1039,34 @@ window.deleteUserFarm = deleteUserFarm;
 export function switchFarmSubtab(tab) {
   const btnMap = document.getElementById('farm-subtab-btn-map');
   const btnIot = document.getElementById('farm-subtab-btn-iot');
+  const btnWeather = document.getElementById('farm-subtab-btn-weather');
   const paneMap = document.getElementById('farm-subtab-pane-map');
   const paneIot = document.getElementById('farm-subtab-pane-iot');
+  const paneWeather = document.getElementById('farm-subtab-pane-weather');
+
+  const setInactive = (btn) => {
+    if (!btn) return;
+    btn.style.color = '#64748b';
+    btn.style.borderBottomColor = 'transparent';
+    btn.style.fontWeight = '700';
+    btn.classList.remove('active');
+  };
+
+  setInactive(btnMap);
+  setInactive(btnIot);
+  setInactive(btnWeather);
+  if (paneMap) paneMap.style.display = 'none';
+  if (paneIot) paneIot.style.display = 'none';
+  if (paneWeather) paneWeather.style.display = 'none';
 
   if (tab === 'map') {
-    if (btnMap) { btnMap.style.color = '#059669'; btnMap.style.borderBottomColor = '#059669'; btnMap.style.fontWeight = '800'; }
-    if (btnIot) { btnIot.style.color = '#64748b'; btnIot.style.borderBottomColor = 'transparent'; btnIot.style.fontWeight = '700'; }
+    if (btnMap) {
+      btnMap.style.color = '#059669';
+      btnMap.style.borderBottomColor = '#059669';
+      btnMap.style.fontWeight = '800';
+      btnMap.classList.add('active');
+    }
     if (paneMap) paneMap.style.display = 'block';
-    if (paneIot) paneIot.style.display = 'none';
 
     setTimeout(() => {
       if (window.userMap) {
@@ -1022,10 +1077,28 @@ export function switchFarmSubtab(tab) {
         window.updateUserMapMarkers(farmPlants, false);
       }
     }, 100);
+  } else if (tab === 'weather') {
+    if (btnWeather) {
+      btnWeather.style.color = '#0ea5e9';
+      btnWeather.style.borderBottomColor = '#0ea5e9';
+      btnWeather.style.fontWeight = '800';
+      btnWeather.classList.add('active');
+    }
+    if (paneWeather) paneWeather.style.display = 'block';
+
+    renderIoTDemoData(_activeFarmId);
+    setTimeout(() => {
+      if (window.lucide) {
+        try { lucide.createIcons(); } catch (_) {}
+      }
+    }, 50);
   } else {
-    if (btnMap) { btnMap.style.color = '#64748b'; btnMap.style.borderBottomColor = 'transparent'; btnMap.style.fontWeight = '700'; }
-    if (btnIot) { btnIot.style.color = '#0284c7'; btnIot.style.borderBottomColor = '#0284c7'; btnIot.style.fontWeight = '800'; }
-    if (paneMap) paneMap.style.display = 'none';
+    if (btnIot) {
+      btnIot.style.color = '#0284c7';
+      btnIot.style.borderBottomColor = '#0284c7';
+      btnIot.style.fontWeight = '800';
+      btnIot.classList.add('active');
+    }
     if (paneIot) paneIot.style.display = 'block';
 
     renderIoTDemoData(_activeFarmId);
@@ -1039,7 +1112,7 @@ export function switchFarmSubtab(tab) {
 window.switchFarmSubtab = switchFarmSubtab;
 
 export function getActiveFarmId() { return _activeFarmId; }
-export { selectSoilDepth, refreshIoTDemoData, fetchLiveOpenMeteoForecast, renderUser24HourHourlySection, selectUserHourlyForecastDay, renderIoTDemoData } from './plants-iot-weather.js';
+export { selectSoilDepth, refreshIoTDemoData, fetchLiveOpenMeteoForecast, renderUser24HourHourlySection, selectUserHourlyForecastDay, renderIoTDemoData, stopIoTAutoRefresh } from './plants-iot-weather.js';
 let _userAudioCtx = null;
 function getUserAudioContext() {
   if (!_userAudioCtx) {
@@ -1462,15 +1535,17 @@ function renderUserCurrentFieldTree() {
     if (window.lucide) { try { lucide.createIcons(); } catch (_) {} }
   }
 
-  const pubUrl = p.public_url || `https://plant-book.onrender.com/${p.farm_id || _userFieldTagFarmId}/${p.id}${p.nfc_uid ? '/' + encodeURIComponent(p.nfc_uid) : ''}`;
+  const originBase = (typeof window !== 'undefined' && window.location && window.location.origin) ? window.location.origin : '';
+  const rawPubUrl = p.public_url || `${originBase}/${p.farm_id || _userFieldTagFarmId}/${p.id}${p.nfc_uid ? '/' + encodeURIComponent(p.nfc_uid) : ''}`;
+  const pubUrl = /^(https?:\/\/|\/)/i.test(String(rawPubUrl || '')) ? String(rawPubUrl) : '';
   if (urlPreviewEl) {
-    if (p.nfc_uid) {
+    if (p.nfc_uid && pubUrl) {
       urlPreviewEl.innerHTML = `
         <div style="display:flex; align-items:center; gap:6px;">
-          <a href="${pubUrl}" target="_blank" style="color:#4f46e5; text-decoration:none; font-weight:700; font-size:11.5px; display:inline-flex; align-items:center; gap:4px; background:#eef2ff; padding:3px 8px; border-radius:6px; border:1px solid #c7d2fe;" title="Mở trang nhật ký công khai">
+          <a href="${esc(pubUrl)}" target="_blank" rel="noopener noreferrer" style="color:#4f46e5; text-decoration:none; font-weight:700; font-size:11.5px; display:inline-flex; align-items:center; gap:4px; background:#eef2ff; padding:3px 8px; border-radius:6px; border:1px solid #c7d2fe;" title="Mở trang nhật ký công khai">
             <i data-lucide="external-link" class="lucide-sm"></i> Xem Web Public
           </a>
-          <button type="button" onclick="navigator.clipboard.writeText('${pubUrl}'); if(window.toast) toast('Đã sao chép link công khai!'); else alert('Đã sao chép link!');" style="background:#f8fafc; border:1px solid #cbd5e1; color:#475569; padding:3px 8px; border-radius:6px; font-size:11px; font-weight:700; cursor:pointer;" title="Sao chép link">
+          <button type="button" data-action="copy-plant-url" data-url="${esc(pubUrl)}" style="background:#f8fafc; border:1px solid #cbd5e1; color:#475569; padding:3px 8px; border-radius:6px; font-size:11px; font-weight:700; cursor:pointer;" title="Sao chép link">
             <i data-lucide="copy" class="lucide-sm"></i>
           </button>
         </div>
@@ -1642,7 +1717,8 @@ async function executeUserFieldTagAssign(plant, uid, ndefInstance) {
     plant.nfc_uid = uid;
     plant.latitude = lat;
     plant.longitude = lng;
-    plant.public_url = res.plant?.public_url || `https://plant-book.onrender.com/${_userFieldTagFarmId}/${plant.id}/${encodeURIComponent(uid)}`;
+    const originBase = (typeof window !== 'undefined' && window.location && window.location.origin) ? window.location.origin : '';
+    plant.public_url = res.plant?.public_url || `${originBase}/${_userFieldTagFarmId}/${plant.id}/${encodeURIComponent(uid)}`;
 
     renderUserCurrentFieldTree();
     filterUserPlants();

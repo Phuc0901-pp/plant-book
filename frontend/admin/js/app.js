@@ -15,7 +15,7 @@
 })();
 
 var API = '/api';
-var token = localStorage.getItem('pb_token') || '';
+var token = '';
 var currentUser = null;
 
 window.refreshIcons = function() {
@@ -43,27 +43,29 @@ document.addEventListener('keydown', (e) => {
   if (openModals.length > 0) {
     const topModal = openModals[openModals.length - 1];
     topModal.style.display = 'none';
+    if (typeof window.syncAdminUrl === 'function') window.syncAdminUrl({ modal: null, id: null });
   }
 });
 
 let _adminRefreshInFlight = null;
 async function tryAdminRefreshJwtToken() {
-  if (!token) return false;
+  const hasCsrf = typeof window.getAdminCsrfToken === 'function' && Boolean(window.getAdminCsrfToken());
+  if (!token && !hasCsrf) return false;
   if (_adminRefreshInFlight) return _adminRefreshInFlight;
   _adminRefreshInFlight = (async () => {
     try {
-      const r = await fetch(`${API}/auth/refresh`, {
-        method: 'POST',
-        headers: {
-          'Authorization': `Bearer ${token}`,
-          'Content-Type': 'application/json'
-        }
-      });
+      const fetchOpts = typeof window.buildAdminFetchOptions === 'function'
+        ? window.buildAdminFetchOptions({ method: 'POST' }, token)
+        : {
+            method: 'POST',
+            credentials: 'include',
+            headers: token ? { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' } : { 'Content-Type': 'application/json' }
+          };
+      const r = await fetch(`${API}/auth/refresh`, fetchOpts);
       if (!r.ok) return false;
       const d = await r.json().catch(() => ({}));
       if (d && d.token) {
         token = d.token;
-        localStorage.setItem('pb_token', d.token);
         return true;
       }
       return false;
@@ -77,15 +79,20 @@ async function tryAdminRefreshJwtToken() {
 }
 
 async function api(path, opts = {}) {
-  const res = await fetch(API + path, {
-    ...opts,
-    headers: {
-      'Content-Type': 'application/json',
-      'Authorization': `Bearer ${token}`,
-      ...(opts.headers || {})
-    }
-  });
-  if (res.status === 401 && !opts._retriedAfterRefresh && !path.includes('/auth/login') && !path.includes('/auth/refresh') && token) {
+  const fetchOpts = typeof window.buildAdminFetchOptions === 'function'
+    ? window.buildAdminFetchOptions(opts, token)
+    : {
+        ...opts,
+        credentials: 'include',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(token ? { 'Authorization': `Bearer ${token}` } : {}),
+          ...(opts.headers || {})
+        }
+      };
+  const res = await fetch(API + path, fetchOpts);
+  const hasCsrf = typeof window.getAdminCsrfToken === 'function' && Boolean(window.getAdminCsrfToken());
+  if (res.status === 401 && !opts._retriedAfterRefresh && !path.includes('/auth/login') && !path.includes('/auth/refresh') && (token || hasCsrf)) {
     const refreshed = await tryAdminRefreshJwtToken();
     if (refreshed) {
       return api(path, { ...opts, _retriedAfterRefresh: true });
@@ -173,6 +180,8 @@ const adminPageRouteMap = {
   devices: 'iot-devices',
   users: 'users',
   'ai-training': 'ai-training',
+  'iot-modules': 'iot-modules',
+  'gs1-console': 'gs1-console',
   schemas: 'crop-schemas',
   media: 'media'
 };
@@ -185,6 +194,9 @@ const adminRoutePageMap = {
   'db-check': 'db-check',
   'ai-training': 'ai-training',
   'training': 'ai-training',
+  'iot-modules': 'iot-modules',
+  'gs1-console': 'gs1-console',
+  'gs1': 'gs1-console',
   'farms': 'gis',
   'gis': 'gis',
   'plants': 'plants',
@@ -201,9 +213,8 @@ const adminRoutePageMap = {
 };
 
 function getAdminPageUrl(page) {
-  const publicId = getAdminPublicId();
   const routeSlug = adminPageRouteMap[page] || page;
-  return `/${publicId}/${routeSlug}`;
+  return `/admin/${routeSlug}`;
 }
 
 function parseAdminPageFromPath(pathname) {
@@ -221,47 +232,23 @@ function parseAdminPageFromPath(pathname) {
 function syncAdminUrl(params = {}) {
   if (!window.history || !window.history.pushState) return;
 
-  const publicId = getAdminPublicId();
   const matchedPage = params.page || parseAdminPageFromPath(window.location.pathname);
   const routeSlug = adminPageRouteMap[matchedPage] || matchedPage;
-
   const currentSearch = new URLSearchParams(window.location.search);
 
-  if ('tab' in params) {
-    if (params.tab) currentSearch.set('tab', params.tab);
-    else currentSearch.delete('tab');
-  }
-  if ('view' in params) {
-    if (params.view) currentSearch.set('view', params.view);
-    else currentSearch.delete('view');
-  }
-  if ('farm' in params) {
-    if (params.farm) currentSearch.set('farm', params.farm);
-    else currentSearch.delete('farm');
-  }
-  if ('table' in params) {
-    if (params.table) currentSearch.set('table', params.table);
-    else currentSearch.delete('table');
-  }
-  if ('modal' in params) {
-    if (params.modal) currentSearch.set('modal', params.modal);
-    else currentSearch.delete('modal');
-  }
-  if ('id' in params) {
-    if (params.id) currentSearch.set('id', params.id);
-    else currentSearch.delete('id');
-  }
+  ['tab', 'view', 'farm', 'table', 'modal', 'id', 'p', 'q'].forEach((k) => {
+    if (k in params) {
+      if (params[k] && !(k === 'p' && Number(params[k]) <= 1)) currentSearch.set(k, params[k]);
+      else currentSearch.delete(k);
+    }
+  });
 
   const queryString = currentSearch.toString();
-  const basePath = `/${publicId}/${routeSlug}`;
+  const basePath = `/admin/${routeSlug}`;
   const finalUrl = queryString ? `${basePath}?${queryString}` : basePath;
 
   if (window.location.pathname + window.location.search !== finalUrl) {
-    if (params.replace) {
-      window.history.replaceState({ page: matchedPage }, '', finalUrl);
-    } else {
-      window.history.pushState({ page: matchedPage }, '', finalUrl);
-    }
+    window.history[params.replace ? 'replaceState' : 'pushState']({ page: matchedPage }, '', finalUrl);
   }
 }
 window.syncAdminUrl = syncAdminUrl;
@@ -312,16 +299,14 @@ async function showPage(page, pushUrl = true) {
   targetSection.style.display = 'block';
 
   if (typeof window.refreshIcons === 'function') {
-    window.refreshIcons();
-    setTimeout(window.refreshIcons, 40);
-    setTimeout(window.refreshIcons, 250);
+    requestAnimationFrame(() => window.refreshIcons());
   }
 
   const navItem = document.querySelector(`.nav-item[onclick*="'${page}'"]`);
   if (navItem) navItem.classList.add('active');
 
   if (pushUrl) {
-    syncAdminUrl({ page, tab: null, farm: null, table: null, modal: null, id: null });
+    syncAdminUrl({ page, tab: null, farm: null, table: null, modal: null, id: null, p: null, q: null });
   }
 
   const titles = {
@@ -333,6 +318,8 @@ async function showPage(page, pushUrl = true) {
     media: 'Thư viện Media',
     users: 'Người dùng & Nông hộ',
     'ai-training': 'Huấn luyện AI Bé Mầm',
+    'iot-modules': 'Tích hợp Module',
+    'gs1-console': 'Định danh GS1 & VNUID Outbox',
     devices: 'Quản lý thiết bị IoT',
     cost: 'Quản trị Chi phí'
   };
@@ -350,6 +337,8 @@ async function showPage(page, pushUrl = true) {
     if (page === 'dashboard' && typeof loadDashboard === 'function') loadDashboard();
     if (page === 'database' && typeof initDatabasePage === 'function') initDatabasePage();
     if (page === 'ai-training' && typeof initAiTrainingStudio === 'function') initAiTrainingStudio();
+    if (page === 'iot-modules' && typeof initIotModulesPage === 'function') initIotModulesPage();
+    if (page === 'gs1-console' && typeof initGs1ConsolePage === 'function') initGs1ConsolePage();
     if (page === 'db-check' && typeof loadDbSchemaCheck === 'function') loadDbSchemaCheck();
     if (page === 'plants') {
       if (typeof initPlantFilters === 'function') {
@@ -416,7 +405,9 @@ function handleAdminUrlRouting() {
     setTimeout(() => { window.viewTableRecords(table, false); }, 300);
   }
 
-  if (modal) {
+  if (!modal) {
+    document.querySelectorAll('.modal-overlay').forEach(el => { el.style.display = 'none'; });
+  } else {
     setTimeout(() => {
       if (modal === 'plant' && typeof window.openPlantModal === 'function') {
         window.openPlantModal(id ? parseInt(id) : null, false);

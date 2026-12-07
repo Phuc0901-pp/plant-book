@@ -68,7 +68,8 @@ class Farm {
       allowSharedSupplies: json['allow_shared_supplies'] ?? true,
       pucCode: json['puc_code']?.toString(),
       vietgapCertCode: json['vietgap_cert_code']?.toString(),
-      ownerName: json['owner_name']?.toString(),
+      ownerName: (json['owner_name'] ?? json['user_name'] ?? json['user_email'])
+          ?.toString(),
       createdAt: json['created_at']?.toString(),
     );
   }

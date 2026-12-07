@@ -1,4 +1,11 @@
+import 'dart:async';
+import 'package:flutter/foundation.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:url_launcher/url_launcher.dart';
+import 'package:webview_flutter/webview_flutter.dart';
+import '../../core/i18n/app_localizations.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/theme/fluent_icons.dart';
 import '../../models/farm.dart';
@@ -11,6 +18,9 @@ import '../../components/common/pro_upgrade_modal.dart';
 import '../../components/interactive_gis_map_widget.dart';
 import '../../components/plant_card.dart';
 import '../../components/log_edit_dialog.dart';
+import '../../components/smart_list_controls.dart';
+import '../../utils/smart_list_engine.dart';
+import '../../widgets/farm_iot_panel.dart';
 import '../plant_detail_page.dart';
 
 class UserFarmDetailPage extends StatefulWidget {
@@ -35,8 +45,32 @@ class _UserFarmDetailPageState extends State<UserFarmDetailPage> with SingleTick
   List<PlantLog> _farmLogs = [];
   List<Farm> _allFarms = [];
   String _plantSearchQuery = '';
+  final TextEditingController _plantSearchController = TextEditingController();
+  String _plantFilterKey = 'all';
+  int _plantPage = 1;
+  String _logSearchQuery = '';
+  final TextEditingController _logSearchController = TextEditingController();
+  String _logFilterKey = 'all';
+  int _logPage = 1;
 
   List<Map<String, dynamic>> _realWeatherForecast = [];
+  Timer? _iotRefreshTimer;
+  bool _isIotLoading = false;
+  bool _isIotRefreshing = false;
+  String? _iotError;
+  WebViewController? _iotWebViewController;
+  String? _loadedWebViewUrl;
+  bool _webViewFallback = false;
+  String? _webViewErrorReason;
+  bool _preferTelemetryView = false;
+
+  static const Duration _iotPollInterval = Duration(seconds: 60);
+  static const String _supportHotlineDisplay = '(028) 3620 9393';
+  static const String _supportHotlineDial = '02836209393';
+  static const String _emptyDeviceTitleFallback =
+      'Cần lắp đặt thiết bị mới có thể sử dụng';
+  static const String _contactTechButtonFallback =
+      'Liên hệ kỹ thuật lắp đặt';
 
   @override
   void initState() {
@@ -44,6 +78,17 @@ class _UserFarmDetailPageState extends State<UserFarmDetailPage> with SingleTick
     _tabController = TabController(length: 4, vsync: this);
     _loadFromCacheFirst();
     _loadInitialData();
+    _startIotAutoRefreshTimer();
+  }
+
+  void _startIotAutoRefreshTimer() {
+    _iotRefreshTimer?.cancel();
+    _iotRefreshTimer = Timer.periodic(_iotPollInterval, (_) {
+      final farm = _currentFarm;
+      if (mounted && farm != null && !_isIotRefreshing) {
+        _loadIoTData(farm.id, silent: true);
+      }
+    });
   }
 
   void _loadFromCacheFirst() {
@@ -93,7 +138,11 @@ class _UserFarmDetailPageState extends State<UserFarmDetailPage> with SingleTick
       _farmPlants = (farms.length <= 1 && farmPlants.isEmpty) ? allPlants : farmPlants;
       _farmLogs = (farms.length <= 1 && farmLogs.isEmpty) ? allLogs : farmLogs;
       _isLoading = false;
-      if (mounted) setState(() {});
+      if (mounted) {
+        setState(() {
+          _isIotLoading = true;
+        });
+      }
     }
   }
 
@@ -115,30 +164,260 @@ class _UserFarmDetailPageState extends State<UserFarmDetailPage> with SingleTick
       _currentFarm = farm;
       _farmPlants = (_allFarms.length <= 1 && farmPlants.isEmpty) ? allPlants : farmPlants;
       _farmLogs = (_allFarms.length <= 1 && farmLogs.isEmpty) ? allLogs : farmLogs;
+      _iotData = null;
+      _iotError = null;
+      _isIotLoading = true;
+      _isIotRefreshing = false;
+      _loadedWebViewUrl = null;
+      _iotWebViewController = null;
+      _webViewFallback = false;
+      _webViewErrorReason = null;
+      _preferTelemetryView = false;
     });
 
     _reloadFarmSpecificData(farm);
   }
 
   Future<void> _reloadFarmSpecificData(Farm farm) async {
+    await Future.wait<void>([
+      _loadIoTData(farm.id),
+      _loadWeatherForFarm(farm),
+    ]);
+  }
+
+  Future<void> _loadWeatherForFarm(Farm farm) async {
     try {
-      final iot = await _apiService.fetchFarmIoTData(farm.id);
       final lat = farm.latitude ?? 12.68;
       final lng = farm.longitude ?? 108.03;
       final forecast = await _apiService.fetchRealWeatherForecast(lat, lng);
       if (mounted && _currentFarm?.id == farm.id) {
         setState(() {
-          _iotData = iot;
           _realWeatherForecast = forecast;
         });
       }
     } catch (_) {}
   }
 
+  Future<void> _loadIoTData(
+    int farmId, {
+    bool forceRefresh = false,
+    bool silent = false,
+  }) async {
+    if (!silent && mounted) {
+      setState(() {
+        _isIotLoading = true;
+        _iotError = null;
+      });
+    }
+    if (forceRefresh && mounted) {
+      setState(() {
+        _isIotRefreshing = true;
+      });
+    }
+
+    final Map<String, dynamic>? res = forceRefresh
+        ? await _apiService.refreshFarmIoTData(farmId)
+        : await _apiService.fetchFarmIoTData(farmId);
+
+    if (!mounted || _currentFarm?.id != farmId) return;
+
+    if (res != null) {
+      final dynamic rawApiPage = res['api_page'];
+      final String? nextPageUrl = rawApiPage is Map
+          ? rawApiPage['page_url']?.toString().trim()
+          : null;
+      final bool urlChanged = nextPageUrl != _loadedWebViewUrl;
+
+      setState(() {
+        _iotData = res;
+        _iotError = null;
+        _isIotLoading = false;
+        _isIotRefreshing = false;
+        if (urlChanged) {
+          _webViewFallback = false;
+          _webViewErrorReason = null;
+        }
+      });
+      _syncIotWebViewController(res);
+    } else {
+      setState(() {
+        if (!silent) {
+          _iotError = AppLocalizations.translate('iot_sync_error');
+        }
+        _isIotLoading = false;
+        _isIotRefreshing = false;
+      });
+      if (forceRefresh && mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(AppLocalizations.translate('iot_sync_error')),
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+      }
+    }
+  }
+
+  bool _isEmbeddableIotPage(Map<String, dynamic> data) {
+    if (data['device_connected'] != true) return false;
+    if (data['status']?.toString() == 'NO_DEVICE_CONNECTED') return false;
+    final dynamic rawApiPage = data['api_page'];
+    if (rawApiPage is! Map) return false;
+    if (rawApiPage['attached'] != true) return false;
+    if (rawApiPage['render_mode']?.toString() != 'IFRAME') return false;
+    if (rawApiPage['iframe_blocked'] == true) return false;
+    final pageUrl = (rawApiPage['page_url'] ?? '').toString().trim();
+    final uri = Uri.tryParse(pageUrl);
+    return uri != null &&
+        uri.scheme.toLowerCase() == 'https' &&
+        uri.host.isNotEmpty &&
+        uri.userInfo.isEmpty;
+  }
+
+  void _syncIotWebViewController(Map<String, dynamic> data) {
+    if (!_isEmbeddableIotPage(data)) {
+      if (_loadedWebViewUrl != null || _iotWebViewController != null) {
+        if (mounted) {
+          setState(() {
+            _loadedWebViewUrl = null;
+            _iotWebViewController = null;
+          });
+        }
+      }
+      return;
+    }
+
+    final apiPage = Map<String, dynamic>.from(data['api_page'] as Map);
+    final pageUrl = (apiPage['page_url'] ?? '').toString().trim();
+    final initialUri = Uri.parse(pageUrl);
+
+    if (_loadedWebViewUrl == pageUrl && _iotWebViewController != null) {
+      return;
+    }
+
+    if (WebViewPlatform.instance == null) {
+      if (mounted) {
+        setState(() {
+          _loadedWebViewUrl = pageUrl;
+          _iotWebViewController = null;
+          _webViewFallback = true;
+          _webViewErrorReason = 'WEBVIEW_UNAVAILABLE';
+        });
+      }
+      return;
+    }
+
+    try {
+      final controller = WebViewController()
+        ..setJavaScriptMode(JavaScriptMode.unrestricted)
+        ..setBackgroundColor(Colors.white)
+        ..setNavigationDelegate(
+          NavigationDelegate(
+            onNavigationRequest: (NavigationRequest request) {
+              final targetUri = Uri.tryParse(request.url);
+              if (targetUri != null &&
+                  targetUri.scheme.toLowerCase() == 'https' &&
+                  targetUri.userInfo.isEmpty &&
+                  initialUri.host.isNotEmpty &&
+                  targetUri.host.toLowerCase() == initialUri.host.toLowerCase()) {
+                return NavigationDecision.navigate;
+              }
+              return NavigationDecision.prevent;
+            },
+            onWebResourceError: (WebResourceError error) {
+              if (error.isForMainFrame ?? true) {
+                if (mounted) {
+                  setState(() {
+                    _webViewFallback = true;
+                    _webViewErrorReason = error.description;
+                  });
+                }
+              }
+            },
+            onHttpError: (HttpResponseError error) {
+              final statusCode = error.response?.statusCode ?? 200;
+              if (statusCode >= 400 && mounted) {
+                setState(() {
+                  _webViewFallback = true;
+                  _webViewErrorReason = 'HTTP_$statusCode';
+                });
+              }
+            },
+          ),
+        )
+        ..loadRequest(initialUri);
+
+      if (mounted) {
+        setState(() {
+          _loadedWebViewUrl = pageUrl;
+          _iotWebViewController = controller;
+        });
+      }
+    } catch (_) {
+      if (mounted) {
+        setState(() {
+          _loadedWebViewUrl = pageUrl;
+          _iotWebViewController = null;
+          _webViewFallback = true;
+          _webViewErrorReason = 'WEBVIEW_INIT_ERROR';
+        });
+      }
+    }
+  }
+
+  void _retryIotWebView() {
+    if (_iotData == null) return;
+    setState(() {
+      _webViewFallback = false;
+      _webViewErrorReason = null;
+      _preferTelemetryView = false;
+      _loadedWebViewUrl = null;
+      _iotWebViewController = null;
+    });
+    _syncIotWebViewController(_iotData!);
+  }
+
+  Future<void> _callTechnicalSupport() async {
+    final uri = Uri(scheme: 'tel', path: _supportHotlineDial);
+    try {
+      final bool launched = await launchUrl(
+        uri,
+        mode: LaunchMode.externalApplication,
+      );
+      if (!launched && mounted) {
+        await _showHotlineFallbackSnackBar();
+      }
+    } catch (_) {
+      if (mounted) {
+        await _showHotlineFallbackSnackBar();
+      }
+    }
+  }
+
+  Future<void> _showHotlineFallbackSnackBar() async {
+    bool copied = false;
+    try {
+      await Clipboard.setData(
+        const ClipboardData(text: _supportHotlineDisplay),
+      );
+      copied = true;
+    } catch (_) {}
+    if (!mounted) return;
+    final String message = copied
+        ? 'Đã sao chép hotline kỹ thuật: $_supportHotlineDisplay'
+        : AppLocalizations.translate('iot_call_fallback');
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(message),
+        behavior: SnackBarBehavior.floating,
+      ),
+    );
+  }
+
   Future<void> _loadInitialData() async {
     _apiService.syncOfflineLogs();
 
-    if (_allFarms.isEmpty) {
+    if (_allFarms.isEmpty && mounted) {
       setState(() => _isLoading = true);
     }
 
@@ -167,7 +446,7 @@ class _UserFarmDetailPageState extends State<UserFarmDetailPage> with SingleTick
         selected = Farm(
           id: 1,
           name: 'Trang trại Nông hộ',
-          area: 5733.9,
+          area: 0.0,
           plantCount: allPlants.length,
           latitude: 12.68,
           longitude: 108.03,
@@ -178,18 +457,6 @@ class _UserFarmDetailPageState extends State<UserFarmDetailPage> with SingleTick
       final farmPlantIds = farmPlants.map((p) => p.id).toSet();
       final farmLogs = allLogs.where((l) => farmPlantIds.contains(l.plantId) || (l.farmId != null && l.farmId == selected.id)).toList();
 
-      Map<String, dynamic>? iot;
-      try {
-        iot = await _apiService.fetchFarmIoTData(selected.id);
-      } catch (_) {}
-
-      List<Map<String, dynamic>> forecast = [];
-      try {
-        final lat = selected.latitude ?? 12.68;
-        final lng = selected.longitude ?? 108.03;
-        forecast = await _apiService.fetchRealWeatherForecast(lat, lng);
-      } catch (_) {}
-
       if (mounted) {
         setState(() {
           _userProfile = user;
@@ -198,18 +465,32 @@ class _UserFarmDetailPageState extends State<UserFarmDetailPage> with SingleTick
           _currentFarm = selected;
           _farmPlants = (farms.length <= 1 && farmPlants.isEmpty) ? allPlants : farmPlants;
           _farmLogs = (farms.length <= 1 && farmLogs.isEmpty) ? allLogs : farmLogs;
-          _iotData = iot;
-          _realWeatherForecast = forecast;
           _isLoading = false;
         });
+        await Future.wait<void>([
+          _loadIoTData(selected.id),
+          _loadWeatherForFarm(selected),
+        ]);
       }
     } catch (_) {
-      if (mounted) setState(() => _isLoading = false);
+      if (mounted) {
+        setState(() {
+          _isLoading = false;
+          if (_iotData == null && _iotError == null) {
+            _isIotLoading = false;
+            _iotError = AppLocalizations.translate('iot_sync_error');
+          }
+        });
+      }
     }
   }
 
   @override
   void dispose() {
+    _iotRefreshTimer?.cancel();
+    _iotRefreshTimer = null;
+    _plantSearchController.dispose();
+    _logSearchController.dispose();
     _tabController.dispose();
     super.dispose();
   }
@@ -364,10 +645,15 @@ class _UserFarmDetailPageState extends State<UserFarmDetailPage> with SingleTick
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    const Text(
-                      'HỒ SƠ MÃ SỐ VÙNG TRỒNG · TIÊU CHUẨN VIETGAP',
-                      style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppTheme.textMuted, letterSpacing: 0.5),
+                    const Expanded(
+                      child: Text(
+                        'HỒ SƠ MÃ SỐ VÙNG TRỒNG · TIÊU CHUẨN VIETGAP',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppTheme.textMuted, letterSpacing: 0.5),
+                      ),
                     ),
+                    const SizedBox(width: 8),
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                       decoration: BoxDecoration(
@@ -395,328 +681,67 @@ class _UserFarmDetailPageState extends State<UserFarmDetailPage> with SingleTick
   }
 
   Widget _buildIotSensorsTab() {
-    final soil = _iotData?['soil_data'] as Map<String, dynamic>? ?? {};
-    final depthKey = 'depth_${_selectedSoilDepth}cm';
-    final levelData = soil[depthKey] as Map<String, dynamic>? ?? soil['depth_20cm'] as Map<String, dynamic>? ?? {};
-
-    final moisture = levelData['moisture'] ?? (_selectedSoilDepth == 10 ? 68.0 : (_selectedSoilDepth == 20 ? 64.5 : 72.0));
-    final temp = levelData['temperature'] ?? (_selectedSoilDepth == 10 ? 27.5 : (_selectedSoilDepth == 20 ? 25.9 : 24.5));
-    final ph = levelData['ph'] ?? (_selectedSoilDepth == 10 ? 6.5 : (_selectedSoilDepth == 20 ? 6.6 : 6.8));
-    final ec = levelData['ec'] ?? (_selectedSoilDepth == 10 ? 1.2 : (_selectedSoilDepth == 20 ? 1.3 : 1.1));
-    final salinity = levelData['salinity'] ?? 0.2;
-    final npk = levelData['npk'] ?? (_selectedSoilDepth == 10 ? 'N:48 | P:35 | K:65' : (_selectedSoilDepth == 20 ? 'N:46 | P:32 | K:62' : 'N:40 | P:28 | K:55'));
-
-    final air = _iotData?['air_data'] as Map<String, dynamic>? ?? {};
-    final airTemp = air['temperature'] ?? 28.2;
-    final airHumidity = air['humidity'] ?? 73;
-    final airWind = air['wind'] ?? '16 km/h - Đông';
-    final airRain = air['rainfall'] ?? '2 mm (0.5 mm/h)';
-    final uv = air['uv_index'] ?? 4.2;
-    final solar = air['solar_radiation'] ?? '666 W/m²';
-
-    final water = _iotData?['water_data'] as Map<String, dynamic>? ?? {};
-    final waterPh = water['ph'] ?? 6.9;
-    final waterDo = water['do'] ?? 6.7;
-    final waterTurbidity = water['turbidity'] ?? 13;
-    final waterLevel = water['level'] ?? 91;
-
-    return SingleChildScrollView(
-      padding: const EdgeInsets.all(16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Container(
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              gradient: const LinearGradient(
-                colors: [Color(0xFF0F172A), Color(0xFF1E293B)],
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-              ),
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: const Color(0xFF334155)),
-              boxShadow: [
-                BoxShadow(color: Colors.black.withOpacity(0.12), blurRadius: 10, offset: const Offset(0, 4)),
-              ],
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFF0284C7),
-                        borderRadius: BorderRadius.circular(20),
-                      ),
-                      child: const Row(
-                        children: [
-                          Icon(Icons.bolt_rounded, color: Colors.white, size: 12),
-                          SizedBox(width: 4),
-                          Text('LIVE SENSORS', style: TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.bold, letterSpacing: 0.5)),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                      decoration: BoxDecoration(
-                        color: Colors.white.withOpacity(0.15),
-                        borderRadius: BorderRadius.circular(20),
-                      ),
-                      child: const Text('Giám Sát 3 Môi Trường', style: TextStyle(color: Colors.white70, fontSize: 10.5, fontWeight: FontWeight.w600)),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 10),
-                const Text(
-                  'Trạm Cảm Biến IoT Đa Môi Trường',
-                  style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold),
-                ),
-                const SizedBox(height: 4),
-                const Text(
-                  'Giám sát tự động 3 môi trường (Không khí, Đất, Nước) & Khuyến nghị kỹ thuật canh tác VietGAP.',
-                  style: TextStyle(color: Color(0xFF94A3B8), fontSize: 11.5, height: 1.3),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 18),
-
-          _buildFluentSectionCard(
-            title: 'Môi trường Không khí',
-            icon: Icons.air_rounded,
-            headerColor: const Color(0xFF0284C7),
-            badgeText: 'Air Station #01',
-            badgeBg: const Color(0xFFE0F2FE),
-            badgeFg: const Color(0xFF0369A1),
-            children: [
-              Row(
-                children: [
-                  Expanded(child: _buildFluentMetricTile('Nhiệt độ không khí', '$airTemp °C', Icons.thermostat_rounded, const Color(0xFFEF4444), '✓ Mát mẻ, lý tưởng')),
-                  const SizedBox(width: 10),
-                  Expanded(child: _buildFluentMetricTile('Độ ẩm không khí', '$airHumidity %', Icons.water_drop_rounded, const Color(0xFF0284C7), '✓ Độ ẩm tối ưu')),
-                ],
-              ),
-              const SizedBox(height: 10),
-              Row(
-                children: [
-                  Expanded(child: _buildFluentMetricTile('Tốc độ & Hướng gió', '$airWind', Icons.wind_power_rounded, const Color(0xFF3B82F6), 'Gió nhẹ dễ chịu')),
-                  const SizedBox(width: 10),
-                  Expanded(child: _buildFluentMetricTile('Lượng & Cường độ mưa', '$airRain', Icons.water_drop_rounded, const Color(0xFF0284C7), 'Mưa nhỏ không đáng kể')),
-                ],
-              ),
-              const SizedBox(height: 10),
-              Row(
-                children: [
-                  Expanded(child: _buildFluentMetricTile('Chỉ số UV', '$uv (Vừa)', Icons.wb_sunny_rounded, const Color(0xFFF59E0B), 'An toàn cho lá')),
-                  const SizedBox(width: 10),
-                  Expanded(child: _buildFluentMetricTile('Bức xạ mặt trời', '$solar', Icons.solar_power_rounded, const Color(0xFFEA580C), 'Quang hợp tốt')),
-                ],
-              ),
-            ],
-          ),
-          const SizedBox(height: 18),
-
-          _buildFluentSectionCard(
-            title: 'Cảm biến Đất Đa tầng',
-            icon: Icons.layers_rounded,
-            headerColor: const Color(0xFFD97706),
-            badgeText: 'Multilayer 7-in-1',
-            badgeBg: const Color(0xFFFEF3C7),
-            badgeFg: const Color(0xFF92400E),
-            headerAction: Container(
-              margin: const EdgeInsets.only(top: 8, bottom: 4),
-              child: Row(
-                children: [
-                  _depthChipFluent(10, 'Tầng 10 cm'),
-                  const SizedBox(width: 6),
-                  _depthChipFluent(20, 'Tầng 20 cm'),
-                  const SizedBox(width: 6),
-                  _depthChipFluent(30, 'Tầng 30 cm'),
-                ],
-              ),
-            ),
-            children: [
-              Row(
-                children: [
-                  Expanded(child: _buildFluentMetricTile('Độ ẩm đất (${_selectedSoilDepth}cm)', '$moisture %', Icons.water_drop_rounded, const Color(0xFFD97706), '✓ Đủ ẩm rễ')),
-                  const SizedBox(width: 10),
-                  Expanded(child: _buildFluentMetricTile('Nhiệt độ đất (${_selectedSoilDepth}cm)', '$temp °C', Icons.thermostat_rounded, const Color(0xFFD97706), '✓ Nhiệt độ mát')),
-                ],
-              ),
-              const SizedBox(height: 10),
-              Row(
-                children: [
-                  Expanded(child: _buildFluentMetricTile('Độ pH Đất', '$ph', Icons.science_rounded, const Color(0xFFD97706), '✓ Đất trung tính')),
-                  const SizedBox(width: 10),
-                  Expanded(child: _buildFluentMetricTile('Độ EC', '$ec mS/cm', Icons.bolt_rounded, const Color(0xFFD97706), 'Dẫn điện chuẩn')),
-                ],
-              ),
-              const SizedBox(height: 10),
-              Row(
-                children: [
-                  Expanded(child: _buildFluentMetricTile('Độ mặn', '$salinity ‰', Icons.grain_rounded, const Color(0xFFD97706), 'An toàn không mặn')),
-                  const SizedBox(width: 10),
-                  Expanded(child: _buildFluentMetricTile('Dinh dưỡng N-P-K', '$npk', Icons.eco_rounded, const Color(0xFFD97706), 'mg/kg (Cân bằng)')),
-                ],
-              ),
-            ],
-          ),
-          const SizedBox(height: 18),
-
-          _buildFluentSectionCard(
-            title: 'Môi trường Nước tưới',
-            icon: Icons.water_rounded,
-            headerColor: const Color(0xFF059669),
-            badgeText: 'Bể tưới IoT',
-            badgeBg: const Color(0xFFDCFCE7),
-            badgeFg: const Color(0xFF15803D),
-            children: [
-              Row(
-                children: [
-                  Expanded(child: _buildFluentMetricTile('pH Nước tưới', '$waterPh', Icons.science_rounded, const Color(0xFF059669), '✓ Chuẩn nước sạch')),
-                  const SizedBox(width: 10),
-                  Expanded(child: _buildFluentMetricTile('Oxy hòa tan (DO)', '$waterDo mg/L', Icons.air_rounded, const Color(0xFF059669), 'Tốt cho rễ')),
-                ],
-              ),
-              const SizedBox(height: 10),
-              Row(
-                children: [
-                  Expanded(child: _buildFluentMetricTile('Độ đục nước', '$waterTurbidity NTU', Icons.water_damage_rounded, const Color(0xFF059669), 'Nước trong sạch')),
-                  const SizedBox(width: 10),
-                  Expanded(child: _buildFluentMetricTile('Mực nước bể lưu', '$waterLevel %', Icons.inventory_2_rounded, const Color(0xFF059669), 'Đầy đủ nước tưới')),
-                ],
-              ),
-            ],
-          ),
-          const SizedBox(height: 20),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildFluentSectionCard({
-    required String title,
-    required IconData icon,
-    required Color headerColor,
-    required String badgeText,
-    required Color badgeBg,
-    required Color badgeFg,
-    Widget? headerAction,
-    required List<Widget> children,
-  }) {
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
-        boxShadow: [
-          BoxShadow(color: Colors.black.withOpacity(0.03), blurRadius: 10, offset: const Offset(0, 3)),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Row(
-                children: [
-                  Icon(icon, color: headerColor, size: 20),
-                  const SizedBox(width: 8),
-                  Text(
-                    title,
-                    style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.bold, color: headerColor),
+    final farmId = _currentFarm?.id ?? widget.farm?.id ?? 1;
+    final Widget? webViewWidget =
+        (_iotData != null &&
+                _iotWebViewController != null &&
+                _isEmbeddableIotPage(_iotData!) &&
+                !_webViewFallback &&
+                !_preferTelemetryView)
+            ? WebViewWidget(
+                controller: _iotWebViewController!,
+                gestureRecognizers: <Factory<OneSequenceGestureRecognizer>>{
+                  Factory<OneSequenceGestureRecognizer>(
+                    () => EagerGestureRecognizer(),
                   ),
-                ],
-              ),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                decoration: BoxDecoration(
-                  color: badgeBg,
-                  borderRadius: BorderRadius.circular(8),
-                  border: Border.all(color: badgeFg.withOpacity(0.3)),
-                ),
-                child: Text(badgeText, style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: badgeFg)),
-              ),
-            ],
-          ),
-          if (headerAction != null) headerAction,
-          const SizedBox(height: 12),
-          ...children,
-        ],
-      ),
-    );
-  }
+                },
+              )
+            : null;
 
-  Widget _buildFluentMetricTile(String label, String value, IconData icon, Color color, String subtext) {
-    return Container(
-      padding: const EdgeInsets.all(10),
-      decoration: BoxDecoration(
-        color: const Color(0xFFF8FAFC),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Icon(icon, size: 14, color: color),
-              const SizedBox(width: 4),
-              Expanded(
-                child: Text(
-                  label,
-                  style: const TextStyle(fontSize: 10.5, color: Color(0xFF64748B), fontWeight: FontWeight.w600),
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 4),
-          Text(
-            value,
-            style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w900, color: Color(0xFF0F172A)),
-            overflow: TextOverflow.ellipsis,
-          ),
-          const SizedBox(height: 2),
-          Text(
-            subtext,
-            style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: color),
-            overflow: TextOverflow.ellipsis,
-          ),
-        ],
-      ),
-    );
-  }
+    final dynamic rawNormalizedReadings = _iotData?['normalized_readings'];
+    final List<Map<String, dynamic>> normalizedReadings =
+        rawNormalizedReadings is List
+            ? rawNormalizedReadings
+                .whereType<Map>()
+                .map((item) => Map<String, dynamic>.from(item))
+                .toList()
+            : <Map<String, dynamic>>[];
+    final String translatedTitle =
+        AppLocalizations.translate('iot_empty_title');
+    final String emptyTitle = translatedTitle == 'iot_empty_title'
+        ? _emptyDeviceTitleFallback
+        : translatedTitle;
+    final String translatedContact =
+        AppLocalizations.translate('iot_contact_tech_btn');
+    final String contactTechLabel =
+        translatedContact == 'iot_contact_tech_btn'
+            ? _contactTechButtonFallback
+            : translatedContact;
 
-  Widget _depthChipFluent(int depth, String label) {
-    final bool active = _selectedSoilDepth == depth;
-    return Expanded(
-      child: GestureDetector(
-        onTap: () => _onSelectDepth(depth),
-        child: Container(
-          padding: const EdgeInsets.symmetric(vertical: 6),
-          decoration: BoxDecoration(
-            color: active ? const Color(0xFFFEF3C7) : Colors.white,
-            borderRadius: BorderRadius.circular(8),
-            border: Border.all(color: active ? const Color(0xFFD97706) : const Color(0xFFFDE68A)),
-          ),
-          child: Center(
-            child: Text(
-              label,
-              style: TextStyle(
-                color: active ? const Color(0xFF78350F) : const Color(0xFF854D0E),
-                fontSize: 11,
-                fontWeight: active ? FontWeight.bold : FontWeight.w600,
-              ),
-            ),
-          ),
-        ),
-      ),
+    return FarmIoTPanel(
+      iotData: _iotData,
+      isLoading: _isIotLoading,
+      isRefreshing: _isIotRefreshing,
+      iotError: _iotError,
+      webViewFallback: _webViewFallback,
+      webViewErrorReason: _webViewErrorReason,
+      preferTelemetryView: _preferTelemetryView,
+      selectedSoilDepth: _selectedSoilDepth,
+      webViewWidget: webViewWidget,
+      emptyTitle: emptyTitle,
+      contactTechLabel: contactTechLabel,
+      normalizedReadings: normalizedReadings.isEmpty
+          ? const <Map<String, dynamic>>[]
+          : normalizedReadings,
+      onRefresh: () => _loadIoTData(farmId, forceRefresh: true),
+      onContactSupport: _callTechnicalSupport,
+      onRetryWebView: _retryIotWebView,
+      onToggleViewMode: (bool showTelemetry) {
+        setState(() {
+          _preferTelemetryView = showTelemetry;
+        });
+      },
+      onSelectSoilDepth: _onSelectDepth,
     );
   }
 
@@ -898,14 +923,76 @@ class _UserFarmDetailPageState extends State<UserFarmDetailPage> with SingleTick
   }
 
   Widget _buildPlantsAndLogsTab() {
-    final filteredPlants = _farmPlants.where((p) {
-      if (_plantSearchQuery.isEmpty) return true;
-      final q = _plantSearchQuery.toLowerCase();
-      return p.displayName.toLowerCase().contains(q) ||
-          p.plantType.toLowerCase().contains(q) ||
-          (p.plantVariety ?? '').toLowerCase().contains(q) ||
-          (p.location ?? '').toLowerCase().contains(q);
-    }).toList();
+    final plantFilters = <SmartFilterOption<Plant>>[
+      SmartFilterOption<Plant>(
+        key: 'all',
+        label: 'Tất cả',
+        predicate: (_) => true,
+      ),
+      SmartFilterOption<Plant>(
+        key: 'good',
+        label: 'Tốt',
+        predicate: (p) => normalizeVietnameseSearch(p.healthStatus) == 'tot',
+      ),
+      SmartFilterOption<Plant>(
+        key: 'attention',
+        label: 'Cần chú ý / Bệnh',
+        predicate: (p) {
+          final h = normalizeVietnameseSearch(p.healthStatus);
+          return h.contains('chu y') || h.contains('theo doi') || h.contains('benh');
+        },
+      ),
+    ];
+    final plantCounts = computeSmartFilterCounts<Plant>(_farmPlants, plantFilters);
+    final activePlantFilter =
+        plantFilters.where((f) => f.key == _plantFilterKey).firstOrNull;
+    final plantPageResult = queryAndPaginate<Plant>(
+      items: _farmPlants,
+      query: _plantSearchQuery,
+      searchFields: (p) => [p.displayName, p.treeCode, p.plantType, p.plantVariety, p.location, p.healthStatus],
+      filterPredicate: activePlantFilter?.predicate,
+      page: _plantPage,
+      pageSize: kDefaultSmartPageSize,
+    );
+    final filteredPlants = plantPageResult.pageItems;
+
+    final logFilters = <SmartFilterOption<PlantLog>>[
+      SmartFilterOption<PlantLog>(key: 'all', label: 'Tất cả', predicate: (_) => true),
+      SmartFilterOption<PlantLog>(
+        key: 'water',
+        label: 'Tưới nước',
+        predicate: (l) => normalizeVietnameseSearch(l.logType).contains('tuoi'),
+      ),
+      SmartFilterOption<PlantLog>(
+        key: 'fert',
+        label: 'Bón phân',
+        predicate: (l) => normalizeVietnameseSearch(l.logType).contains('phan'),
+      ),
+      SmartFilterOption<PlantLog>(
+        key: 'spray',
+        label: 'Phun thuốc',
+        predicate: (l) {
+          final t = normalizeVietnameseSearch(l.logType);
+          return t.contains('thuoc') || t.contains('phun');
+        },
+      ),
+      SmartFilterOption<PlantLog>(
+        key: 'harvest',
+        label: 'Thu hoạch',
+        predicate: (l) => normalizeVietnameseSearch(l.logType).contains('thu hoach'),
+      ),
+    ];
+    final logCounts = computeSmartFilterCounts<PlantLog>(_farmLogs, logFilters);
+    final activeLogFilter =
+        logFilters.where((f) => f.key == _logFilterKey).firstOrNull;
+    final logPageResult = queryAndPaginate<PlantLog>(
+      items: _farmLogs,
+      query: _logSearchQuery,
+      searchFields: (l) => [l.logType, l.note, l.treeCode, l.operatorName, l.creatorName, l.logDate],
+      filterPredicate: activeLogFilter?.predicate,
+      page: _logPage,
+      pageSize: kDefaultSmartPageSize,
+    );
 
     final healthyCount = _farmPlants.where((p) => p.healthStatus.toLowerCase().contains('tốt')).length;
     final attentionCount = _farmPlants.where((p) => p.healthStatus.toLowerCase().contains('chú ý') || p.healthStatus.toLowerCase().contains('bệnh')).length;
@@ -979,28 +1066,71 @@ class _UserFarmDetailPageState extends State<UserFarmDetailPage> with SingleTick
           ),
           const SizedBox(height: 18),
 
-          TextField(
-            onChanged: (val) => setState(() => _plantSearchQuery = val.trim()),
-            decoration: InputDecoration(
-              hintText: 'Tìm theo mã cây, giống, vị trí...',
-              prefixIcon: const Icon(Icons.search_rounded, color: AppTheme.textMuted, size: 20),
-              filled: true,
-              fillColor: Colors.white,
-              contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-              border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: AppTheme.grayBorder)),
-              enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: AppTheme.grayBorder)),
-            ),
+          SmartSearchFilterBar(
+            controller: _plantSearchController,
+            query: _plantSearchQuery,
+            hintText: 'Tìm theo mã cây, giống, vị trí...',
+            filters: [
+              for (final f in plantFilters)
+                SmartFilterChipItem(key: f.key, label: f.label, count: plantCounts[f.key] ?? 0),
+            ],
+            selectedFilterKey: _plantFilterKey,
+            onQueryChanged: (val) => setState(() {
+              _plantSearchQuery = val;
+              _plantPage = 1;
+            }),
+            onFilterChanged: (k) => setState(() {
+              _plantFilterKey = k;
+              _plantPage = 1;
+            }),
+            onReset: () {
+              _plantSearchController.clear();
+              setState(() {
+                _plantSearchQuery = '';
+                _plantFilterKey = 'all';
+                _plantPage = 1;
+              });
+            },
           ),
           const SizedBox(height: 16),
 
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              const Text(
-                'DANH SÁCH CÂY TRỒNG THUỘC VƯỜN',
-                style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: AppTheme.textMuted, letterSpacing: 0.8),
+              Expanded(
+                child: Text(
+                  'DANH SÁCH CÂY TRỒNG (${plantPageResult.totalItems})',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: AppTheme.textMuted, letterSpacing: 0.8),
+                ),
               ),
-              Text('${filteredPlants.length} cây', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: AppTheme.greenDark)),
+              TextButton(
+                onPressed: _farmPlants.isEmpty
+                    ? null
+                    : () => openSmartListDetailModal<Plant>(
+                          context: context,
+                          title: 'Chi tiết cây trồng',
+                          items: _farmPlants,
+                          searchFields: (p) => [p.displayName, p.treeCode, p.plantType, p.plantVariety, p.location, p.healthStatus],
+                          filters: plantFilters,
+                          initialFilterKey: _plantFilterKey,
+                          initialQuery: _plantSearchQuery,
+                          itemBuilder: (_, plant) => PlantCard(
+                            plant: plant,
+                            onTap: () => Navigator.push(
+                              context,
+                              MaterialPageRoute(builder: (_) => PlantDetailPage(plant: plant)),
+                            ),
+                          ),
+                        ),
+                style: TextButton.styleFrom(
+                  foregroundColor: AppTheme.greenDark,
+                  minimumSize: const Size(48, 36),
+                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                ),
+                child: const Text('Xem chi tiết', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+              ),
             ],
           ),
           const SizedBox(height: 8),
@@ -1012,7 +1142,7 @@ class _UserFarmDetailPageState extends State<UserFarmDetailPage> with SingleTick
               decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(14), border: Border.all(color: AppTheme.grayBorder)),
               child: const Text('Không tìm thấy cây nào phù hợp.', style: TextStyle(color: AppTheme.textMuted, fontSize: 13)),
             )
-          else
+          else ...[
             ListView.builder(
               shrinkWrap: true,
               physics: const NeverScrollableScrollPhysics(),
@@ -1028,9 +1158,10 @@ class _UserFarmDetailPageState extends State<UserFarmDetailPage> with SingleTick
                     );
                   },
                   onLogTap: () {
-                    showDialog(
+                    showModalBottomSheet(
                       context: context,
-                      barrierDismissible: false,
+                      isScrollControlled: true,
+                      backgroundColor: Colors.transparent,
                       builder: (_) => LogEditDialog(
                         plantIds: [plant.id],
                         farmName: _currentFarm?.name ?? plant.plantType,
@@ -1041,35 +1172,74 @@ class _UserFarmDetailPageState extends State<UserFarmDetailPage> with SingleTick
                 );
               },
             ),
+            const SizedBox(height: 6),
+            SmartPaginationBar(
+              pageResult: plantPageResult,
+              onPageChanged: (p) => setState(() => _plantPage = p),
+            ),
+          ],
 
           const SizedBox(height: 24),
 
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              const Text(
-                'LỊCH SỬ CANH TÁC & CHĂM SÓC GẦN ĐÂY',
-                style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: AppTheme.textMuted, letterSpacing: 0.8),
+              const Expanded(
+                child: Text(
+                  'LỊCH SỬ CANH TÁC & CHĂM SÓC GẦN ĐÂY',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: AppTheme.textMuted, letterSpacing: 0.8),
+                ),
               ),
-              Text('${_farmLogs.length} bản ghi', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: AppTheme.greenDark)),
+              Text('${logPageResult.totalItems} bản ghi', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: AppTheme.greenDark)),
             ],
           ),
           const SizedBox(height: 8),
+          if (_farmLogs.isNotEmpty) ...[
+            SmartSearchFilterBar(
+              controller: _logSearchController,
+              query: _logSearchQuery,
+              hintText: 'Tìm nhật ký, mã cây, ghi chú, người thực hiện...',
+              filters: [
+                for (final f in logFilters)
+                  SmartFilterChipItem(key: f.key, label: f.label, count: logCounts[f.key] ?? 0),
+              ],
+              selectedFilterKey: _logFilterKey,
+              onQueryChanged: (val) => setState(() {
+                _logSearchQuery = val;
+                _logPage = 1;
+              }),
+              onFilterChanged: (k) => setState(() {
+                _logFilterKey = k;
+                _logPage = 1;
+              }),
+              onReset: () {
+                _logSearchController.clear();
+                setState(() {
+                  _logSearchQuery = '';
+                  _logFilterKey = 'all';
+                  _logPage = 1;
+                });
+              },
+            ),
+            const SizedBox(height: 8),
+          ],
 
-          if (_farmLogs.isEmpty)
+          if (logPageResult.pageItems.isEmpty)
             Container(
               padding: const EdgeInsets.all(20),
               alignment: Alignment.center,
               decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(14), border: Border.all(color: AppTheme.grayBorder)),
-              child: const Text('Chưa có nhật ký canh tác nào cho trang trại này.', style: TextStyle(color: AppTheme.textMuted, fontSize: 13)),
+              child: const Text('Chưa có nhật ký canh tác phù hợp.', style: TextStyle(color: AppTheme.textMuted, fontSize: 13)),
             )
-          else
+          else ...[
             ListView.builder(
               shrinkWrap: true,
               physics: const NeverScrollableScrollPhysics(),
-              itemCount: _farmLogs.length > 8 ? 8 : _farmLogs.length,
+              itemCount: logPageResult.pageItems.length,
               itemBuilder: (ctx, idx) {
-                final log = _farmLogs[idx];
+                final log = logPageResult.pageItems[idx];
                 Color badgeBg = const Color(0xFFF1F5F9);
                 Color badgeText = const Color(0xFF475569);
                 IconData logIcon = Icons.edit_note_rounded;
@@ -1152,6 +1322,12 @@ class _UserFarmDetailPageState extends State<UserFarmDetailPage> with SingleTick
                 );
               },
             ),
+            const SizedBox(height: 6),
+            SmartPaginationBar(
+              pageResult: logPageResult,
+              onPageChanged: (p) => setState(() => _logPage = p),
+            ),
+          ],
         ],
       ),
     );

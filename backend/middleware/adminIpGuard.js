@@ -1,28 +1,8 @@
 const pool = require('../config/db');
-
-function normalizeIp(raw) {
-  if (!raw) return '';
-  let ip = String(raw).trim();
-  if (ip.includes(',')) {
-    ip = ip.split(',')[0].trim();
-  }
-  if (ip.startsWith('::ffff:')) {
-    ip = ip.slice(7);
-  }
-  if (ip === '::1') {
-    ip = '127.0.0.1';
-  }
-  return ip;
-}
+const { normalizeIp, extractTrustedClientIp } = require('./clientIp');
 
 function extractClientIp(req) {
-  if (!req) return '';
-  const xff = req.headers && (req.headers['x-forwarded-for'] || req.headers['x-real-ip']);
-  if (xff) return normalizeIp(xff);
-  if (req.ip) return normalizeIp(req.ip);
-  if (req.socket && req.socket.remoteAddress) return normalizeIp(req.socket.remoteAddress);
-  if (req.connection && req.connection.remoteAddress) return normalizeIp(req.connection.remoteAddress);
-  return '';
+  return extractTrustedClientIp(req);
 }
 
 function ipv4ToInt(ip) {
@@ -118,28 +98,26 @@ async function adminIpGuard(req, res, next) {
         JSON.stringify({ allowlist_count: allowlist.length, role: req.user ? req.user.role : null })
       ]
     );
-  } catch (_) {}
-
-  try {
     const { notifyAdmins } = require('../services/notificationDispatcher');
     notifyAdmins({
       eventCode: 'ADMIN_IP_FORBIDDEN',
       severity: 'danger',
-      title: 'Cảnh báo truy cập Admin từ IP lạ',
-      message: `Phát hiện IP ${clientIp || 'không rõ'} cố truy cập ${req.originalUrl || req.path || '/api/admin'} ngoài danh sách IP Allowlist.`,
+      title: 'Cảnh báo An ninh: Truy cập Admin từ IP trái phép',
+      message: `IP ${clientIp || 'N/A'} cố truy cập ${req.originalUrl || req.path || ''} nhưng không nằm trong Allowlist.`,
       actorUserId: req.user ? req.user.id : null,
-      metadata: { ip: clientIp, route: req.originalUrl || req.path || '' }
+      metadata: { ip: clientIp, route: req.originalUrl || req.path }
     }).catch(() => {});
   } catch (_) {}
 
   return res.status(403).json({
-    error: 'Địa chỉ IP không nằm trong danh sách cho phép truy cập quản trị (ISO 27001 IP Allowlist).',
+    error: 'Địa chỉ IP hiện tại không nằm trong danh sách cho phép truy cập Quản trị (ISO 27001 IP Allowlist).',
     code: 'ADMIN_IP_FORBIDDEN',
-    ip: clientIp
+    client_ip: clientIp || null
   });
 }
 
 adminIpGuard.extractClientIp = extractClientIp;
+adminIpGuard.normalizeIp = normalizeIp;
 adminIpGuard.ipMatchesRule = ipMatchesRule;
 adminIpGuard.parseAllowlist = parseAllowlist;
 

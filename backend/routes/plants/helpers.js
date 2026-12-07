@@ -6,7 +6,6 @@ const admin = require('../../middleware/admin');
 const { logAuditAction } = require('../history');
 const jwt = require('jsonwebtoken');
 const nfcSecurity = require('../../services/nfcSecurityService');
-const zaloService = require('../../services/zaloService');
 const { singleflight } = require('../../services/singleflight');
 const { invalidateAndBroadcast } = require('../../services/eventBus');
 const { logAudit } = require('../../services/auditLogger');
@@ -15,23 +14,7 @@ const { calculateSmartReminders } = require('../../services/agriReminder');
 const checkTier = require('../../middleware/checkTier');
 const crypto = require('crypto');
 const { normalizeGpsPayload } = require('../../utils/geoIsoValidator');
-
-const _farmHashChainLocks = new Map();
-async function withFarmHashChainLock(farmKey, fn) {
-  const prevPromise = _farmHashChainLocks.get(farmKey) || Promise.resolve();
-  let release;
-  const nextPromise = new Promise((resolve) => { release = resolve; });
-  _farmHashChainLocks.set(farmKey, prevPromise.then(() => nextPromise));
-  await prevPromise;
-  try {
-    return await fn();
-  } finally {
-    release();
-    if (_farmHashChainLocks.get(farmKey) === nextPromise) {
-      _farmHashChainLocks.delete(farmKey);
-    }
-  }
-}
+const { withFarmHashChainLock } = require('../../services/hashChain.service');
 
 function canonicalizeLogDetailsForHash(rawDetails) {
   let obj = rawDetails;
@@ -77,13 +60,21 @@ function computeCanonicalPlantLogHash(prevHash, logRow) {
 
 async function sealPlantLogHashChain(pool, logRow) {
   if (!logRow || !logRow.id) return logRow;
+  let lockClient = null;
+  let inTx = false;
   try {
-    const farmRes = await pool.query(`SELECT farm_id FROM plants WHERE id = $1 LIMIT 1`, [logRow.plant_id]);
+    if (typeof pool.connect === 'function') {
+      lockClient = await pool.connect();
+      await lockClient.query('BEGIN');
+      inTx = true;
+    }
+    const qClient = lockClient || pool;
+    const farmRes = await qClient.query(`SELECT farm_id FROM plants WHERE id = $1 LIMIT 1`, [logRow.plant_id]);
     const farmId = (farmRes.rows[0] && farmRes.rows[0].farm_id) ? farmRes.rows[0].farm_id : 'GLOBAL';
     const lockKey = `farm_${farmId}`;
 
     await withFarmHashChainLock(lockKey, async () => {
-      const prevRes = await pool.query(
+      const prevRes = await qClient.query(
         `SELECT pl.record_hash
          FROM plant_logs pl
          LEFT JOIN plants p ON p.id = pl.plant_id
@@ -99,16 +90,28 @@ async function sealPlantLogHashChain(pool, logRow) {
         ? prevRes.rows[0].record_hash
         : 'GENESIS_00000000000000000000000000000000000000000000000000000000';
       const recordHash = computeCanonicalPlantLogHash(prevHash, logRow);
-      await pool.query(
+      await qClient.query(
         `UPDATE plant_logs SET prev_log_hash = $1, record_hash = $2, is_locked = true WHERE id = $3`,
         [prevHash, recordHash, logRow.id]
       );
       logRow.prev_log_hash = prevHash;
       logRow.record_hash = recordHash;
       logRow.is_locked = true;
-    });
+    }, lockClient);
+
+    if (inTx && lockClient) {
+      await lockClient.query('COMMIT');
+      inTx = false;
+    }
   } catch (e) {
+    if (inTx && lockClient) {
+      await lockClient.query('ROLLBACK').catch(() => {});
+    }
     console.warn('ISO27001 Hash-Chain warning:', e.message);
+  } finally {
+    if (lockClient && typeof lockClient.release === 'function') {
+      lockClient.release();
+    }
   }
   return logRow;
 }
@@ -850,7 +853,7 @@ const queueService = require('../../services/queueService');
 const notificationDispatcher = require('../../services/notificationDispatcher');
 
 module.exports = {
-  pool, auth, admin, logAuditAction, jwt, nfcSecurity, zaloService,
+  pool, auth, admin, logAuditAction, jwt, nfcSecurity,
   singleflight, invalidateAndBroadcast, logAudit, calculateSmartReminders,
   checkTier, crypto, normalizeGpsPayload, multer, storageService,
   uploadFile, deleteFile, uuidv4, path, upload, queueService, notificationDispatcher,

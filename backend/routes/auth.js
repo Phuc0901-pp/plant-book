@@ -6,10 +6,12 @@ const jwt = require('jsonwebtoken');
 const pool = require('../config/db');
 const multer = require('multer');
 const path = require('path');
-const { uploadFile, deleteFile } = require('../config/supabase');
+const storageService = require('../services/storageService');
 const { v4: uuidv4 } = require('uuid');
 const { delCacheByPattern } = require('../config/redis');
 const { encodeUserId, decodeUserId } = require('../utils/cryptoId');
+const { generateCsrfToken, invalidateUserAuthCache } = require('../services/authSession.service');
+const { COOKIE_NAMES, CRYPTO_POLICY } = require('../constants/security.constants');
 const {
   generateBase32Secret,
   verifyTotpCode,
@@ -83,7 +85,7 @@ router.post('/login', async (req, res) => {
             title: 'Cảnh báo: Tài khoản bị tạm khóa 15 phút',
             message: `Tài khoản ${user.email || user.phone} vừa nhập sai mật khẩu ${MAX_FAILED_LOGIN_ATTEMPTS} lần liên tiếp.`,
             actorUserId: user.id,
-            sendZalo: false
+            sendEmail: false
           }).catch(() => {});
           notifyAdmins({
             eventCode: 'ACCOUNT_LOCKED',
@@ -91,7 +93,7 @@ router.post('/login', async (req, res) => {
             title: 'Khóa tài khoản do brute-force đăng nhập',
             message: `Tài khoản ${user.email || user.phone} (IP: ${req.ip || 'N/A'}) vừa bị khóa 15 phút.`,
             actorUserId: user.id,
-            sendZalo: false
+            sendEmail: false
           }).catch(() => {});
         } catch (_) {}
         return res.status(429).json({
@@ -146,7 +148,7 @@ router.post('/login', async (req, res) => {
             title: 'Cảnh báo: Sai mã 2FA OTP khi đăng nhập',
             message: `Tài khoản ${user.email} vừa nhập sai mã TOTP 2FA từ IP ${req.ip || 'N/A'}.`,
             actorUserId: user.id,
-            sendZalo: false
+            sendEmail: false
           }).catch(() => {});
         } catch (_) {}
         return res.status(401).json({
@@ -211,12 +213,19 @@ router.post('/login', async (req, res) => {
 
     if (user.role === 'admin' && typeof res.cookie === 'function') {
       const isSecure = !!(req.secure || req.headers['x-forwarded-proto'] === 'https' || process.env.NODE_ENV === 'production');
-      res.cookie('pb_admin_session', token, {
+      res.cookie(COOKIE_NAMES.ADMIN_SESSION, token, {
         httpOnly: true,
         sameSite: 'strict',
         secure: isSecure,
         path: '/',
-        maxAge: 30 * 60 * 1000
+        maxAge: CRYPTO_POLICY.ADMIN_SESSION_MAX_AGE_MS
+      });
+      res.cookie(COOKIE_NAMES.CSRF_TOKEN, generateCsrfToken(), {
+        httpOnly: false,
+        sameSite: 'strict',
+        secure: isSecure,
+        path: '/',
+        maxAge: CRYPTO_POLICY.ADMIN_SESSION_MAX_AGE_MS
       });
     }
 
@@ -230,7 +239,7 @@ router.post('/login', async (req, res) => {
           message: `${user.full_name || user.email} (${effectiveSubRole}) đăng nhập lúc ${new Date().toLocaleTimeString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' })} từ IP ${req.ip || 'N/A'}.`,
           actorUserId: user.id,
           farmId: primaryFarmId,
-          sendZalo: false
+          sendEmail: false
         }).catch(() => {});
       }
     } catch (_) {}
@@ -316,6 +325,14 @@ router.post('/register', async (req, res) => {
     );
 
     const newUser = userRes.rows[0];
+    try {
+      const emailBidx = computeBlindIndex(email);
+      const phoneBidx = computeBlindIndex(cleanPhone);
+      await pool.query(
+        'UPDATE users SET email_bidx = $1, phone_bidx = $2 WHERE id = $3',
+        [emailBidx, phoneBidx, newUser.id]
+      );
+    } catch (_) {}
 
     await pool.query(
       `INSERT INTO user_activities (user_id, activity_type, description)
@@ -344,7 +361,7 @@ router.post('/register', async (req, res) => {
         entityType: 'user',
         entityId: newUser.id,
         actorUserId: newUser.id,
-        sendZalo: false
+        sendEmail: false
       }).catch(() => {});
     } catch (_) {}
 
@@ -479,7 +496,8 @@ router.post('/onboard-lead', require('../middleware/auth'), require('../middlewa
         email: user.email,
         role: user.role,
         farm_id: farm ? farm.id : user.farm_id,
-        account_tier: user.account_tier || 'pro'
+        account_tier: user.account_tier || 'pro',
+        tv: Number(user.token_version || 1)
       },
       process.env.JWT_SECRET,
       { expiresIn: '30d' }
@@ -572,6 +590,11 @@ router.post('/logout', require('../middleware/auth'), async (req, res) => {
       'UPDATE users SET is_online = false, last_active_at = NOW(), token_version = COALESCE(token_version, 1) + 1 WHERE id = $1',
       [req.user.id]
     );
+    await invalidateUserAuthCache(req.user.id);
+    if (typeof res.clearCookie === 'function') {
+      res.clearCookie(COOKIE_NAMES.ADMIN_SESSION, { path: '/' });
+      res.clearCookie(COOKIE_NAMES.CSRF_TOKEN, { path: '/' });
+    }
     await pool.query(
       `INSERT INTO user_activities (user_id, activity_type, description)
        VALUES ($1, 'Đăng xuất', 'Người dùng chủ động đăng xuất khỏi hệ thống.')`,
@@ -698,12 +721,15 @@ router.post('/avatar', require('../middleware/auth'), avatarUpload.single('avata
     const oldUrl = existing.rows[0]?.avatar_url;
     if (oldUrl) {
       const parts = oldUrl.split('/object/public/plant-media/');
-      if (parts[1]) await deleteFile(parts[1]);
+      await storageService.deleteFile(parts[1] || oldUrl);
     }
 
     const ext = path.extname(req.file.originalname).toLowerCase() || '.jpg';
     const objectName = `avatars/${req.user.id}_${uuidv4()}${ext}`;
-    const publicUrl = await uploadFile(objectName, req.file.buffer, req.file.mimetype);
+    const publicUrl = await storageService.uploadFile(objectName, req.file.buffer, req.file.mimetype, {
+      visibility: 'public',
+      validateMagicBytes: true
+    });
 
     await pool.query('UPDATE users SET avatar_url=$1, updated_at=NOW() WHERE id=$2', [publicUrl, req.user.id]);
     await pool.query(
@@ -742,6 +768,7 @@ router.post('/change-password', require('../middleware/auth'), async (req, res) 
       'UPDATE users SET password_hash=$1, token_version = COALESCE(token_version, 1) + 1, failed_login_attempts = 0, locked_until = NULL WHERE id=$2',
       [hash, req.user.id]
     );
+    await invalidateUserAuthCache(req.user.id);
 
     await pool.query(
       `INSERT INTO user_activities (user_id, activity_type, description)
@@ -756,9 +783,18 @@ router.post('/change-password', require('../middleware/auth'), async (req, res) 
   }
 });
 
-const { sendAdminResetNotification, sendCustomerNewPassword } = require('../services/emailService');
+const { escapeHtml, sendAdminResetNotification, sendCustomerNewPassword } = require('../services/emailService');
+const { computeBlindIndex } = require('../utils/cryptoVault');
+const { body } = require('express-validator');
+const { handleValidationErrors } = require('../middleware/requestValidator');
 
-router.post('/forgot-password', async (req, res) => {
+router.post(
+  '/forgot-password',
+  [
+    body('identity').trim().notEmpty().withMessage('Vui lòng nhập email hoặc số điện thoại.'),
+    handleValidationErrors
+  ],
+  async (req, res) => {
   try {
     const { identity, note } = req.body;
     if (!identity || !identity.trim()) {
@@ -784,9 +820,15 @@ router.post('/forgot-password', async (req, res) => {
       [user.id, trimmed, resetToken, note || null]
     );
 
-    const protocol = req.headers['x-forwarded-proto'] || req.protocol || 'https';
-    const host = req.headers['x-forwarded-host'] || req.get('host');
-    const baseUrl = `${protocol}://${host}`;
+    const configuredBase = process.env.APP_PUBLIC_URL || process.env.PUBLIC_APP_URL;
+    let baseUrl;
+    if (configuredBase) {
+      baseUrl = String(configuredBase).replace(/\/+$/, '');
+    } else {
+      const protocol = req.protocol === 'https' ? 'https' : 'http';
+      const host = req.get('host') || 'localhost:3100';
+      baseUrl = `${protocol}://${host}`;
+    }
 
     sendAdminResetNotification({
       user,
@@ -805,16 +847,43 @@ router.post('/forgot-password', async (req, res) => {
   }
 });
 
-router.get('/approve-reset-password', async (req, res) => {
+function renderResetConfirmationPage(actionPath, token, titleText, btnText, btnColor) {
+  const safeToken = escapeHtml(token);
+  const safeAction = escapeHtml(actionPath);
+  return `<!DOCTYPE html>
+<html>
+<head><meta charset="utf-8"><title>${escapeHtml(titleText)} - Tanbao AgTech</title></head>
+<body style="font-family:sans-serif;text-align:center;padding:50px;background:#f8fafc;">
+  <div style="max-width:500px;margin:0 auto;background:white;padding:32px;border-radius:12px;box-shadow:0 4px 14px rgba(0,0,0,0.08);">
+    <h2 style="color:#0f172a;margin-bottom:12px;">${escapeHtml(titleText)}</h2>
+    <p style="color:#475569;font-size:14px;margin-bottom:24px;">Nhấn nút bên dưới để xác nhận thực hiện thao tác (bảo vệ chống trình duyệt/quét link tự động).</p>
+    <form method="POST" action="${safeAction}">
+      <input type="hidden" name="token" value="${safeToken}">
+      <button type="submit" style="background:${btnColor};color:#ffffff;border:none;padding:12px 24px;border-radius:8px;font-weight:bold;font-size:15px;cursor:pointer;">${escapeHtml(btnText)}</button>
+    </form>
+  </div>
+</body>
+</html>`;
+}
+
+router.get('/approve-reset-password', (req, res) => {
+  const token = String(req.query.token || '').trim();
+  if (!token) return res.status(400).send('Token không hợp lệ.');
+  return res.send(renderResetConfirmationPage('/api/auth/approve-reset-password', token, 'Xác nhận phê duyệt cấp lại mật khẩu', '✓ Xác nhận phê duyệt', '#22c55e'));
+});
+
+router.post('/approve-reset-password', async (req, res) => {
   try {
-    const { token } = req.query;
+    const token = String((req.body && req.body.token) || req.query.token || '').trim();
     if (!token) return res.status(400).send('Token không hợp lệ.');
 
     const reqRes = await pool.query(
       `SELECT r.*, u.email, u.full_name, u.phone
        FROM password_reset_requests r
        JOIN users u ON r.user_id = u.id
-       WHERE r.token = $1 AND r.status = 'pending'`,
+       WHERE r.token = $1
+         AND r.status = 'pending'
+         AND r.created_at > NOW() - INTERVAL '24 hours'`,
       [token]
     );
 
@@ -825,8 +894,8 @@ router.get('/approve-reset-password', async (req, res) => {
         <head><meta charset="utf-8"><title>Yêu cầu không hợp lệ - Tanbao AgTech</title></head>
         <body style="font-family:sans-serif; text-align:center; padding:50px; background:#f8fafc;">
           <div style="max-width:500px; margin:0 auto; background:white; padding:30px; border-radius:12px; box-shadow:0 4px 12px rgba(0,0,0,0.1);">
-            <h2 style="color:#ef4444;">⚠️ Yêu cầu không tồn tại hoặc đã được xử lý</h2>
-            <p style="color:#64748b;">Yêu cầu cấp lại mật khẩu này đã được phê duyệt hoặc hủy trước đó.</p>
+            <h2 style="color:#ef4444;">⚠️ Yêu cầu không tồn tại, đã hết hạn (24h) hoặc đã được xử lý</h2>
+            <p style="color:#64748b;">Vui lòng yêu cầu cấp lại mật khẩu mới nếu cần.</p>
           </div>
         </body>
         </html>
@@ -836,13 +905,14 @@ router.get('/approve-reset-password', async (req, res) => {
     const reqData = reqRes.rows[0];
     const user = { id: reqData.user_id, email: reqData.email, full_name: reqData.full_name, phone: reqData.phone };
 
-    const tempPassword = `Tanbao@${Math.floor(100000 + Math.random() * 900000)}`;
+    const tempPassword = `Tanbao@${crypto.randomInt(100000, 1000000)}`;
     const hash = await bcrypt.hash(tempPassword, 12);
 
     await pool.query(
       'UPDATE users SET password_hash = $1, token_version = COALESCE(token_version, 1) + 1, failed_login_attempts = 0, locked_until = NULL WHERE id = $2',
       [hash, user.id]
     );
+    await invalidateUserAuthCache(user.id);
 
     await pool.query(
       "UPDATE password_reset_requests SET status = 'approved', approved_at = NOW() WHERE id = $1",
@@ -850,6 +920,9 @@ router.get('/approve-reset-password', async (req, res) => {
     );
 
     await sendCustomerNewPassword({ user, newPassword: tempPassword });
+
+    const safeEmail = escapeHtml(user.email);
+    const safeTempPassword = escapeHtml(tempPassword);
 
     res.send(`
       <!DOCTYPE html>
@@ -859,12 +932,12 @@ router.get('/approve-reset-password', async (req, res) => {
         <div style="max-width:520px; margin:0 auto; background:white; padding:36px; border-radius:14px; box-shadow:0 4px 16px rgba(0,0,0,0.08); border-top:5px solid #22c55e;">
           <div style="font-size:48px; margin-bottom:12px; color:#22c55e;">✓</div>
           <h2 style="color:#1b4d3e; margin-bottom:16px;">ĐÃ PHÊ DUYỆT CẤP MẬT KHẨU MỚI!</h2>
-          <p style="color:#475569; font-size:15px;">Tài khoản khách hàng: <strong>${user.email}</strong></p>
+          <p style="color:#475569; font-size:15px;">Tài khoản khách hàng: <strong>${safeEmail}</strong></p>
           <div style="background:#f0fdf4; border:1px dashed #22c55e; padding:16px; border-radius:8px; margin:20px 0;">
             <span style="font-size:13px; color:#166534; display:block; margin-bottom:4px;">Mật khẩu mới đã được khởi tạo:</span>
-            <strong style="font-size:22px; color:#15803d; letter-spacing:1px; font-family:monospace;">${tempPassword}</strong>
+            <strong style="font-size:22px; color:#15803d; letter-spacing:1px; font-family:monospace;">${safeTempPassword}</strong>
           </div>
-          <p style="color:#64748b; font-size:13px;">Hệ thống đã tự động gửi email chứa mật khẩu mới về hộp thư <strong>${user.email}</strong> của khách hàng.</p>
+          <p style="color:#64748b; font-size:13px;">Hệ thống đã tự động gửi email chứa mật khẩu mới về hộp thư <strong>${safeEmail}</strong> của khách hàng.</p>
         </div>
       </body>
       </html>
@@ -875,13 +948,19 @@ router.get('/approve-reset-password', async (req, res) => {
   }
 });
 
-router.get('/reject-reset-password', async (req, res) => {
+router.get('/reject-reset-password', (req, res) => {
+  const token = String(req.query.token || '').trim();
+  if (!token) return res.status(400).send('Token không hợp lệ.');
+  return res.send(renderResetConfirmationPage('/api/auth/reject-reset-password', token, 'Xác nhận từ chối yêu cầu cấp lại mật khẩu', 'Từ chối yêu cầu', '#ef4444'));
+});
+
+router.post('/reject-reset-password', async (req, res) => {
   try {
-    const { token } = req.query;
+    const token = String((req.body && req.body.token) || req.query.token || '').trim();
     if (!token) return res.status(400).send('Token không hợp lệ.');
 
     await pool.query(
-      "UPDATE password_reset_requests SET status = 'rejected' WHERE token = $1 AND status = 'pending'",
+      "UPDATE password_reset_requests SET status = 'rejected' WHERE token = $1 AND status = 'pending' AND created_at > NOW() - INTERVAL '24 hours'",
       [token]
     );
 
@@ -988,12 +1067,19 @@ router.post('/refresh', require('../middleware/auth'), async (req, res) => {
     );
     if (u.role === 'admin' && typeof res.cookie === 'function') {
       const isSecure = !!(req.secure || req.headers['x-forwarded-proto'] === 'https' || process.env.NODE_ENV === 'production');
-      res.cookie('pb_admin_session', token, {
+      res.cookie(COOKIE_NAMES.ADMIN_SESSION, token, {
         httpOnly: true,
         sameSite: 'strict',
         secure: isSecure,
         path: '/',
-        maxAge: 30 * 60 * 1000
+        maxAge: CRYPTO_POLICY.ADMIN_SESSION_MAX_AGE_MS
+      });
+      res.cookie(COOKIE_NAMES.CSRF_TOKEN, generateCsrfToken(), {
+        httpOnly: false,
+        sameSite: 'strict',
+        secure: isSecure,
+        path: '/',
+        maxAge: CRYPTO_POLICY.ADMIN_SESSION_MAX_AGE_MS
       });
     }
     res.json({ success: true, token, expires_in: effectiveExpiresIn, token_version: Number(u.token_version || 1) });
@@ -1072,18 +1158,23 @@ router.post('/revoke-all-sessions', require('../middleware/auth'), async (req, r
         `UPDATE users SET token_version = COALESCE(token_version, 1) + 1 WHERE role = 'admin' RETURNING id`
       );
       revokedCount = r.rows.length;
+      for (const row of r.rows) {
+        await invalidateUserAuthCache(row.id);
+      }
     } else if (req.user.role === 'admin' && targetUserId) {
       const r = await pool.query(
         `UPDATE users SET token_version = COALESCE(token_version, 1) + 1 WHERE id = $1 RETURNING id`,
         [targetUserId]
       );
       revokedCount = r.rows.length;
+      await invalidateUserAuthCache(targetUserId);
     } else {
       const r = await pool.query(
         `UPDATE users SET token_version = COALESCE(token_version, 1) + 1 WHERE id = $1 RETURNING id`,
         [req.user.id]
       );
       revokedCount = r.rows.length;
+      await invalidateUserAuthCache(req.user.id);
     }
 
     try {
@@ -1099,7 +1190,7 @@ router.post('/revoke-all-sessions', require('../middleware/auth'), async (req, r
         title: 'Khẩn cấp: Đã kích hoạt Session Kill-Switch',
         message: `${req.user.email} vừa thu hồi ${revokedCount} phiên JWT (scope: ${scope}) từ IP ${req.ip || 'N/A'}.`,
         actorUserId: req.user.id,
-        sendZalo: false
+        sendEmail: false
       }).catch(() => {});
     } catch (_) {}
 

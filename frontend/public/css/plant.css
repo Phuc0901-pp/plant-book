@@ -327,6 +327,16 @@
     .erp-header-container {
       padding: 8px 12px;
       gap: 8px;
+      flex-wrap: wrap;
+    }
+    .erp-header-right {
+      flex-wrap: wrap;
+      max-width: 100%;
+      gap: 6px;
+    }
+    #export-lang-switcher button {
+      padding: 3px 5px !important;
+      font-size: 10px !important;
     }
     .erp-brand-title {
       font-size: 13px;
@@ -3733,3 +3743,24 @@
       grid-template-columns: 1fr;
     }
   }
+
+a:focus-visible,
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+[tabindex]:focus-visible {
+  outline: 2px solid #059669;
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

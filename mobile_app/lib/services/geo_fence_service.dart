@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import 'package:geolocator/geolocator.dart';
 import '../core/state/app_state_and_concepts.dart';
 
 class GeoFenceResult {
@@ -27,17 +28,33 @@ class GeoFenceService {
   static const double defaultGeofenceRadiusMeters =
       AppConcepts.nfcGeofenceMaxMeters;
 
-  final Future<GeoPosition?> Function()? _positionProvider;
+  final Future<GeoPosition?> Function() _positionProvider;
 
   GeoFenceService({Future<GeoPosition?> Function()? positionProvider})
-      : _positionProvider = positionProvider;
+      : _positionProvider = positionProvider ?? _defaultGeolocatorProvider;
 
-  bool get hasPositionProvider => _positionProvider != null;
+  bool get hasPositionProvider => true;
+
+  static Future<GeoPosition?> _defaultGeolocatorProvider() async {
+    final bool serviceEnabled = await Geolocator.isLocationServiceEnabled();
+    if (!serviceEnabled) return null;
+    LocationPermission permission = await Geolocator.checkPermission();
+    if (permission == LocationPermission.denied) {
+      permission = await Geolocator.requestPermission();
+    }
+    if (permission == LocationPermission.denied ||
+        permission == LocationPermission.deniedForever) {
+      return null;
+    }
+    final Position pos = await Geolocator.getCurrentPosition(
+      desiredAccuracy: LocationAccuracy.high,
+    );
+    return GeoPosition(latitude: pos.latitude, longitude: pos.longitude);
+  }
 
   Future<GeoPosition?> getCurrentPositionSafe() async {
-    if (_positionProvider == null) return null;
     try {
-      return await _positionProvider!();
+      return await _positionProvider();
     } catch (_) {
       return null;
     }

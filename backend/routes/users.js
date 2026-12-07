@@ -5,6 +5,7 @@ const pool = require('../config/db');
 const auth = require('../middleware/auth');
 const admin = require('../middleware/admin');
 const { delCacheByPattern } = require('../config/redis');
+const { computeBlindIndex } = require('../utils/cryptoVault');
 
 router.use(auth);
 
@@ -178,6 +179,14 @@ router.post('/my-team', ensureFarmOwnerPrivilege, async (req, res) => {
     );
 
     const newMember = insertRes.rows[0];
+    try {
+      const emailBidx = computeBlindIndex(trimmedEmail);
+      const phoneBidx = computeBlindIndex(trimmedPhone);
+      await pool.query(
+        'UPDATE users SET email_bidx = $1, phone_bidx = $2 WHERE id = $3',
+        [emailBidx, phoneBidx, newMember.id]
+      );
+    } catch (_) {}
 
     if (Array.isArray(assigned_plant_ids) && assigned_plant_ids.length > 0) {
       const validIds = assigned_plant_ids.map(x => parseInt(x)).filter(x => !isNaN(x));
@@ -788,7 +797,7 @@ router.put('/:id/approve', async (req, res) => {
         title: 'Tài khoản đã được phê duyệt',
         message: 'Quản trị viên đã kích hoạt tài khoản của bạn. Chúc bạn canh tác hiệu quả!',
         actorUserId: req.user ? req.user.id : null,
-        sendZalo: false
+        sendEmail: false
       }).catch(() => {});
     } catch (_) {}
 

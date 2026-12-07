@@ -7,6 +7,7 @@ const { getCache, setCache, delCache, delCacheByPattern } = require('../config/r
 const { normalizeGpsPayload, validateGeoJsonPolygon } = require('../utils/geoIsoValidator');
 const { computeCanonicalPlantLogHash } = require('./plants/helpers');
 const { normalizeAreaToSquareMeters, auditAndNormalizeFarmArea } = require('../services/unitConversionService');
+const iotPullService = require('../services/iotPullService');
 
 router.get('/', auth, async (req, res) => {
   try {
@@ -342,7 +343,7 @@ function timingSafeCompareStr(a, b) {
         JOIN plants p ON pl.plant_id = p.id
         LEFT JOIN users u ON u.id = pl.created_by
         WHERE p.farm_id = $1 AND (pl.is_deleted IS NOT TRUE)
-        ORDER BY pl.log_date ASC, pl.id ASC
+        ORDER BY pl.id ASC
       `, [farmId]),
       pool.query(`
         SELECT pm.*
@@ -661,7 +662,7 @@ function timingSafeCompareStr(a, b) {
       }
 
       const entityClass = p.entity_class || 'plant';
-      const plantGlobalDid = p.global_did || `did:agtech:vn:farm-${farmId}:${entityClass}-${p.id}`;
+      const plantGlobalDid = p.global_did || `did:agtech:vn:${entityClass}:${farmId}:${p.id}`;
       const nfcTagObj = nfcByPlant[p.id] || null;
       const rawUid = p.nfc_uid || p.nfc_tag_id || (nfcTagObj ? (nfcTagObj.nfc_uid || nfcTagObj.uid) : null);
       const issueLevel = nfcTagObj ? nfcTagObj.issue_level : 1;
@@ -813,7 +814,7 @@ function timingSafeCompareStr(a, b) {
 
       farm_profile: {
         farm_id: farm.id,
-        global_did: farm.global_did || `did:agtech:vn:farm-${farm.id}`,
+        global_did: farm.global_did || `did:agtech:vn:farm:${farm.id}`,
         farm_name: farm.name,
         description: farm.description || '',
         certifications: {
@@ -1424,9 +1425,146 @@ async function verifyFarmOwnership(reqUser, farmId) {
   };
 }
 
+function parseJsonField(val, fallback = null) {
+  if (val === undefined || val === null) return fallback;
+  if (typeof val === 'string') {
+    try {
+      return JSON.parse(val);
+    } catch (_) {
+      return fallback;
+    }
+  }
+  return val;
+}
+
+function normalizeSensorBucket(val) {
+  const parsed = parseJsonField(val, null);
+  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed) || Object.keys(parsed).length === 0) {
+    return null;
+  }
+  return parsed;
+}
+
+function getFarmAppOrigin(req) {
+  const host = typeof req.get === 'function' ? req.get('host') : null;
+  if (!host) return null;
+  const proto = String((req.headers && req.headers['x-forwarded-proto']) || req.protocol || 'http').split(',')[0].trim();
+  return `${proto}://${host}`;
+}
+
+function buildEmptyIotResponse(farmId, message = null) {
+  const payload = {
+    success: true,
+    farm_id: farmId,
+    status: 'NO_DEVICE_CONNECTED',
+    device_connected: false,
+    air_data: null,
+    soil_data: null,
+    water_data: null,
+    weather_forecast: [],
+    api_page: {
+      attached: false,
+      render_mode: 'NONE',
+      page_url: null,
+      iframe_blocked: false,
+      block_reason: null
+    },
+    device_meta: null,
+    normalized_readings: []
+  };
+  if (message) {
+    payload.message = message;
+  }
+  return payload;
+}
+
+function deriveModuleBlockReason(mod, diag) {
+  if (diag && diag.block_reason) {
+    return diag.block_reason;
+  }
+  if (mod && mod.last_http_status !== null && mod.last_http_status !== undefined && Number(mod.last_http_status) >= 400) {
+    return `HTTP_${Number(mod.last_http_status)}`;
+  }
+  if (mod && mod.last_error) {
+    const errText = String(mod.last_error).trim();
+    if (/^[A-Z][A-Z0-9_]+$/.test(errText)) return errText;
+    if (/ssrf/i.test(errText)) return 'SSRF_BLOCKED';
+    if (/timed out|timeout/i.test(errText)) return 'REQUEST_TIMEOUT';
+    if (/decrypt/i.test(errText)) return 'VAULT_DECRYPT_ERROR';
+    if (/malformed json/i.test(errText)) return 'INVALID_JSON';
+    if (/unsupported upstream content type/i.test(errText)) return 'UNSUPPORTED_CONTENT_TYPE';
+    return 'UPSTREAM_PULL_ERROR';
+  }
+  if (mod && mod.iframe_blocked) {
+    return 'IFRAME_BLOCKED';
+  }
+  return null;
+}
+
+function buildConnectedModuleResponse(farmId, pulled, message = null) {
+  const mod = pulled.module;
+  const sensorRow = pulled.sensorRow;
+  const diag = pulled.diagnostic;
+
+  const rawAir = sensorRow ? normalizeSensorBucket(sensorRow.air_data) : normalizeSensorBucket(diag ? diag.air_data : null);
+  const rawSoil = sensorRow ? normalizeSensorBucket(sensorRow.soil_data) : normalizeSensorBucket(diag ? diag.soil_data : null);
+  const rawWater = sensorRow ? normalizeSensorBucket(sensorRow.water_data) : normalizeSensorBucket(diag ? diag.water_data : null);
+  const rawForecast = sensorRow ? parseJsonField(sensorRow.weather_forecast, []) : [];
+  const rawReadings = sensorRow && sensorRow.normalized_readings
+    ? parseJsonField(sensorRow.normalized_readings, [])
+    : (diag && Array.isArray(diag.preview_readings) ? diag.preview_readings : []);
+  const rawMeta = sensorRow && sensorRow.device_meta
+    ? parseJsonField(sensorRow.device_meta, null)
+    : (diag ? diag.device_meta : null);
+
+  const deviceMeta = {
+    name: (rawMeta && rawMeta.name) || mod.device_name || null,
+    device_type: (rawMeta && rawMeta.device_type) || mod.device_type || null,
+    vendor: (rawMeta && rawMeta.vendor) || mod.vendor_name || null,
+    logo_url: (rawMeta && rawMeta.logo_url) || mod.vendor_logo_url || null,
+    external_id: (rawMeta && rawMeta.external_id) || null,
+    power_status: (rawMeta && rawMeta.power_status) || 'UNKNOWN',
+    battery_level: rawMeta && rawMeta.battery_level !== undefined ? rawMeta.battery_level : null,
+    battery_voltage: rawMeta && rawMeta.battery_voltage !== undefined ? rawMeta.battery_voltage : null,
+    signal_strength_dbm: rawMeta && rawMeta.signal_strength_dbm !== undefined ? rawMeta.signal_strength_dbm : null,
+    reading_interval: (rawMeta && rawMeta.reading_interval) || null,
+    last_reported_utc: (rawMeta && rawMeta.last_reported_utc) || mod.last_pulled_at || null
+  };
+
+  const payload = {
+    success: true,
+    farm_id: farmId,
+    status: 'CONNECTED',
+    device_connected: true,
+    air_data: deepCleanMojibake(rawAir),
+    soil_data: deepCleanMojibake(rawSoil),
+    water_data: deepCleanMojibake(rawWater),
+    weather_forecast: Array.isArray(rawForecast) ? deepCleanMojibake(rawForecast) : [],
+    api_page: {
+      attached: true,
+      render_mode: mod.render_mode || (diag && diag.render_mode) || 'AUTO',
+      page_url: mod.api_page_url,
+      iframe_blocked: Boolean(mod.iframe_blocked),
+      block_reason: deriveModuleBlockReason(mod, diag),
+      last_checked_at: mod.last_pulled_at || null
+    },
+    device_meta: deepCleanMojibake(deviceMeta),
+    chart_config: parseJsonField(mod.chart_config, []) || [],
+    uid_bindings: parseJsonField(mod.uid_bindings, []) || [],
+    normalized_readings: Array.isArray(rawReadings) ? deepCleanMojibake(rawReadings) : [],
+    updated_at: (sensorRow && sensorRow.updated_at) || mod.last_pulled_at || mod.updated_at || new Date().toISOString()
+  };
+
+  if (message) {
+    payload.message = message;
+  }
+  return payload;
+}
+
 router.get('/:id/iot-data', auth, async (req, res) => {
   try {
-    const farmId = parseInt(req.params.id, 10);
+    const rawFarmId = String(req.params.id || '').trim();
+    const farmId = /^\d+$/.test(rawFarmId) ? Number(rawFarmId) : NaN;
     const access = await verifyFarmOwnership(req.user, farmId);
     if (!access.ok) {
       return res.status(access.status).json({ error: access.error, code: access.code });
@@ -1437,25 +1575,58 @@ router.get('/:id/iot-data', auth, async (req, res) => {
       return res.json(deepCleanMojibake(cachedData));
     }
 
-    let result = await pool.query('SELECT * FROM farm_iot_sensors WHERE farm_id = $1', [farmId]);
-    if (result.rows.length === 0) {
-      return res.json({
-        success: true,
-        farm_id: farmId,
-        status: 'NO_DEVICE_CONNECTED',
-        device_connected: false,
-        air_data: null,
-        soil_data: null,
-        water_data: null,
-        weather_forecast: []
+    let modCheckRows = [];
+    try {
+      const modRes = await pool.query(
+        'SELECT id, is_active FROM farm_iot_modules WHERE farm_id = $1 ORDER BY is_active DESC, id DESC LIMIT 1',
+        [farmId]
+      );
+      modCheckRows = (modRes && modRes.rows) || [];
+    } catch (_) {
+      modCheckRows = [];
+    }
+
+    if (modCheckRows.length > 0 && modCheckRows[0].is_active === false) {
+      return res.json(buildEmptyIotResponse(farmId));
+    }
+
+    if (modCheckRows.length > 0 && modCheckRows[0].is_active !== false) {
+      const pulled = await iotPullService.getOrPullFarmIotData(farmId, {
+        forceRefresh: false,
+        appOrigin: getFarmAppOrigin(req),
+        dbPool: pool,
+        redisDel: delCache
       });
+      if (pulled && pulled.module) {
+        const payload = buildConnectedModuleResponse(farmId, pulled);
+        const pullFailed = Boolean(
+          (pulled.diagnostic && pulled.diagnostic.ok === false)
+          || pulled.module.render_mode === 'NONE'
+          || Boolean(pulled.module.last_error)
+        );
+        if (!pullFailed) {
+          const ttlSec = Math.min(300, Math.max(15, Number(pulled.module.poll_interval_sec) || 60));
+          await setCache(cacheKey, payload, ttlSec);
+        }
+        return res.json(payload);
+      }
+    }
+
+    const result = await pool.query('SELECT * FROM farm_iot_sensors WHERE farm_id = $1', [farmId]);
+    if (!result.rows || result.rows.length === 0) {
+      return res.json(buildEmptyIotResponse(farmId));
     }
 
     const row = result.rows[0];
-    const rawAir = typeof row.air_data === 'string' ? JSON.parse(row.air_data) : row.air_data;
-    const rawSoil = typeof row.soil_data === 'string' ? JSON.parse(row.soil_data) : row.soil_data;
-    const rawWater = typeof row.water_data === 'string' ? JSON.parse(row.water_data) : row.water_data;
-    const rawForecast = typeof row.weather_forecast === 'string' ? JSON.parse(row.weather_forecast) : row.weather_forecast;
+    if (row.source_module_id !== null && row.source_module_id !== undefined) {
+      return res.json(buildEmptyIotResponse(farmId));
+    }
+    const rawAir = normalizeSensorBucket(row.air_data);
+    const rawSoil = normalizeSensorBucket(row.soil_data);
+    const rawWater = normalizeSensorBucket(row.water_data);
+    const rawForecast = parseJsonField(row.weather_forecast, []);
+    const rawReadings = parseJsonField(row.normalized_readings, []);
+    const rawMeta = parseJsonField(row.device_meta, null);
 
     const cleanedForecast = deepCleanMojibake(rawForecast);
     const cleanedAir = deepCleanMojibake(rawAir);
@@ -1469,10 +1640,21 @@ router.get('/:id/iot-data', auth, async (req, res) => {
     const payload = {
       success: true,
       farm_id: farmId,
+      status: 'CONNECTED',
+      device_connected: true,
       air_data: cleanedAir,
       soil_data: cleanedSoil,
       water_data: cleanedWater,
       weather_forecast: cleanedForecast,
+      api_page: {
+        attached: false,
+        render_mode: 'TELEMETRY_JSON',
+        page_url: null,
+        iframe_blocked: false,
+        block_reason: null
+      },
+      device_meta: deepCleanMojibake(rawMeta),
+      normalized_readings: Array.isArray(rawReadings) ? deepCleanMojibake(rawReadings) : [],
       updated_at: row.updated_at
     };
 
@@ -1486,7 +1668,8 @@ router.get('/:id/iot-data', auth, async (req, res) => {
 
 router.post('/:id/iot-data/refresh', auth, async (req, res) => {
   try {
-    const farmId = parseInt(req.params.id, 10);
+    const rawFarmId = String(req.params.id || '').trim();
+    const farmId = /^\d+$/.test(rawFarmId) ? Number(rawFarmId) : NaN;
     const access = await verifyFarmOwnership(req.user, farmId);
     if (!access.ok) {
       return res.status(access.status).json({ error: access.error, code: access.code });
@@ -1495,40 +1678,86 @@ router.post('/:id/iot-data/refresh', auth, async (req, res) => {
       return res.status(403).json({ error: 'Tài khoản kiểm toán viên chỉ có quyền xem (Read-Only).' });
     }
 
-    const updateRes = await pool.query('SELECT * FROM farm_iot_sensors WHERE farm_id = $1', [farmId]);
-    if (updateRes.rows.length === 0) {
-      await delCache(`farm_iot_${farmId}`);
-      return res.json({
-        success: true,
-        message: 'Chưa kết nối thiết bị cảm biến IoT thực tế.',
-        farm_id: farmId,
-        status: 'NO_DEVICE_CONNECTED',
-        device_connected: false,
-        air_data: null,
-        soil_data: null,
-        water_data: null,
-        weather_forecast: []
+    await delCache(`farm_iot_${farmId}`);
+
+    let modCheckRows = [];
+    try {
+      const modRes = await pool.query(
+        'SELECT id, is_active FROM farm_iot_modules WHERE farm_id = $1 ORDER BY is_active DESC, id DESC LIMIT 1',
+        [farmId]
+      );
+      modCheckRows = (modRes && modRes.rows) || [];
+    } catch (_) {
+      modCheckRows = [];
+    }
+
+    if (modCheckRows.length > 0 && modCheckRows[0].is_active === false) {
+      return res.json(buildEmptyIotResponse(farmId));
+    }
+
+    if (modCheckRows.length > 0 && modCheckRows[0].is_active !== false) {
+      const pulled = await iotPullService.getOrPullFarmIotData(farmId, {
+        forceRefresh: true,
+        appOrigin: getFarmAppOrigin(req),
+        dbPool: pool,
+        redisDel: delCache
       });
+      if (pulled && pulled.module) {
+        const pullFailed = Boolean(
+          (pulled.diagnostic && pulled.diagnostic.ok === false)
+          || pulled.module.render_mode === 'NONE'
+          || Boolean(pulled.module.last_error)
+        );
+        const msg = pullFailed
+          ? ((pulled.diagnostic && pulled.diagnostic.diagnostic_message) || 'Không thể làm mới dữ liệu từ thiết bị IoT.')
+          : 'Đã làm mới dữ liệu cảm biến IoT thành công!';
+        const payload = buildConnectedModuleResponse(farmId, pulled, msg);
+        if (!pullFailed) {
+          const ttlSec = Math.min(300, Math.max(15, Number(pulled.module.poll_interval_sec) || 60));
+          await setCache(`farm_iot_${farmId}`, payload, ttlSec);
+        }
+        return res.json(payload);
+      }
+    }
+
+    const updateRes = await pool.query('SELECT * FROM farm_iot_sensors WHERE farm_id = $1', [farmId]);
+    if (!updateRes.rows || updateRes.rows.length === 0) {
+      return res.json(buildEmptyIotResponse(farmId, 'Chưa kết nối thiết bị cảm biến IoT thực tế.'));
     }
 
     const row = updateRes.rows[0];
-    const rawAir = typeof row.air_data === 'string' ? JSON.parse(row.air_data) : row.air_data;
-    const rawSoil = typeof row.soil_data === 'string' ? JSON.parse(row.soil_data) : row.soil_data;
-    const rawWater = typeof row.water_data === 'string' ? JSON.parse(row.water_data) : row.water_data;
-    const rawForecast = typeof row.weather_forecast === 'string' ? JSON.parse(row.weather_forecast) : row.weather_forecast;
+    if (row.source_module_id !== null && row.source_module_id !== undefined) {
+      return res.json(buildEmptyIotResponse(farmId, 'Chưa kết nối thiết bị cảm biến IoT thực tế.'));
+    }
+    const rawAir = normalizeSensorBucket(row.air_data);
+    const rawSoil = normalizeSensorBucket(row.soil_data);
+    const rawWater = normalizeSensorBucket(row.water_data);
+    const rawForecast = parseJsonField(row.weather_forecast, []);
+    const rawReadings = parseJsonField(row.normalized_readings, []);
+    const rawMeta = parseJsonField(row.device_meta, null);
 
     const payload = {
       success: true,
       message: 'Đã làm mới dữ liệu cảm biến IoT thành công!',
       farm_id: farmId,
+      status: 'CONNECTED',
+      device_connected: true,
       air_data: deepCleanMojibake(rawAir),
       soil_data: deepCleanMojibake(rawSoil),
       water_data: deepCleanMojibake(rawWater),
       weather_forecast: deepCleanMojibake(rawForecast),
+      api_page: {
+        attached: false,
+        render_mode: 'TELEMETRY_JSON',
+        page_url: null,
+        iframe_blocked: false,
+        block_reason: null
+      },
+      device_meta: deepCleanMojibake(rawMeta),
+      normalized_readings: Array.isArray(rawReadings) ? deepCleanMojibake(rawReadings) : [],
       updated_at: row.updated_at
     };
 
-    await delCache(`farm_iot_${farmId}`);
     res.json(payload);
   } catch (err) {
     console.error('Error refreshing farm IoT data:', err);
@@ -1627,7 +1856,7 @@ router.delete('/:id', auth, async (req, res) => {
           actorUserId: req.user.id,
           entityType: 'farm',
           entityId: farmId,
-          sendZalo: false
+          sendEmail: false
         }).catch(() => {});
       } catch (_) {}
 
@@ -1685,7 +1914,7 @@ router.delete('/:id', auth, async (req, res) => {
         actorUserId: req.user.id,
         entityType: 'farm',
         entityId: farmId,
-        sendZalo: false
+        sendEmail: false
       }).catch(() => {});
       if (farm.user_id && Number(farm.user_id) !== Number(req.user.id)) {
         notifyUser(farm.user_id, {
@@ -1696,7 +1925,7 @@ router.delete('/:id', auth, async (req, res) => {
           actorUserId: req.user.id,
           entityType: 'farm',
           entityId: farmId,
-          sendZalo: false
+          sendEmail: false
         }).catch(() => {});
       }
     } catch (_) {}

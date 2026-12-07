@@ -1,6 +1,9 @@
 node_modules/
 backend/node_modules/
 .env
+.env.*
+!.env.example
+!.env.*.example
 *.log
 *.tmp
 *.bak
@@ -13,6 +16,8 @@ mobile_app/.dart_tool/
 mobile_app/.flutter-plugins
 mobile_app/.flutter-plugins-dependencies
 frontend/assets/uploads/test_verification_*
+frontend/assets/uploads/
+backups/
 *.apk
 build_output/
 *-PHUCPH.*

@@ -55,6 +55,7 @@ router.get('/consumables', auth, async (req, res) => {
     const { farm_id, user_id } = req.query;
     let query = `
       SELECT su.id, su.usage_date as date, s.category, s.name, s.unit,
+             s.image_url, s.id as supply_id,
              su.quantity as qty, su.unit_price as price, su.total_cost as total,
              su.farm_id, f.name as farm_name, su.user_id, u.full_name as user_name, su.note
       FROM supply_usages su

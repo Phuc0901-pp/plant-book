@@ -74,9 +74,9 @@ describe('Suite 30: Multi-Platform Notification Hub (Web, Admin, SW Push & Flutt
       assert.strictEqual(dispatcher.isWithinQuietHours(overnight, new Date('2026-11-26T04:50:00')), true);
       assert.strictEqual(dispatcher.isWithinQuietHours(overnight, new Date('2026-11-26T10:30:00')), false);
 
-      await dispatcher.notifyUser(88, { eventCode: 'CARE_LOG_CREATED', severity: 'info', title: 'Canh tác', message: 'Tưới nước', sendZalo: false });
+      await dispatcher.notifyUser(88, { eventCode: 'CARE_LOG_CREATED', severity: 'info', title: 'Canh tác', message: 'Tưới nước', sendEmail: false });
       assert.strictEqual(broadcasts[0].data.sound_profile, 'silent');
-      await dispatcher.notifyUser(88, { eventCode: 'DLP_EXFILTRATION_BLOCKED', severity: 'danger', title: 'An ninh', message: 'DLP', sendZalo: false });
+      await dispatcher.notifyUser(88, { eventCode: 'DLP_EXFILTRATION_BLOCKED', severity: 'danger', title: 'An ninh', message: 'DLP', sendEmail: false });
       assert.strictEqual(broadcasts[1].data.sound_profile, 'siren');
 
       await dispatcher.notifyFarmEvent(12, {
@@ -86,7 +86,7 @@ describe('Suite 30: Multi-Platform Notification Hub (Web, Admin, SW Push & Flutt
         message: 'Gắn thẻ 1',
         batchKey: 'nfc_assign:12:5',
         batchMessage: c => `Đã gắn ${c} thẻ NFC`,
-        sendZalo: false
+        sendEmail: false
       });
       await dispatcher.notifyFarmEvent(12, {
         eventCode: 'NFC_TAG_ASSIGNED',
@@ -95,7 +95,7 @@ describe('Suite 30: Multi-Platform Notification Hub (Web, Admin, SW Push & Flutt
         message: 'Gắn thẻ 2',
         batchKey: 'nfc_assign:12:5',
         batchMessage: c => `Đã gắn ${c} thẻ NFC`,
-        sendZalo: false
+        sendEmail: false
       });
       const nfcRows = notifications.filter(n => n.event_code === 'NFC_TAG_ASSIGNED');
       assert.strictEqual(nfcRows.length, 1);

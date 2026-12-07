@@ -19,6 +19,7 @@ async function doLogin() {
   try {
     const res  = await fetch(`${API}/auth/login`, {
       method:  'POST',
+      credentials: 'include',
       headers: { 'Content-Type': 'application/json' },
       body:    JSON.stringify({ email, password: pass })
     });
@@ -33,8 +34,8 @@ async function doLogin() {
       return;
     }
 
-    token = data.token;
-    localStorage.setItem('pb_token', token);
+    token = data.token || '';
+    localStorage.removeItem('pb_token');
     localStorage.setItem('user', JSON.stringify(data.user));
     currentUser = data.user;
     resetAdminLoginBtnState();
@@ -122,7 +123,8 @@ async function submitForgotPasswordRequest() {
 
 async function logout() {
   closeWebSocket();
-  if (token) {
+  const hasCsrf = typeof window.getAdminCsrfToken === 'function' && Boolean(window.getAdminCsrfToken());
+  if (token || hasCsrf) {
     try {
       await api('/auth/logout', { method: 'POST' });
     } catch (e) {
@@ -190,7 +192,8 @@ async function showApp() {
 
 window.addEventListener('load', async () => {
   resetAdminLoginBtnState();
-  if (!token) {
+  const hasCsrf = typeof window.getAdminCsrfToken === 'function' && Boolean(window.getAdminCsrfToken());
+  if (!token && !hasCsrf) {
     if (window.location.pathname.includes('/adm-') || (window.location.pathname !== '/admin' && window.location.pathname !== '/admin/')) {
       window.history.replaceState({}, document.title, '/admin');
     }

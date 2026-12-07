@@ -331,7 +331,7 @@ class _AiChatPageState extends State<AiChatPage> {
                 ),
                 Text(
                   'Trợ lý Nông nghiệp Thông minh',
-                  style: TextStyle(fontSize: 11, color: Colors.white70),
+                  style: TextStyle(fontSize: 11, color: Color(0xFF64748B)),
                 ),
               ],
             ),

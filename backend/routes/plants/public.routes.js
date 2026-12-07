@@ -1,7 +1,7 @@
 const express = require('express');
 const router = express.Router();
 const {
-  pool, auth, admin, logAuditAction, jwt, nfcSecurity, zaloService,
+  pool, auth, admin, logAuditAction, jwt, nfcSecurity,
   singleflight, invalidateAndBroadcast, logAudit, calculateSmartReminders,
   checkTier, crypto, normalizeGpsPayload, storageService,
   uploadFile, deleteFile, uuidv4, path, upload, queueService,

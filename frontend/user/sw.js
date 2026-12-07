@@ -1,10 +1,11 @@
-const CACHE_NAME = 'pb-farmer-cache-v1.3.7-ops1';
+const CACHE_NAME = 'pb-farmer-cache-v1.3.7-m4';
 
 const STATIC_ASSETS = [
   '/user/',
   '/user/index.html',
   '/user/manifest.json',
   '/user/css/user-layout.css',
+  '/user/css/plants-iot.css',
   '/user/js/auth.js',
   '/user/js/app.js',
   '/user/js/supplies.js',

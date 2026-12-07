@@ -1,7 +1,7 @@
 const express = require('express');
 const router = express.Router();
 const {
-  pool, auth, admin, logAuditAction, jwt, nfcSecurity, zaloService,
+  pool, auth, admin, logAuditAction, jwt, nfcSecurity,
   singleflight, invalidateAndBroadcast, logAudit, calculateSmartReminders,
   checkTier, crypto, normalizeGpsPayload, storageService,
   uploadFile, deleteFile, uuidv4, path, upload, queueService, notificationDispatcher,
@@ -11,6 +11,7 @@ const {
   syncPlantNfcToInventory, ensureNfcInventoryColumns, reconcileFarmNfcInventory,
   buildLogFilterQuery, isFullNfcUid
 } = require('./helpers');
+const emailService = require('../../services/emailService');
 
 router.get(['/farms/:farmId/tags', '/farm/:farmId/tags', '/nfc/farm/:farmId/tags'], auth, async (req, res) => {
   try {
@@ -136,7 +137,7 @@ router.put('/:id/nfc', auth, async (req, res) => {
         batchKey: `nfc_assign:${plant.farm_id}:${req.user.id}`,
         batchMessage: c => `${req.user.full_name || req.user.email} vừa gắn ${c} thẻ NFC vào cây trồng.`,
         metadata: { nfc_uid: cleanUid, tree_code: plant.tree_code },
-        sendZalo: false
+        sendEmail: false
       }).catch(() => {});
 
       return res.json({
@@ -178,7 +179,7 @@ router.put('/:id/nfc', auth, async (req, res) => {
         entityType: 'plant',
         entityId: plantId,
         actorUserId: req.user.id,
-        sendZalo: false
+        sendEmail: false
       }).catch(() => {});
 
       return res.json({
@@ -362,15 +363,15 @@ router.post('/plants/nfc/verify-scan', async (req, res) => {
           WHERE f.id = $1
         `, [plant.farm_id]);
 
-        const ownerPhone = ownerRes.rows[0]?.phone;
-        zaloService.sendZaloSecurityAlert({
-          phone: ownerPhone,
+        const ownerEmail = ownerRes.rows[0]?.email;
+        emailService.sendSecurityAlertEmail({
+          email: ownerEmail,
           farmName: plant.farm_name,
           treeCode: plant.tree_code || plant.id,
           distance: verification.distanceMeters,
           reason: verification.message,
           severity: verification.severity
-        }).catch(e => console.warn('Zalo alert non-blocking error:', e.message));
+        }).catch(e => console.warn('Email alert non-blocking error:', e.message));
 
         notificationDispatcher.notifyFarmEvent(plant.farm_id, {
           eventCode: 'NFC_SECURITY_ALERT',
@@ -380,10 +381,10 @@ router.post('/plants/nfc/verify-scan', async (req, res) => {
           entityType: 'plant',
           entityId: plant.id,
           includeAdmins: true,
-          sendZalo: false
+          sendEmail: false
         }).catch(() => {});
-      } catch (zaloErr) {
-        console.warn('Failed to query farm owner for Zalo alert:', zaloErr.message);
+      } catch (alertErr) {
+        console.warn('Failed to query farm owner for email security alert:', alertErr.message);
       }
     }
 
@@ -885,7 +886,7 @@ router.post('/farms/:farmId/nfc-inventory/:id/unassign', auth, async (req, res) 
       entityType: 'nfc_tag',
       entityId: id,
       actorUserId: req.user.id,
-      sendZalo: false
+      sendEmail: false
     }).catch(() => {});
 
     res.json({
@@ -1390,7 +1391,7 @@ router.post('/farms/:farmId/bind-tag-quick', auth, async (req, res) => {
       batchKey: replacedOldUid ? null : `nfc_assign:${farmId}:${req.user.id}`,
       batchMessage: replacedOldUid ? null : (c => `${req.user.full_name || req.user.email} vừa gắn ${c} thẻ NFC tại trang trại #${farmId}.`),
       metadata: { nfc_uid: cleanUid, old_uid: replacedOldUid || null, tree_code: updatedPlant.tree_code },
-      sendZalo: false
+      sendEmail: false
     }).catch(() => {});
 
     res.json({

@@ -63,6 +63,10 @@ const PAGE_ALIASES = {
 
 export function syncUserUrl(params = {}) {
   if (!window.history || !window.history.pushState) return;
+  if (window.UserRouter && typeof window.UserRouter.sync === 'function') {
+    window.UserRouter.sync(params, Boolean(params.replace));
+    return;
+  }
 
   const userHash = getUserHash();
   const matchedPage = params.page || 'home';
@@ -182,6 +186,10 @@ window.showPage = showPage;
 export function handleRouteFromHash() {
   const userToken = localStorage.getItem('pb_token');
   if (!userToken) return;
+  if (window.UserRouter && typeof window.UserRouter.restore === 'function') {
+    window.UserRouter.restore(false);
+    return;
+  }
 
   const pathname = window.location.pathname || '';
   const hash = window.location.hash || '';

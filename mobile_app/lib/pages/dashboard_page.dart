@@ -247,18 +247,25 @@ class _DashboardPageState extends State<DashboardPage> {
               ),
             ),
             const SizedBox(width: 10),
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: const [
-                Text(
-                  'Sổ Nông Tân Bảo AgTech',
-                  style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15, color: AppTheme.fluentTextMain, letterSpacing: -0.2),
-                ),
-                Text(
-                  'Hệ Thống Nhật Ký Canh Tác Số · Chuẩn VietGAP',
-                  style: TextStyle(fontSize: 10, color: AppTheme.fluentEmerald, fontWeight: FontWeight.w600),
-                ),
-              ],
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: const [
+                  Text(
+                    'Sổ Nông Tân Bảo AgTech',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15, color: AppTheme.fluentTextMain, letterSpacing: -0.2),
+                  ),
+                  Text(
+                    'Hệ Thống Nhật Ký Canh Tác Số · Chuẩn VietGAP',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(fontSize: 10, color: AppTheme.fluentEmerald, fontWeight: FontWeight.w600),
+                  ),
+                ],
+              ),
             ),
           ],
         ),

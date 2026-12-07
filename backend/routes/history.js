@@ -152,7 +152,7 @@ router.post('/:id/restore', auth, async (req, res) => {
           actorUserId: req.user.id,
           entityType: 'audit',
           entityId: id,
-          sendZalo: false
+          sendEmail: false
         }).catch(() => {});
       } catch (_) {}
 

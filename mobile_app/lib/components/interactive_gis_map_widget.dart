@@ -3,6 +3,8 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:webview_flutter/webview_flutter.dart';
+import 'gis_web_map_stub.dart'
+    if (dart.library.html) 'gis_web_map_web.dart';
 import '../models/farm.dart';
 import '../models/plant.dart';
 import '../services/api_service.dart';
@@ -42,14 +44,13 @@ class InteractiveGisMapWidget extends StatefulWidget {
 
 class _InteractiveGisMapWidgetState extends State<InteractiveGisMapWidget> {
   WebViewController? _webViewController;
+  String? _webMapHtml;
   bool _isLoading = true;
   String? _mapboxToken;
-  Plant? _selectedPlant;
 
   @override
   void initState() {
     super.initState();
-    _selectedPlant = widget.initialSelectedPlant;
     _initMap();
   }
 
@@ -82,6 +83,16 @@ class _InteractiveGisMapWidgetState extends State<InteractiveGisMapWidget> {
   }
 
   void _reloadMap() {
+    if (kIsWeb) {
+      final html = _generateMapHtml();
+      if (mounted) {
+        setState(() {
+          _webMapHtml = html;
+          _isLoading = false;
+        });
+      }
+      return;
+    }
     if (_webViewController != null) {
       final html = _generateMapHtml();
       _webViewController!.loadHtmlString(html);
@@ -90,7 +101,28 @@ class _InteractiveGisMapWidgetState extends State<InteractiveGisMapWidget> {
     }
   }
 
+  void _onMarkerPlantIdTap(int plantId) {
+    final found = widget.plants.where((p) => p.id == plantId).toList();
+    if (found.isNotEmpty) {
+      _handlePlantSelection(found.first);
+    }
+  }
+
   Future<void> _initMap() async {
+    if (kIsWeb) {
+      setState(() => _isLoading = true);
+      try {
+        _mapboxToken = await ApiService().fetchMapboxToken();
+      } catch (_) {}
+      final html = _generateMapHtml();
+      if (mounted) {
+        setState(() {
+          _webMapHtml = html;
+          _isLoading = false;
+        });
+      }
+      return;
+    }
     setState(() => _isLoading = true);
     try {
       _mapboxToken = await ApiService().fetchMapboxToken();
@@ -104,16 +136,7 @@ class _InteractiveGisMapWidgetState extends State<InteractiveGisMapWidget> {
           onMessageReceived: (message) {
             final plantId = int.tryParse(message.message);
             if (plantId != null) {
-              final found = widget.plants.where((p) => p.id == plantId).toList();
-              if (found.isNotEmpty) {
-                final plant = found.first;
-                setState(() => _selectedPlant = plant);
-                if (widget.onPlantTap != null) {
-                  widget.onPlantTap!(plant);
-                } else {
-                  _showPlantQuickBottomSheet(plant);
-                }
-              }
+              _onMarkerPlantIdTap(plantId);
             }
           },
         )
@@ -213,7 +236,18 @@ class _InteractiveGisMapWidgetState extends State<InteractiveGisMapWidget> {
                     child: _infoTile(Icons.location_on_rounded, 'Vị trí', plant.location ?? 'Trong vườn'),
                   ),
                   Expanded(
-                    child: _infoTile(Icons.calendar_today_rounded, 'Tuổi cây', '${plant.plantAge ?? "—"} năm'),
+                    child: _infoTile(
+                      Icons.calendar_today_rounded,
+                      'Tuổi cây',
+                      () {
+                        final rawAge = (plant.plantAge ?? '').trim();
+                        if (rawAge.isEmpty) return '—';
+                        final lower = rawAge.toLowerCase();
+                        return (lower.contains('năm') || lower.contains('tháng'))
+                            ? rawAge
+                            : '$rawAge năm';
+                      }(),
+                    ),
                   ),
                 ],
               ),
@@ -320,9 +354,13 @@ class _InteractiveGisMapWidgetState extends State<InteractiveGisMapWidget> {
         } catch (_) {}
       }
 
-      if (coords.isEmpty) {
-        final fLat = farm.latitude ?? centerLat;
-        final fLng = farm.longitude ?? centerLng;
+      if (coords.isEmpty &&
+          farm.latitude != null &&
+          farm.longitude != null &&
+          farm.latitude != 0 &&
+          farm.longitude != 0) {
+        final fLat = farm.latitude!;
+        final fLng = farm.longitude!;
         const dLat = 0.00050;
         const dLng = 0.00060;
         coords = [
@@ -518,6 +556,25 @@ class _InteractiveGisMapWidgetState extends State<InteractiveGisMapWidget> {
       background: #1e293b;
       transform: scale(0.95);
     }
+    .fs-btn {
+      position: absolute;
+      top: 12px;
+      right: 12px;
+      z-index: 1000;
+      background: rgba(15, 23, 42, 0.90);
+      color: white;
+      border: 1px solid rgba(255, 255, 255, 0.24);
+      padding: 7px 12px;
+      border-radius: 20px;
+      font-size: 11.5px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.35);
+      cursor: pointer;
+    }
+    .fs-btn:active { background: #1e293b; transform: scale(0.96); }
 
     /* Bottom GPS Button */
     .gps-btn {
@@ -582,6 +639,7 @@ class _InteractiveGisMapWidgetState extends State<InteractiveGisMapWidget> {
     <span class="legend-dot" style="background:#F59E0B;"></span> Chú ý
     <span class="legend-dot" style="background:#EF4444;"></span> Cần xử lý
   </div>
+  ${(kIsWeb && !widget.isFullscreen) ? '<button class="fs-btn" onclick="openGisFullscreen()">⛶ Toàn màn hình</button>' : ''}
 
   <button class="gps-btn" onclick="locateUser()">
     <span>📍</span> Định vị tôi
@@ -592,42 +650,60 @@ class _InteractiveGisMapWidgetState extends State<InteractiveGisMapWidget> {
     const plants = $plantsJson;
     const polygons = $polygonsJson;
     const mapboxToken = '$token';
+    const isMultiFarm = ${widget.farms.length > 1 ? 'true' : 'false'};
+
+    function openGisFullscreen() {
+      if (window.parent && window.parent !== window) {
+        window.parent.postMessage(JSON.stringify({ type: 'TOGGLE_FULLSCREEN' }), '*');
+      }
+    }
+
+    function normalizeLatLng(pt) {
+      if (!Array.isArray(pt) || pt.length < 2) return null;
+      const a = Number(pt[0]);
+      const b = Number(pt[1]);
+      if (!Number.isFinite(a) || !Number.isFinite(b) || (a === 0 && b === 0)) return null;
+      if (Math.abs(a) <= 90 && Math.abs(b) > 90) return [a, b];
+      if (Math.abs(b) <= 90 && Math.abs(a) > 90) return [b, a];
+      if (Math.abs(b) <= 90 && Math.abs(a) <= 90) return [b, a];
+      return null;
+    }
 
     const map = L.map('map', {
       zoomControl: false,
       maxZoom: 22,
-      minZoom: 13,
+      minZoom: isMultiFarm ? 5 : 10,
       dragging: true,
       touchZoom: true,
       scrollWheelZoom: true,
       doubleClickZoom: true,
       boxZoom: true,
       tap: true
-    }).setView(center, 18);
+    }).setView(center, isMultiFarm ? 7 : 18);
 
-    // Satellite Imagery Layer
-    let satelliteLayer;
-    if (mapboxToken && mapboxToken.length > 10) {
+    // Satellite Imagery Layer (Esri World Imagery default; clean without third-party API-key label overlays)
+    const esriSatelliteLayer = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+      maxNativeZoom: 18,
+      maxZoom: 22
+    });
+    let satelliteLayer = esriSatelliteLayer;
+    if (mapboxToken && mapboxToken.length > 10 && !mapboxToken.includes('example')) {
       satelliteLayer = L.tileLayer('https://api.mapbox.com/styles/v1/mapbox/satellite-streets-v12/tiles/{z}/{x}/{y}?access_token=' + mapboxToken, {
         maxNativeZoom: 18,
         maxZoom: 22,
         tileSize: 512,
         zoomOffset: -1
       });
-    } else {
-      satelliteLayer = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
-        maxNativeZoom: 18,
-        maxZoom: 22
+      satelliteLayer.on('tileerror', function() {
+        if (!window._swappedToEsri) {
+          window._swappedToEsri = true;
+          if (map.hasLayer(satelliteLayer)) map.removeLayer(satelliteLayer);
+          satelliteLayer = esriSatelliteLayer;
+          if (isSatellite) satelliteLayer.addTo(map);
+        }
       });
     }
     satelliteLayer.addTo(map);
-
-    // Street / Reference labels
-    const labelsLayer = L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager_only_labels/{z}/{x}/{y}{r}.png', {
-      maxNativeZoom: 18,
-      maxZoom: 22,
-      subdomains: 'abcd'
-    }).addTo(map);
 
     // Street Maps Alternative Layer
     const streetLayer = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
@@ -639,13 +715,11 @@ class _InteractiveGisMapWidgetState extends State<InteractiveGisMapWidget> {
     function toggleLayer() {
       if (isSatellite) {
         map.removeLayer(satelliteLayer);
-        map.removeLayer(labelsLayer);
         streetLayer.addTo(map);
         isSatellite = false;
       } else {
         map.removeLayer(streetLayer);
         satelliteLayer.addTo(map);
-        labelsLayer.addTo(map);
         isSatellite = true;
       }
     }
@@ -660,7 +734,21 @@ class _InteractiveGisMapWidgetState extends State<InteractiveGisMapWidget> {
         try { coords = JSON.parse(coords); } catch(e) { coords = []; }
       }
       if (Array.isArray(coords) && coords.length > 0) {
-        const leafletCoords = coords.map(pt => [pt[1], pt[0]]);
+        let leafletCoords = coords.map(normalizeLatLng).filter(Boolean);
+        if (leafletCoords.length === 0) return;
+
+        if (leafletCoords.length < 3) {
+          const p0 = leafletCoords[0];
+          const dLat = 0.00045;
+          const dLng = 0.00055;
+          leafletCoords = [
+            [p0[0] - dLat, p0[1] - dLng],
+            [p0[0] - dLat, p0[1] + dLng],
+            [p0[0] + dLat, p0[1] + dLng],
+            [p0[0] + dLat, p0[1] - dLng],
+            [p0[0] - dLat, p0[1] - dLng],
+          ];
+        }
 
         // Outer dark shadow boundary for crisp contrast on light satellite backgrounds
         L.polygon(leafletCoords, {
@@ -681,23 +769,24 @@ class _InteractiveGisMapWidgetState extends State<InteractiveGisMapWidget> {
 
         if (poly.farm_name) {
           polyLayer.bindTooltip('🏡 ' + poly.farm_name + ' · Chuẩn VietGAP', {
-            permanent: true,
+            permanent: !isMultiFarm,
             direction: 'top',
             className: 'farm-label'
           });
         }
 
-        // Draw Corner Boundary Stakes (Đ1, Đ2, Đ3, Đ4...)
-        coords.slice(0, coords.length - 1).forEach((pt, idx) => {
-          const stakeIcon = L.divIcon({
-            className: 'custom-stake-icon',
-            html: '<div class="boundary-stake" title="Mốc ranh giới Đ' + (idx + 1) + '"></div>',
-            iconSize: [12, 12],
-            iconAnchor: [6, 6]
+        if (!isMultiFarm) {
+          leafletCoords.slice(0, leafletCoords.length - 1).forEach((latlng, idx) => {
+            const stakeIcon = L.divIcon({
+              className: 'custom-stake-icon',
+              html: '<div class="boundary-stake" title="Mốc ranh giới Đ' + (idx + 1) + '"></div>',
+              iconSize: [12, 12],
+              iconAnchor: [6, 6]
+            });
+            L.marker(latlng, { icon: stakeIcon }).addTo(map)
+              .bindPopup('<div style="font-size:12px;font-weight:bold;color:#064E3B;">📍 Cột mốc ranh giới Đ' + (idx + 1) + '</div><div style="font-size:10px;color:#64748B;">Tọa độ: ' + Number(latlng[0]).toFixed(6) + ', ' + Number(latlng[1]).toFixed(6) + '</div>');
           });
-          L.marker([pt[1], pt[0]], { icon: stakeIcon }).addTo(map)
-            .bindPopup('<div style="font-size:12px;font-weight:bold;color:#064E3B;">📍 Cột mốc ranh giới Đ' + (idx + 1) + '</div><div style="font-size:10px;color:#64748B;">Tọa độ: ' + Number(pt[1]).toFixed(6) + ', ' + Number(pt[0]).toFixed(6) + '</div>');
-        });
+        }
 
         farmBounds.extend(polyLayer.getBounds());
         hasFarmPolygon = true;
@@ -723,6 +812,8 @@ class _InteractiveGisMapWidgetState extends State<InteractiveGisMapWidget> {
         marker.on('click', function() {
           if (window.PlantTapChannel) {
             window.PlantTapChannel.postMessage(String(plant.id));
+          } else if (window.parent && window.parent !== window) {
+            window.parent.postMessage(JSON.stringify({ type: 'PLANT_TAP', plantId: String(plant.id) }), '*');
           }
         });
       }
@@ -778,33 +869,81 @@ class _InteractiveGisMapWidgetState extends State<InteractiveGisMapWidget> {
 ''';
   }
 
+  void _handlePlantSelection(Plant plant) {
+    if (widget.onPlantTap != null) {
+      widget.onPlantTap!(plant);
+    } else {
+      _showPlantQuickBottomSheet(plant);
+    }
+  }
+
+  void _openFullscreenMap() {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => GisMapFullScreenPage(
+          farms: widget.farms,
+          allFarms: widget.allFarms ?? widget.farms,
+          plants: widget.plants,
+          onPlantTap: widget.onPlantTap,
+          onFarmChanged: widget.onFarmChanged,
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-    final mapWidget = Container(
+    final Widget innerMap = _isLoading ||
+            (kIsWeb ? _webMapHtml == null : _webViewController == null)
+        ? const Center(
+            child: LoadingIndicator(
+              message: 'Đang tải bản đồ GIS vệ tinh...',
+            ),
+          )
+        : (kIsWeb
+            ? GisWebMapView(
+                html: _webMapHtml!,
+                onPlantIdTap: _onMarkerPlantIdTap,
+                onFullscreenTap: widget.isFullscreen ? null : _openFullscreenMap,
+              )
+            : WebViewWidget(
+                controller: _webViewController!,
+                gestureRecognizers: {
+                  Factory<OneSequenceGestureRecognizer>(
+                    () => EagerGestureRecognizer(),
+                  ),
+                },
+              ));
+
+    final Widget mapWidget = Container(
       height: widget.isFullscreen ? double.infinity : widget.height,
       width: double.infinity,
       decoration: BoxDecoration(
         color: const Color(0xFF0F172A),
-        borderRadius: widget.isFullscreen ? BorderRadius.zero : BorderRadius.circular(16),
-        border: widget.isFullscreen ? null : Border.all(color: AppTheme.grayBorder, width: 1.2),
-        boxShadow: widget.isFullscreen ? null : [
-          BoxShadow(color: Colors.black.withOpacity(0.06), blurRadius: 10, offset: const Offset(0, 3)),
-        ],
+        borderRadius:
+            widget.isFullscreen ? BorderRadius.zero : BorderRadius.circular(16),
+        border: widget.isFullscreen
+            ? null
+            : Border.all(color: AppTheme.grayBorder, width: 1.2),
+        boxShadow: widget.isFullscreen
+            ? null
+            : [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.06),
+                  blurRadius: 10,
+                  offset: const Offset(0, 3),
+                ),
+              ],
       ),
       child: ClipRRect(
-        borderRadius: widget.isFullscreen ? BorderRadius.zero : BorderRadius.circular(16),
-        child: _isLoading || _webViewController == null
-            ? const Center(child: LoadingIndicator(message: 'Đang tải bản đồ GIS vệ tinh...'))
-            : WebViewWidget(
-                controller: _webViewController!,
-                gestureRecognizers: {
-                  Factory<OneSequenceGestureRecognizer>(() => EagerGestureRecognizer()),
-                },
-              ),
+        borderRadius:
+            widget.isFullscreen ? BorderRadius.zero : BorderRadius.circular(16),
+        child: innerMap,
       ),
     );
 
-    if (widget.isFullscreen) {
+    if (widget.isFullscreen || kIsWeb) {
       return mapWidget;
     }
 
@@ -817,20 +956,7 @@ class _InteractiveGisMapWidgetState extends State<InteractiveGisMapWidget> {
           child: Material(
             color: Colors.transparent,
             child: InkWell(
-              onTap: () {
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (_) => GisMapFullScreenPage(
-                      farms: widget.farms,
-                      allFarms: widget.allFarms ?? widget.farms,
-                      plants: widget.plants,
-                      onPlantTap: widget.onPlantTap,
-                      onFarmChanged: widget.onFarmChanged,
-                    ),
-                  ),
-                );
-              },
+              onTap: _openFullscreenMap,
               borderRadius: BorderRadius.circular(20),
               child: Container(
                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),

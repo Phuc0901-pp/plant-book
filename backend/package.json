@@ -9,13 +9,15 @@
     "migrate:up": "node db/migrate.js up",
     "migrate:status": "node db/migrate.js status",
     "build:html": "node scripts/build-html.js",
+    "sbom": "node scripts/generate-sbom.js",
     "sync:config": "node ../scripts/sync-config.js",
     "bump:version": "node ../scripts/sync-config.js",
     "test": "node tests/run-all-tests.js",
     "test:iso": "node tests/run-iso-qc-qa.js",
     "test:e2e": "node tests/e2e/sub-gateway.e2e.js",
     "test:e2e:pg": "node tests/e2e/postgres-integration.e2e.js",
-    "test:e2e:browser": "node tests/e2e/playwright-portals.e2e.js"
+    "test:e2e:browser": "node tests/e2e/playwright-portals.e2e.js",
+    "test:e2e:iot": "node tests/e2e_iot/run-e2e-iot.js"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.49.1",
@@ -34,6 +36,7 @@
     "pdf-lib": "^1.17.1",
     "pg": "^8.13.3",
     "uuid": "^9.0.1",
+    "web-push": "^4.0.0",
     "ws": "^8.21.0"
   },
   "devDependencies": {

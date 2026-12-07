@@ -434,22 +434,65 @@ export async function readSingleNotification(id) {
 }
 window.readSingleNotification = readSingleNotification;
 
+function urlBase64ToUint8Array(base64String) {
+  const padding = '='.repeat((4 - (base64String.length % 4)) % 4);
+  const base64 = (base64String + padding).replace(/-/g, '+').replace(/_/g, '/');
+  const rawData = window.atob(base64);
+  const outputArray = new Uint8Array(rawData.length);
+  for (let i = 0; i < rawData.length; ++i) {
+    outputArray[i] = rawData.charCodeAt(i);
+  }
+  return outputArray;
+}
+
+export async function ensureWebPushSubscribed() {
+  try {
+    if (!('serviceWorker' in navigator) || !('PushManager' in window)) return false;
+    if (typeof Notification === 'undefined' || Notification.permission !== 'granted') return false;
+    const vapidRes = await api('/notifications/vapid-public-key');
+    if (!vapidRes || !vapidRes.configured || !vapidRes.publicKey) return false;
+    const reg = await navigator.serviceWorker.ready;
+    if (!reg || !reg.pushManager) return false;
+    let sub = await reg.pushManager.getSubscription();
+    if (!sub) {
+      sub = await reg.pushManager.subscribe({
+        userVisibleOnly: true,
+        applicationServerKey: urlBase64ToUint8Array(vapidRes.publicKey)
+      });
+    }
+    if (sub) {
+      await api('/notifications/push-token', {
+        method: 'POST',
+        body: JSON.stringify({
+          platform: 'web_push',
+          subscription: sub.toJSON(),
+          device_label: navigator.userAgent.slice(0, 80)
+        })
+      });
+      return true;
+    }
+  } catch (_) {}
+  return false;
+}
+window.ensureWebPushSubscribed = ensureWebPushSubscribed;
+
 export function requestWebPushPermission() {
   if (!('Notification' in window)) {
-    alert('Trình duyệt của bạn không hỗ trợ thông báo màn hình.');
+    if (window.toast) window.toast('Trình duyệt của bạn không hỗ trợ thông báo màn hình.', 'warning');
     return;
   }
 
-  Notification.requestPermission().then(permission => {
+  Notification.requestPermission().then(async (permission) => {
     if (permission === 'granted') {
       playCheerfulChime();
+      await ensureWebPushSubscribed();
       new Notification('🌱 Tân Bảo AgTech - Đã bật Thông báo Đẩy', {
         body: 'Bạn sẽ nhận được cảnh báo trực tiếp về Độ ẩm đất, Sâu bệnh và Dự báo thời tiết nông nghiệp!',
         icon: '/assets/logo.png'
       });
       if (window.toast) window.toast('🔔 Đã bật thông báo màn hình thiết bị thành công!', 'success');
     } else {
-      alert('Bạn đã từ chối quyền thông báo. Vui lòng cấp quyền trong cài đặt trình duyệt.');
+      if (window.toast) window.toast('Bạn đã từ chối quyền thông báo. Vui lòng cấp quyền trong cài đặt trình duyệt.', 'warning');
     }
   });
 }
@@ -460,6 +503,7 @@ window.addEventListener('DOMContentLoaded', () => {
     setTimeout(() => {
       loadNotifications();
       loadNotificationPreferences();
+      ensureWebPushSubscribed();
     }, 1000);
   }
 });

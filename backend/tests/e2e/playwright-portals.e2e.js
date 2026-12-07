@@ -106,6 +106,31 @@ async function run() {
 
     await page.goto(`${BASE_URL}/report.html`, { waitUntil: 'domcontentloaded', timeout: 15000 });
 
+    const mobileCtx = await browser.newContext({
+      viewport: { width: 375, height: 812 },
+      reducedMotion: 'reduce'
+    });
+    try {
+      const mobilePage = await mobileCtx.newPage();
+      mobilePage.on('pageerror', err => pageErrors.push(err.message));
+
+      await mobilePage.goto(`${BASE_URL}/plant.html`, { waitUntil: 'domcontentloaded', timeout: 15000 });
+      const plantA11y = await mobilePage.evaluate(() => ({
+        hasSkipLink: Boolean(document.querySelector('.skip-link')),
+        hasMain: Boolean(document.getElementById('main-content')),
+        overflowX: document.documentElement.scrollWidth > window.innerWidth + 2
+      }));
+      assert.strictEqual(plantA11y.hasSkipLink, true, 'Missing .skip-link on /plant.html');
+      assert.strictEqual(plantA11y.hasMain, true, 'Missing #main-content on /plant.html');
+      assert.strictEqual(plantA11y.overflowX, false, 'Horizontal overflow at 375px on /plant.html');
+
+      await mobilePage.goto(`${BASE_URL}/user/`, { waitUntil: 'domcontentloaded', timeout: 15000 });
+      const userOverflow = await mobilePage.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 2);
+      assert.strictEqual(userOverflow, false, 'Horizontal overflow at 375px on /user/');
+    } finally {
+      await mobileCtx.close();
+    }
+
     assert.strictEqual(pageErrors.length, 0, `Uncaught browser errors: ${pageErrors.join(' | ')}`);
     console.log(JSON.stringify({ success: true, e2e: 'playwright-portals', pageErrors: 0 }));
   } catch (err) {

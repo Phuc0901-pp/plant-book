@@ -1,7 +1,15 @@
 const crypto = require('crypto');
 
 function deriveEncryptionKey(secretOverride) {
-  const rawSecret = secretOverride || process.env.AI_DATA_ENCRYPTION_KEY || process.env.JWT_SECRET || 'tanbao_ai_dev_fallback_key_32b';
+  const rawSecret = secretOverride || process.env.AI_DATA_ENCRYPTION_KEY || process.env.MASTER_KEY_RING || process.env.JWT_SECRET;
+  if (!rawSecret) {
+    if (String(process.env.NODE_ENV || '').toLowerCase() === 'production') {
+      const err = new Error('CRITICAL_SECURITY_CONFIG: AI_DATA_ENCRYPTION_KEY is required in production.');
+      err.code = 'CRITICAL_SECURITY_CONFIG';
+      throw err;
+    }
+    return crypto.createHash('sha256').update('tanbao_ai_dev_fallback_key_32b').digest();
+  }
   return crypto.createHash('sha256').update(String(rawSecret)).digest();
 }
 

@@ -215,4 +215,10 @@ class NotificationService {
   Future<bool> registerExternalPushToken(String platform, String token, {String? deviceLabel}) {
     return _apiService.registerPushToken(platform: platform, token: token, deviceLabel: deviceLabel);
   }
+
+  Future<bool> registerPushToken(String token, {String platform = 'fcm', String? deviceLabel}) async {
+    final normalizedToken = token.trim();
+    if (normalizedToken.isEmpty) return false;
+    return registerExternalPushToken(platform, normalizedToken, deviceLabel: deviceLabel);
+  }
 }

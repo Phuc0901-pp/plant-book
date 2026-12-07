@@ -25,7 +25,10 @@ export function toast(msg, type = 'success') {
   el.className = `toast ${type}`;
   el.style.cssText = `display:inline-flex; align-items:center; gap:8px; padding:10px 18px; border-radius:30px; font-size:13px; font-weight:700; box-shadow:0 8px 24px rgba(0,0,0,0.22); transition:all 0.3s cubic-bezier(0.16, 1, 0.3, 1); opacity:0; transform:translateY(10px); pointer-events:auto; ${bgStyles[type] || bgStyles.info}`;
 
-  el.innerHTML = `${iconMap[type] || iconMap.info} <span>${msg}</span>`;
+  el.innerHTML = iconMap[type] || iconMap.info;
+  const msgSpan = document.createElement('span');
+  msgSpan.textContent = msg === undefined || msg === null ? '' : String(msg);
+  el.appendChild(msgSpan);
   container.appendChild(el);
 
   requestAnimationFrame(() => {

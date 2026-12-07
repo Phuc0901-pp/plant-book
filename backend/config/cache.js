@@ -1,78 +1,59 @@
-class MemoryCacheEngine {
-  constructor() {
-    this.cache = new Map();
-    this.stats = { hits: 0, misses: 0, sets: 0 };
+const { LruCache } = require('../utils/lruCache');
+const { CACHE_LIMITS, CACHE_TTL_SEC } = require('../constants/cache.constants');
 
-    setInterval(() => this.cleanupExpiredKeys(), 60000);
+class MemoryCacheEngine {
+  constructor(options = {}) {
+    this.lru = new LruCache({
+      maxEntries: options.maxEntries || CACHE_LIMITS.L1_MAX_ENTRIES,
+      defaultTtlMs: (options.defaultTtlSeconds || CACHE_TTL_SEC.DEFAULT_SEC) * 1000
+    });
+
+    const cleanupTimer = setInterval(() => this.cleanupExpiredKeys(), CACHE_LIMITS.CLEANUP_INTERVAL_MS);
+    if (typeof cleanupTimer.unref === 'function') {
+      cleanupTimer.unref();
+    }
+    this.cleanupTimer = cleanupTimer;
   }
 
-  set(key, value, ttlSeconds = 300) {
-    const expireAt = Date.now() + ttlSeconds * 1000;
-    this.cache.set(key, { value, expireAt });
-    this.stats.sets++;
+  set(key, value, ttlSeconds = CACHE_TTL_SEC.DEFAULT_SEC) {
+    const ttlMs = (Number(ttlSeconds) || CACHE_TTL_SEC.DEFAULT_SEC) * 1000;
+    this.lru.set(key, value, ttlMs);
   }
 
   get(key) {
-    const item = this.cache.get(key);
-    if (!item) {
-      this.stats.misses++;
-      return null;
-    }
-
-    if (Date.now() > item.expireAt) {
-      this.cache.delete(key);
-      this.stats.misses++;
-      return null;
-    }
-
-    this.stats.hits++;
-    return item.value;
+    return this.lru.get(key);
   }
 
   del(key) {
-    this.cache.delete(key);
+    this.lru.delete(key);
   }
 
   invalidatePattern(patternPrefix) {
-    for (const key of this.cache.keys()) {
-      if (key.startsWith(patternPrefix)) {
-        this.cache.delete(key);
-      }
-    }
+    this.lru.deleteByPrefix(patternPrefix);
   }
 
   cleanupExpiredKeys() {
-    const now = Date.now();
-    for (const [key, item] of this.cache.entries()) {
-      if (now > item.expireAt) {
-        this.cache.delete(key);
-      }
-    }
+    return this.lru.cleanupExpired();
   }
 
   getStats() {
-    const totalRequests = this.stats.hits + this.stats.misses;
-    const hitRate = totalRequests > 0 ? ((this.stats.hits / totalRequests) * 100).toFixed(1) + '%' : '0%';
-    return {
-      keysCount: this.cache.size,
-      hitRate,
-      ...this.stats
-    };
+    return this.lru.getStats();
   }
 
   flushAll() {
-    this.cache.clear();
+    this.lru.clear();
   }
 
   flush() {
-    this.cache.clear();
+    this.lru.clear();
   }
 
   clear() {
-    this.cache.clear();
+    this.lru.clear();
   }
 }
 
 const memoryCache = new MemoryCacheEngine();
 
 module.exports = memoryCache;
+module.exports.MemoryCacheEngine = MemoryCacheEngine;

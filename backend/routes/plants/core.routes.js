@@ -1,7 +1,7 @@
 const express = require('express');
 const router = express.Router();
 const {
-  pool, auth, admin, logAuditAction, jwt, nfcSecurity, zaloService,
+  pool, auth, admin, logAuditAction, jwt, nfcSecurity,
   singleflight, invalidateAndBroadcast, logAudit, calculateSmartReminders,
   checkTier, crypto, normalizeGpsPayload, storageService,
   uploadFile, deleteFile, uuidv4, path, upload, queueService,
@@ -12,12 +12,26 @@ const {
   buildLogFilterQuery, isFullNfcUid
 } = require('./helpers');
 const { queryIsoCareReport, fetchFarmCareLogs } = require('../../services/reportQueryService');
+const { encodeCursor, decodeCursor } = require('../../utils/cursorCodec');
+const { checkConditionalEtag } = require('../../utils/etagHelper');
+const { PAGINATION_LIMITS } = require('../../constants/database.constants');
 
 router.get('/', auth, async (req, res) => {
   try {
-    const { search, health_status, plant_type, user_id, farm_id, range_min, range_max, chunk_group } = req.query;
+    const { search, health_status, plant_type, user_id, farm_id, range_min, range_max, chunk_group, cursor, pagination, limit } = req.query;
+    const useCursor = Boolean(cursor || pagination === 'cursor');
+    let decodedCursor = null;
+    if (cursor) {
+      decodedCursor = decodeCursor(String(cursor));
+      if (!decodedCursor || decodedCursor.id === undefined || decodedCursor.ts === undefined) {
+        return res.status(400).json({ error: 'Cursor phân trang không hợp lệ.', code: 'INVALID_CURSOR' });
+      }
+    }
+    const pageLimit = useCursor
+      ? Math.min(PAGINATION_LIMITS.MAX_CURSOR_LIMIT, Math.max(1, parseInt(limit, 10) || PAGINATION_LIMITS.DEFAULT_CURSOR_LIMIT))
+      : null;
 
-    const sfKey = `plants:user_${req.user.id}:${farm_id || 'all'}:${range_min || ''}_${range_max || ''}:${chunk_group || ''}:${health_status || ''}:${plant_type || ''}:${search || ''}`;
+    const sfKey = `plants:user_${req.user.id}:${farm_id || 'all'}:${range_min || ''}_${range_max || ''}:${chunk_group || ''}:${health_status || ''}:${plant_type || ''}:${search || ''}:${cursor || ''}:${pagination || ''}:${pageLimit || ''}`;
 
     const rows = await singleflight.do(sfKey, async () => {
       let query = `
@@ -154,12 +168,36 @@ router.get('/', auth, async (req, res) => {
         idx++;
       }
 
-      query += ' ORDER BY p.created_at DESC';
+      if (decodedCursor) {
+        query += ` AND (p.created_at, p.id) < ($${idx}::timestamptz, $${idx + 1}::int)`;
+        params.push(decodedCursor.ts, parseInt(decodedCursor.id, 10));
+        idx += 2;
+      }
+
+      query += ' ORDER BY p.created_at DESC, p.id DESC';
+      if (useCursor && pageLimit) {
+        query += ` LIMIT $${idx}`;
+        params.push(pageLimit + 1);
+      }
+
       const result = await pool.query(query, params);
       return result.rows;
     });
 
-    res.json(rows);
+    let responsePayload = rows;
+    if (useCursor && pageLimit) {
+      const hasMore = rows.length > pageLimit;
+      const items = hasMore ? rows.slice(0, pageLimit) : rows;
+      const tail = items[items.length - 1];
+      const nextCursor = hasMore && tail ? encodeCursor({ ts: tail.created_at, id: tail.id }) : null;
+      responsePayload = { items, next_cursor: nextCursor, has_more: hasMore };
+    }
+
+    const { matched } = checkConditionalEtag(req, res, responsePayload);
+    if (matched) {
+      return res.status(304).end();
+    }
+    res.json(responsePayload);
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: 'Lỗi server.' });
@@ -432,6 +470,155 @@ router.get('/logs/farm/:farmId(\\d+)', auth, async (req, res) => {
   }
 });
 
+function toYmd(val) {
+  if (!val) return '';
+  if (val instanceof Date) return val.toISOString().slice(0, 10);
+  const s = String(val).trim();
+  return s.length >= 10 ? s.slice(0, 10) : s;
+}
+
+function doesLogMatchUsageCategory(logType, usageRow) {
+  const lt = String(logType || '').trim().toLowerCase();
+  const note = String((usageRow && usageRow.note) || '').toLowerCase();
+  if (lt && note.includes(lt)) return true;
+  const hay = `${(usageRow && usageRow.supply_category) || ''} ${(usageRow && usageRow.supply_name) || ''}`.toLowerCase();
+  if (lt.includes('tưới') && hay.includes('nước')) return true;
+  if (lt.includes('phân') && hay.includes('phân')) return true;
+  if (lt.includes('thuốc') && hay.includes('thuốc')) return true;
+  if (lt.includes('nhân công') && hay.includes('nhân công')) return true;
+  return false;
+}
+
+async function enrichPlantLogsWithSupplies(pool, plantId, rawLogs, reqUser) {
+  let usagesRows = [];
+  try {
+    const usagesRes = await pool.query(
+      `SELECT su.*, TO_CHAR(su.usage_date, 'YYYY-MM-DD') as usage_date_ymd,
+              su.usage_date as used_date, su.usage_date as log_date,
+              s.name as supply_name, s.category as supply_category, s.unit as supply_unit, s.image_url as supply_image_url,
+              COALESCE(NULLIF(TRIM(pl.operator_name), ''), NULLIF(TRIM(usr.full_name), ''), 'Chủ trang trại') as operator_name,
+              pl.equipment_used
+       FROM supply_usages su
+       LEFT JOIN supplies s ON su.supply_id = s.id
+       LEFT JOIN users usr ON usr.id = su.user_id
+       LEFT JOIN LATERAL (
+         SELECT pl_inner.operator_name, pl_inner.equipment_used
+         FROM plant_logs pl_inner
+         WHERE pl_inner.plant_id = su.plant_id
+           AND (pl_inner.log_date = su.usage_date OR pl_inner.created_at::date = su.usage_date)
+         ORDER BY pl_inner.id DESC
+         LIMIT 1
+       ) pl ON true
+       WHERE su.plant_id = $1
+       ORDER BY su.usage_date DESC, su.id DESC`,
+      [plantId]
+    );
+    usagesRows = usagesRes.rows;
+  } catch (err) {
+    console.warn('Lỗi query supply_usages LATERAL (sẽ thử fallback):', err.message);
+    try {
+      const fbRes = await pool.query(
+        `SELECT su.*, TO_CHAR(su.usage_date, 'YYYY-MM-DD') as usage_date_ymd,
+                su.usage_date as used_date, su.usage_date as log_date,
+                s.name as supply_name, s.category as supply_category, s.unit as supply_unit, s.image_url as supply_image_url
+         FROM supply_usages su
+         LEFT JOIN supplies s ON su.supply_id = s.id
+         WHERE su.plant_id = $1
+         ORDER BY su.usage_date DESC, su.id DESC`,
+        [plantId]
+      );
+      usagesRows = fbRes.rows;
+    } catch (_) {
+      usagesRows = [];
+    }
+  }
+
+  const parsedDetailsList = (rawLogs || []).map((log) => {
+    let d = (log && log.details) || {};
+    if (typeof d === 'string') {
+      try { d = JSON.parse(d); } catch (_) { d = {}; }
+    }
+    if (!d || typeof d !== 'object' || Array.isArray(d)) d = {};
+    return { ...d };
+  });
+
+  const supplyIds = Array.from(new Set(
+    parsedDetailsList
+      .map((d) => Number(d.supply_id))
+      .filter((n) => Number.isInteger(n) && n > 0)
+  ));
+  const supplyById = new Map();
+  if (supplyIds.length > 0) {
+    try {
+      const supRes = await pool.query(
+        'SELECT id, name, unit, category, image_url FROM supplies WHERE id = ANY($1::int[])',
+        [supplyIds]
+      );
+      for (const s of (supRes.rows || [])) {
+        supplyById.set(Number(s.id), s);
+      }
+    } catch (_) {}
+  }
+
+  const redactFinance = isUserFinanceRedacted(reqUser);
+
+  return (rawLogs || []).map((log, i) => {
+    const d = parsedDetailsList[i];
+    const logYmd = toYmd(log.log_date || log.created_at);
+    const sid = Number(d.supply_id);
+    const matchedSupply = Number.isInteger(sid) && sid > 0 ? supplyById.get(sid) : null;
+    const matchedUsage = usagesRows.find((u) => {
+      const uYmd = u.usage_date_ymd || toYmd(u.usage_date);
+      if (Number.isInteger(sid) && sid > 0 && Number(u.supply_id) === sid && (!logYmd || !uYmd || uYmd === logYmd)) {
+        return true;
+      }
+      return logYmd && uYmd === logYmd && doesLogMatchUsageCategory(log.log_type, u);
+    });
+
+    if (matchedUsage) {
+      if (!d.total_cost || parseFloat(d.total_cost) === 0) {
+        d.total_cost = parseFloat(matchedUsage.total_cost) || 0;
+      }
+      if (!d.unit_price || parseFloat(d.unit_price) === 0) {
+        d.unit_price = parseFloat(matchedUsage.unit_price) || 0;
+      }
+      if (d.usage_quantity === undefined && matchedUsage.quantity !== undefined && matchedUsage.quantity !== null) {
+        d.usage_quantity = parseFloat(matchedUsage.quantity) || matchedUsage.quantity;
+      }
+      d.material_name = d.material_name || matchedUsage.supply_name || null;
+      d.supply_name = d.supply_name || matchedUsage.supply_name || null;
+    }
+
+    const costVal = redactFinance
+      ? 0
+      : (parseFloat(d.total_cost || log.cost || (matchedUsage && matchedUsage.total_cost) || 0) || 0);
+    const revenueVal = redactFinance
+      ? 0
+      : (parseFloat(d.total_revenue || d.revenue || d.price_per_tree || 0) || 0);
+    const matName = d.material_name || d.supply_name || d.fertilizer_name || d.pesticide_name ||
+      (matchedSupply && matchedSupply.name) || (matchedUsage && matchedUsage.supply_name) || null;
+    const supplyImageUrl = (matchedSupply && matchedSupply.image_url) ||
+      (matchedUsage && matchedUsage.supply_image_url) || d.supply_image_url || null;
+    const supplyUnit = (matchedSupply && matchedSupply.unit) ||
+      (matchedUsage && matchedUsage.supply_unit) || d.unit || null;
+    const usageQty = d.usage_quantity !== undefined && d.usage_quantity !== null
+      ? d.usage_quantity
+      : (matchedUsage && matchedUsage.quantity !== undefined ? matchedUsage.quantity : (d.quantity !== undefined ? d.quantity : null));
+
+    const enriched = {
+      ...log,
+      details: d,
+      cost: costVal,
+      revenue: revenueVal,
+      material_name: matName,
+      supply_image_url: supplyImageUrl,
+      supply_unit: supplyUnit,
+      usage_quantity: usageQty
+    };
+    return redactFinance ? sanitizeLogRowForUser(enriched, reqUser) : enriched;
+  });
+}
+
 router.get('/:id(\\d+)', auth, async (req, res) => {
   try {
     const plant = await pool.query(
@@ -491,9 +678,7 @@ router.get('/:id(\\d+)', auth, async (req, res) => {
        ORDER BY pl.log_date DESC, pl.created_at DESC`, [req.params.id]
     );
 
-    const safeLogs = isUserFinanceRedacted(req.user)
-      ? logs.rows.map(l => sanitizeLogRowForUser(l, req.user))
-      : logs.rows;
+    const safeLogs = await enrichPlantLogsWithSupplies(pool, req.params.id, logs.rows, req.user);
 
     res.json({ ...row, media: media.rows, logs: safeLogs });
   } catch (err) {
@@ -553,79 +738,7 @@ router.get('/:id(\\d+)/logs', auth, async (req, res) => {
     logsQuery += ' ORDER BY pl.log_date DESC, pl.id DESC';
     const logsRes = await pool.query(logsQuery, logsParams);
 
-    let usagesRows = [];
-    try {
-      const usagesRes = await pool.query(
-        `SELECT su.*, su.usage_date as used_date, su.usage_date as log_date,
-                s.name as supply_name, s.category as supply_category, s.unit as supply_unit, s.image_url as supply_image_url,
-                COALESCE(NULLIF(TRIM(pl.operator_name), ''), NULLIF(TRIM(usr.full_name), ''), 'Chủ trang trại') as operator_name,
-                pl.equipment_used
-         FROM supply_usages su
-         LEFT JOIN supplies s ON su.supply_id = s.id
-         LEFT JOIN users usr ON usr.id = su.user_id
-         LEFT JOIN LATERAL (
-           SELECT pl_inner.operator_name, pl_inner.equipment_used
-           FROM plant_logs pl_inner
-           WHERE pl_inner.plant_id = su.plant_id
-             AND (pl_inner.log_date = su.usage_date OR pl_inner.created_at::date = su.usage_date)
-           ORDER BY pl_inner.id DESC
-           LIMIT 1
-         ) pl ON true
-         WHERE su.plant_id = $1
-         ORDER BY su.usage_date DESC, su.id DESC`,
-        [req.params.id]
-      );
-      usagesRows = usagesRes.rows;
-    } catch (err) {
-      console.warn('Lỗi query supply_usages LATERAL (sẽ thử fallback):', err.message);
-      try {
-        const fbRes = await pool.query(
-          `SELECT su.*, su.usage_date as used_date, su.usage_date as log_date,
-                  s.name as supply_name, s.category as supply_category, s.unit as supply_unit, s.image_url as supply_image_url
-           FROM supply_usages su
-           LEFT JOIN supplies s ON su.supply_id = s.id
-           WHERE su.plant_id = $1
-           ORDER BY su.usage_date DESC, su.id DESC`,
-          [req.params.id]
-        );
-        usagesRows = fbRes.rows;
-      } catch (_) {
-        usagesRows = [];
-      }
-    }
-
-    const redactFinance = isUserFinanceRedacted(req.user);
-
-    const enrichedLogs = logsRes.rows.map(log => {
-      let d = log.details || {};
-      if (typeof d === 'string') {
-        try { d = JSON.parse(d); } catch(_) { d = {}; }
-      }
-
-      if (!d.total_cost || parseFloat(d.total_cost) === 0) {
-        const matched = usagesRows.find(u =>
-          (d.supply_id && u.supply_id == d.supply_id) ||
-          (u.usage_date === log.log_date && (u.note || '').includes(log.log_type))
-        );
-        if (matched) {
-          d.total_cost = parseFloat(matched.total_cost) || 0;
-          d.material_name = d.material_name || matched.supply_name;
-          d.supply_name = d.supply_name || matched.supply_name;
-          d.unit_price = d.unit_price || parseFloat(matched.unit_price) || 0;
-        }
-      }
-
-      const costVal = parseFloat(d.total_cost || log.cost || 0) || 0;
-      const matName = d.material_name || d.supply_name || d.fertilizer_name || d.pesticide_name || null;
-
-      const enriched = {
-        ...log,
-        details: d,
-        cost: costVal,
-        material_name: matName
-      };
-      return redactFinance ? sanitizeLogRowForUser(enriched, req.user) : enriched;
-    });
+    const enrichedLogs = await enrichPlantLogsWithSupplies(pool, req.params.id, logsRes.rows, req.user);
 
     res.json(enrichedLogs);
   } catch (err) {
@@ -691,6 +804,12 @@ router.post('/batch', auth, admin, async (req, res) => {
 });
 
 router.post('/batch-range', auth, async (req, res) => {
+  if (req.user && req.user.sub_role === 'auditor_readonly') {
+    return res.status(403).json({
+      error: 'Tài khoản kiểm toán viên chỉ có quyền xem dữ liệu.',
+      code: 'AUDITOR_READONLY'
+    });
+  }
   const client = await pool.connect();
   try {
     const {
@@ -1157,7 +1276,7 @@ router.put('/:id', auth, admin, async (req, res) => {
           entityType: 'plant',
           entityId: updatedPlant.id,
           actorUserId: req.user.id,
-          sendZalo: false
+          sendEmail: false
         }).catch(() => {});
       }
     } catch(wsErr) {
@@ -1173,6 +1292,12 @@ router.put('/:id', auth, admin, async (req, res) => {
 
 router.put('/:id/gps', auth, async (req, res) => {
   try {
+    if (req.user && req.user.sub_role === 'auditor_readonly') {
+      return res.status(403).json({
+        error: 'Tài khoản kiểm toán viên chỉ có quyền xem dữ liệu.',
+        code: 'AUDITOR_READONLY'
+      });
+    }
     const plantId = parseInt(req.params.id);
     const { latitude, longitude, location } = req.body;
 
@@ -1246,7 +1371,7 @@ router.put('/:id/gps', auth, async (req, res) => {
           entityType: 'plant',
           entityId: plantId,
           actorUserId: req.user.id,
-          sendZalo: false
+          sendEmail: false
         }).catch(() => {});
       }
     } catch (_) {}
@@ -1272,6 +1397,12 @@ router.put('/:id/gps', auth, async (req, res) => {
 });
 
 router.post('/farms/:farmId/reorder-by-gps', auth, async (req, res) => {
+  if (req.user && req.user.sub_role === 'auditor_readonly') {
+    return res.status(403).json({
+      error: 'Tài khoản kiểm toán viên chỉ có quyền xem dữ liệu.',
+      code: 'AUDITOR_READONLY'
+    });
+  }
   const client = await pool.connect();
   try {
     const farmId = parseInt(req.params.farmId);

@@ -539,12 +539,18 @@ export function renderThresholdRulesUI(rules) {
             ${conditions.length > 0 ? `
               <div style="display:flex; flex-wrap:wrap; gap:6px; margin-bottom:10px; align-items:center;">
                 <span style="font-size:12px; font-weight:700; color:#475569;">Điều kiện kích hoạt:</span>
-                ${conditions.map((c, i) => `
+                ${conditions.map((c, i) => {
+                  const cLabel = c.metric_name || c.metric_key || c.metric || r.metric_name || r.metric_key || 'Chỉ số cảm biến';
+                  const cOp = c.operator || c.op || r.operator || '<';
+                  const cVal = c.threshold_value ?? c.threshold ?? c.value ?? r.threshold_value ?? '—';
+                  const cUnit = c.unit || r.unit || '';
+                  return `
                   ${i > 0 ? `<span style="font-size:11px; font-weight:800; color:#6366f1; background:#e0e7ff; padding:2px 6px; border-radius:4px;">${matchWord}</span>` : ''}
                   <span class="badge" style="background:#f1f5f9; color:#0f172a; border:1px solid #cbd5e1; font-weight:700; font-size:11.5px;">
-                    ${c.metric_name || c.metric_key}: ${c.operator} ${c.threshold_value} ${c.unit || ''}
+                    ${esc(String(cLabel))}: ${esc(String(cOp))} ${esc(String(cVal))} ${esc(String(cUnit))}
                   </span>
-                `).join('')}
+                `;
+                }).join('')}
               </div>
             ` : ''}
 

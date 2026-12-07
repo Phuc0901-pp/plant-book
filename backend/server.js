@@ -12,6 +12,9 @@ const http = require('http');
 const WebSocket = require('ws');
 const compression = require('compression');
 const jwt = require('jsonwebtoken');
+const { HEADER_NAMES } = require('./constants/security.constants');
+const { logger } = require('./utils/logger');
+const { getCachedUserSnapshot } = require('./services/authSession.service');
 
 function extractWsTokenFromReq(req) {
   if (!req || !req.headers) return { provided: false, token: null };
@@ -47,10 +50,28 @@ function authenticateWsToken(rawToken) {
       role: decoded.role || 'farmer',
       sub_role: decoded.sub_role || null,
       farm_id: decoded.farm_id || null,
-      parent_user_id: decoded.parent_user_id || null
+      parent_user_id: decoded.parent_user_id || null,
+      tv: decoded.tv ?? 1
     };
   } catch (_) {
     return null;
+  }
+}
+
+async function verifyWsSessionVersion(wsUser) {
+  if (!wsUser || !wsUser.id) return false;
+  try {
+    const { user } = await getCachedUserSnapshot(wsUser.id, async (uid) => {
+      const r = await pool.query('SELECT id, approved, token_version FROM users WHERE id = $1 LIMIT 1', [uid]);
+      return (r && r.rows && r.rows[0]) || null;
+    });
+    if (!user) return true;
+    if (user.approved === false) return false;
+    const dbTv = Number(user.token_version || 1);
+    const tokenTv = Number(wsUser.tv || 1);
+    return tokenTv >= dbTv;
+  } catch (_) {
+    return true;
   }
 }
 
@@ -63,7 +84,15 @@ function shouldDeliverBroadcast(wsUser, event, data) {
   const scopedFarmId = payload.farmId ?? payload.farm_id ?? null;
   const scopedUserId = payload.userId ?? payload.user_id ?? null;
   const isSensitiveUserEvent = event === 'user_status_changed' || event === 'user_registered';
-  if (scopedFarmId !== null || scopedUserId !== null || isSensitiveUserEvent) {
+  const isTenantScopedDataEvent = new Set([
+    'plants_updated',
+    'farms_updated',
+    'supplies_updated',
+    'iot_telemetry_updated',
+    'offline_batch_synced',
+    'gis_clusters_updated'
+  ]).has(event);
+  if (scopedFarmId !== null || scopedUserId !== null || isSensitiveUserEvent || isTenantScopedDataEvent) {
     if (!wsUser) return false;
     if (wsUser.role === 'admin') return true;
     if (scopedFarmId !== null && wsUser.farm_id && Number(wsUser.farm_id) === Number(scopedFarmId)) return true;
@@ -96,7 +125,8 @@ function createScopedBroadcast(clients) {
 }
 
 const app = express();
-app.set('trust proxy', 1);
+const trustProxyHops = process.env.TRUST_PROXY_HOPS !== undefined ? Number(process.env.TRUST_PROXY_HOPS) : 1;
+app.set('trust proxy', Number.isFinite(trustProxyHops) ? trustProxyHops : 1);
 const PORT = process.env.PORT || 3000;
 
 try {
@@ -113,6 +143,16 @@ const adminIpGuard = require('./middleware/adminIpGuard');
 const dlpAntiExfiltration = require('./middleware/dlpAntiExfiltration');
 const { apmRequestMiddleware, getApmSummary, renderPrometheusMetrics, metricsAuthGuard } = require('./services/apmMetricsService');
 app.disable('x-powered-by');
+app.use((req, res, next) => {
+  const incomingId = req.headers[HEADER_NAMES.REQUEST_ID];
+  const requestId = (typeof incomingId === 'string' && incomingId.trim())
+    ? incomingId.trim().slice(0, 128)
+    : logger.generateRequestId();
+  req.requestId = requestId;
+  req.log = logger.child({ requestId });
+  res.setHeader('X-Request-Id', requestId);
+  next();
+});
 app.use(securityHeaders);
 app.use(compression());
 app.use(cors(buildCorsOptions()));
@@ -124,7 +164,16 @@ app.get('/favicon.ico', (req, res) => {
   res.sendFile(path.join(__dirname, '../frontend/assets/favicon.ico'));
 });
 
+app.use(require('./modules/gs1/gs1.resolver.routes'));
+
 app.use(['/user/img', '/img', '/usr-*/img', '/usr-*/*/img'], express.static(path.join(__dirname, '../frontend/user/img')));
+
+app.use('/assets/uploads/private', (_req, res) => {
+  res.status(403).json({
+    error: 'Truy cập bị từ chối. Vui lòng sử dụng /api/media/private với xác thực.',
+    code: 'PRIVATE_MEDIA_DIRECT_ACCESS_DENIED'
+  });
+});
 
 app.use(express.static(path.join(__dirname, '../frontend'), {
   etag: true,
@@ -270,22 +319,30 @@ app.get('/api', (req, res) => {
   });
 });
 
+app.get('/api/openapi.yaml', (_req, res) => {
+  res.type('application/yaml; charset=utf-8').sendFile(path.join(__dirname, 'openapi.yaml'));
+});
+
 app.use('/api/version', require('./routes/version'));
 app.use('/api/auth', require('./routes/auth'));
 app.use('/api/schemas', require('./routes/schemas'));
 app.use('/api/plants', dlpAntiExfiltration, require('./routes/plants'));
-app.use('/api/nfc', require('./routes/plants'));
+app.use('/api/nfc', dlpAntiExfiltration, require('./routes/plants'));
 app.use('/api/gis', require('./routes/gis'));
 app.use('/api/config', require('./routes/config'));
 app.use('/api/farms', dlpAntiExfiltration, require('./routes/farms'));
 app.use('/api/users', dlpAntiExfiltration, require('./routes/users'));
 app.use('/api/devices', require('./routes/devices'));
 app.use('/api/supplies', require('./routes/supplies'));
+app.use('/api/media', require('./routes/media'));
 app.use('/api/notifications', require('./routes/notifications'));
 app.use('/api/costs', require('./routes/costs'));
 app.use('/api/analytics', require('./routes/analytics'));
 app.use('/api/history', require('./routes/history'));
 app.use('/api/database', authMiddleware, adminMiddleware, adminIpGuard, dlpAntiExfiltration, require('./routes/database'));
+app.use('/api/admin/iot-modules', require('./routes/iotModules'));
+app.use('/api/gs1', dlpAntiExfiltration, require('./modules/gs1/gs1.routes'));
+app.use('/api/admin/gs1', authMiddleware, adminMiddleware, adminIpGuard, dlpAntiExfiltration, require('./modules/gs1/gs1.admin.routes'));
 app.use('/api/ai/training', require('./routes/ai_training'));
 app.use('/api/ai', require('./routes/ai'));
 app.use('/api/diagnostics', require('./routes/diagnostics'));
@@ -348,14 +405,23 @@ app.get('/nfc/:uid', async (req, res) => {
   try {
     const uid = req.params.uid.trim();
     const result = await pool.query(
-      `SELECT p.id, p.farm_id, p.nfc_uid, f.user_id
+      `SELECT p.id, p.farm_id, p.nfc_uid, f.user_id, g.gs1_path
        FROM plants p
        LEFT JOIN farms f ON f.id = p.farm_id
-       WHERE UPPER(p.nfc_uid) = UPPER($1) OR p.public_slug = $1 OR p.id::text = $1`,
+       LEFT JOIN public.gs1_identities g ON g.entity_type = 'plant' AND g.entity_id = p.id
+       WHERE UPPER(p.nfc_uid) = UPPER($1) OR p.public_slug = $1 OR p.id::text = $1
+       LIMIT 1`,
       [uid]
     );
     if (result.rows.length > 0) {
       const p = result.rows[0];
+      if (p.gs1_path) {
+        const fwd = new URLSearchParams();
+        if (req.query.lang) fwd.set('lang', String(req.query.lang));
+        if (req.query.linkType) fwd.set('linkType', String(req.query.linkType));
+        const qs = fwd.toString();
+        return res.redirect(302, `${p.gs1_path}${qs ? `?${qs}` : ''}`);
+      }
       const uidSuffix = p.nfc_uid ? `/${encodeURIComponent(p.nfc_uid)}` : '';
       return res.redirect(`/${p.farm_id || 0}/${p.id}${uidSuffix}`);
     }
@@ -379,7 +445,7 @@ app.get(['/:farmId/public', '/:farmId/public/', '/:farmId/public/:nfcUid'], (req
 });
 
 app.get(['/:farmId/:plantId/:nfcUid?', '/:userId/:farmId/:plantId/:nfcUid?'], (req, res, next) => {
-  const reserved = ['admin', 'user', 'api', 'plant', 'nfc', 'assets', 'public', 'favicon.ico'];
+  const reserved = ['admin', 'user', 'api', 'plant', 'nfc', 'assets', 'public', 'favicon.ico', '01', '414'];
   const fId = req.params.farmId || '';
   const uId = req.params.userId || '';
   if (reserved.includes(fId) || reserved.includes(uId) || fId.startsWith('adm-') || fId.startsWith('usr-') || uId.startsWith('adm-') || uId.startsWith('usr-')) {
@@ -452,6 +518,13 @@ async function gracefulShutdown(signal) {
     }
   } catch (_) {}
 
+  try {
+    const iotPullService = require('./services/iotPullService');
+    if (iotPullService && typeof iotPullService.stopPullScheduler === 'function') {
+      iotPullService.stopPullScheduler();
+    }
+  } catch (_) {}
+
   if (activeWss) {
     try {
       for (const client of activeWss.clients) {
@@ -494,45 +567,67 @@ async function start() {
     app.set('wsSecurity', {
       extractWsTokenFromReq,
       authenticateWsToken,
+      verifyWsSessionVersion,
       shouldDeliverBroadcast,
       createScopedBroadcast
     });
 
-    wss.on('connection', (ws, req) => {
+    const MAX_ANON_WS_CLIENTS = Math.max(10, Number(process.env.MAX_ANON_WS_CLIENTS || 200));
+    const ANON_WS_IDLE_TIMEOUT_MS = Math.max(10000, Number(process.env.ANON_WS_IDLE_TIMEOUT_MS || 120000));
+
+    wss.on('connection', async (ws, req) => {
       const { provided, token } = extractWsTokenFromReq(req);
       if (provided) {
         const decodedUser = authenticateWsToken(token);
-        if (!decodedUser) {
-          try { ws.close(4001, 'INVALID_WS_TOKEN'); } catch (_) {}
+        if (!decodedUser || !(await verifyWsSessionVersion(decodedUser))) {
+          try { ws.close(4001, 'TOKEN_REVOKED'); } catch (_) {}
           return;
         }
         ws.user = decodedUser;
       } else {
+        let anonCount = 0;
+        clients.forEach((c) => { if (!c.user) anonCount++; });
+        if (anonCount >= MAX_ANON_WS_CLIENTS) {
+          try { ws.close(4008, 'WS_ANON_LIMIT_REACHED'); } catch (_) {}
+          return;
+        }
         ws.user = null;
+        ws._anonIdleTimer = setTimeout(() => {
+          if (!ws.user) {
+            try { ws.close(4000, 'WS_IDLE_TIMEOUT'); } catch (_) {}
+          }
+        }, ANON_WS_IDLE_TIMEOUT_MS);
+        if (typeof ws._anonIdleTimer.unref === 'function') ws._anonIdleTimer.unref();
       }
 
       clients.add(ws);
 
-      ws.on('message', (rawMsg) => {
+      ws.on('message', async (rawMsg) => {
         try {
           const parsed = JSON.parse(String(rawMsg || ''));
           if (parsed && parsed.type === 'auth') {
             const decodedUser = authenticateWsToken(parsed.token);
-            if (!decodedUser) {
-              try { ws.close(4001, 'INVALID_WS_TOKEN'); } catch (_) {}
+            if (!decodedUser || !(await verifyWsSessionVersion(decodedUser))) {
+              try { ws.close(4001, 'TOKEN_REVOKED'); } catch (_) {}
               clients.delete(ws);
               return;
             }
             ws.user = decodedUser;
+            if (ws._anonIdleTimer) {
+              clearTimeout(ws._anonIdleTimer);
+              ws._anonIdleTimer = null;
+            }
           }
         } catch (_) {}
       });
 
       ws.on('error', (err) => {
+        if (ws._anonIdleTimer) clearTimeout(ws._anonIdleTimer);
         console.warn('⚠️ WebSocket client error:', err.message);
         clients.delete(ws);
       });
       ws.on('close', () => {
+        if (ws._anonIdleTimer) clearTimeout(ws._anonIdleTimer);
         clients.delete(ws);
       });
     });
@@ -553,10 +648,25 @@ async function start() {
 
       try {
         await initDB();
+        if (process.env.AUTO_MIGRATE !== 'false' && process.env.NODE_ENV !== 'test') {
+          const { migrateUp } = require('./db/migrate');
+          await migrateUp();
+        }
         await ensureBucket();
-        console.log('[Database & Storage] ✅ Khởi tạo PostgreSQL DB Pool & Supabase Storage Thành Công');
+        console.log('[Database & Storage] ✅ Khởi tạo PostgreSQL DB Pool & Storage Thành Công');
       } catch (dbErr) {
         console.error('[Database Warning] ⚠️ Lỗi khởi tạo DB/Storage:', dbErr.message);
+      }
+
+      if (process.env.NODE_ENV !== 'test') {
+        try {
+          const iotPullService = require('./services/iotPullService');
+          if (iotPullService && typeof iotPullService.startPullScheduler === 'function') {
+            iotPullService.startPullScheduler();
+          }
+        } catch (schedErr) {
+          console.warn('[IoT Pull Scheduler Warning]', schedErr.message);
+        }
       }
 
       try {
@@ -589,6 +699,13 @@ async function start() {
         if (typeof sessionTimer.unref === 'function') sessionTimer.unref();
       } catch (poolErr) {
         console.error('[Session Timer Warning] ⚠️ Lỗi khởi tạo bộ hẹn giờ:', poolErr.message);
+      }
+
+      try {
+        const { startOutboxWorker } = require('./modules/gs1/vnuid.outbox.worker');
+        startOutboxWorker({ pool, intervalMs: 30000 });
+      } catch (gs1Err) {
+        console.warn('[VNUID Worker Warning]:', gs1Err.message);
       }
 
       const appUrl = process.env.RENDER_EXTERNAL_URL || process.env.APP_URL;

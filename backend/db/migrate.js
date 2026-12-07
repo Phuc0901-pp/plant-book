@@ -27,9 +27,42 @@ async function detectPgCapabilities(client) {
 function adaptMigrationSqlForEnv(file, sql, caps) {
   if (!caps.has_supabase_roles && file === '009_enterprise_iso_hardening.sql') {
     return `
+      UPDATE public.plants
+      SET latitude = NULL, longitude = NULL
+      WHERE (latitude IS NOT NULL AND (latitude < -90 OR latitude > 90))
+         OR (longitude IS NOT NULL AND (longitude < -180 OR longitude > 180));
+
+      ALTER TABLE public.plants DROP CONSTRAINT IF EXISTS chk_plants_wgs84_lat;
+      ALTER TABLE public.plants ADD CONSTRAINT chk_plants_wgs84_lat CHECK (latitude IS NULL OR (latitude >= -90 AND latitude <= 90));
+      ALTER TABLE public.plants DROP CONSTRAINT IF EXISTS chk_plants_wgs84_lng;
+      ALTER TABLE public.plants ADD CONSTRAINT chk_plants_wgs84_lng CHECK (longitude IS NULL OR (longitude >= -180 AND longitude <= 180));
+      ALTER TABLE public.farms DROP CONSTRAINT IF EXISTS chk_farms_wgs84_lat;
+      ALTER TABLE public.farms ADD CONSTRAINT chk_farms_wgs84_lat CHECK (latitude IS NULL OR (latitude >= -90 AND latitude <= 90));
+      ALTER TABLE public.farms DROP CONSTRAINT IF EXISTS chk_farms_wgs84_lng;
+      ALTER TABLE public.farms ADD CONSTRAINT chk_farms_wgs84_lng CHECK (longitude IS NULL OR (longitude >= -180 AND longitude <= 180));
+
       ALTER TABLE public.supplies ADD COLUMN IF NOT EXISTS currency_code char(3) NOT NULL DEFAULT 'VND';
       ALTER TABLE public.supply_usages ADD COLUMN IF NOT EXISTS currency_code char(3) NOT NULL DEFAULT 'VND';
       ALTER TABLE public.fixed_assets ADD COLUMN IF NOT EXISTS currency_code char(3) NOT NULL DEFAULT 'VND';
+
+      ALTER TABLE public.supplies DROP CONSTRAINT IF EXISTS chk_supplies_currency_iso4217;
+      ALTER TABLE public.supplies ADD CONSTRAINT chk_supplies_currency_iso4217 CHECK (currency_code ~ '^[A-Z]{3}$');
+      ALTER TABLE public.supply_usages DROP CONSTRAINT IF EXISTS chk_supply_usages_currency_iso4217;
+      ALTER TABLE public.supply_usages ADD CONSTRAINT chk_supply_usages_currency_iso4217 CHECK (currency_code ~ '^[A-Z]{3}$');
+      ALTER TABLE public.fixed_assets DROP CONSTRAINT IF EXISTS chk_fixed_assets_currency_iso4217;
+      ALTER TABLE public.fixed_assets ADD CONSTRAINT chk_fixed_assets_currency_iso4217 CHECK (currency_code ~ '^[A-Z]{3}$');
+
+      ALTER TABLE public.supplies DROP CONSTRAINT IF EXISTS chk_supplies_non_negative;
+      ALTER TABLE public.supplies ADD CONSTRAINT chk_supplies_non_negative CHECK (unit_price >= 0 AND COALESCE(stock_quantity, 0) >= 0 AND COALESCE(package_qty, 0) >= 0 AND COALESCE(package_price, 0) >= 0);
+      ALTER TABLE public.supply_usages DROP CONSTRAINT IF EXISTS chk_supply_usages_non_negative;
+      ALTER TABLE public.supply_usages ADD CONSTRAINT chk_supply_usages_non_negative CHECK (quantity >= 0 AND unit_price >= 0 AND total_cost >= 0);
+      ALTER TABLE public.fixed_assets DROP CONSTRAINT IF EXISTS chk_fixed_assets_non_negative;
+      ALTER TABLE public.fixed_assets ADD CONSTRAINT chk_fixed_assets_non_negative CHECK (cost >= 0 AND life > 0);
+
+      ALTER TABLE public.farms DROP CONSTRAINT IF EXISTS chk_farms_w3c_did;
+      ALTER TABLE public.farms ADD CONSTRAINT chk_farms_w3c_did CHECK (global_did IS NULL OR global_did ~ '^did:[a-z0-9]+:');
+      ALTER TABLE public.plants DROP CONSTRAINT IF EXISTS chk_plants_w3c_did;
+      ALTER TABLE public.plants ADD CONSTRAINT chk_plants_w3c_did CHECK (global_did IS NULL OR global_did ~ '^did:[a-z0-9]+:');
     `;
   }
 

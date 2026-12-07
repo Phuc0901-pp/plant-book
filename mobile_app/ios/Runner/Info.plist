@@ -59,5 +59,9 @@
 	<string>Ứng dụng cần quyền truy cập Micro để nông dân đọc nhật ký canh tác bằng giọng nói tiếng Việt.</string>
 	<key>NSSpeechRecognitionUsageDescription</key>
 	<string>Ứng dụng cần quyền Nhận diện Giọng nói để chuyển câu nói thành văn bản ghi chú nhật ký VietGAP.</string>
+	<key>LSApplicationQueriesSchemes</key>
+	<array>
+		<string>tel</string>
+	</array>
 </dict>
 </plist>

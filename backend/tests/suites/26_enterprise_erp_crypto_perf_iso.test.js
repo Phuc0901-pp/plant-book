@@ -165,9 +165,9 @@ describe('Suite 26: Enterprise Agri-ERP, Zero-Trust Crypto, WMS, PHI, IoT & Ops 
 
   it('26.2 [SEC-07 & SEC-08] AES-256-GCM vault roundtrip, SQLi allowlist, password_hash removal & public scrubbing', async () => {
     const cryptoVault = require(path.join(backendDir, 'utils/cryptoVault.js'));
-    const encrypted = cryptoVault.encryptSecret('zalo_secret_demo_999');
+    const encrypted = cryptoVault.encryptSecret('smtp_secret_demo_999');
     expect(encrypted.startsWith('enc:gcm:v1:')).toBe(true);
-    expect(cryptoVault.decryptSecret(encrypted)).toBe('zalo_secret_demo_999');
+    expect(cryptoVault.decryptSecret(encrypted)).toBe('smtp_secret_demo_999');
 
     const parts = encrypted.split(':');
     parts[parts.length - 1] = 'ff' + parts[parts.length - 1].slice(2);

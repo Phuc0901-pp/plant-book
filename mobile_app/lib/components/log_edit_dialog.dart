@@ -918,11 +918,17 @@ class _LogEditDialogState extends State<LogEditDialog> {
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        const Text(
-                          'Chi phí thuê (đ)',
-                          style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AppTheme.fluentTextMain),
+                        const Expanded(
+                          child: Text(
+                            'Chi phí (đ)',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AppTheme.fluentTextMain),
+                          ),
                         ),
+                        const SizedBox(width: 4),
                         Row(
+                          mainAxisSize: MainAxisSize.min,
                           children: [
                             _buildLaborModePill('total', 'Cả đoàn'),
                             const SizedBox(width: 4),

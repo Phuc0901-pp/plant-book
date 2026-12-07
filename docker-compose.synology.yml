@@ -1,0 +1,176 @@
+services:
+  postgres:
+    image: postgis/postgis:16-3.4-alpine@sha256:681931a625df344215e9b8998bf34daf146b6a395ceacee4439eb9c85869239f
+    container_name: tanbao-postgres-nas
+    restart: unless-stopped
+    mem_limit: 1536m
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "20m"
+        max-file: "5"
+    env_file:
+      - ./.env.prod
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-plant_book}
+      POSTGRES_USER: ${POSTGRES_USER:-plantbook}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}
+      PGDATA: /var/lib/postgresql/data/pgdata
+    volumes:
+      - ./nas_storage/postgres_data:/var/lib/postgresql/data
+      - ./database_init_nas.sql:/docker-entrypoint-initdb.d/01_init.sql:ro
+      - ./scripts/init-nas-roles.sql:/docker-entrypoint-initdb.d/02_roles.sql:ro
+    command: >
+      postgres -c max_connections=60
+               -c shared_buffers=512MB
+               -c effective_cache_size=1536MB
+               -c maintenance_work_mem=128MB
+               -c checkpoint_completion_target=0.9
+               -c wal_buffers=16MB
+               -c default_statistics_target=100
+               -c random_page_cost=1.1
+               -c effective_io_concurrency=200
+               -c work_mem=4MB
+               -c statement_timeout=10000
+               -c idle_in_transaction_session_timeout=15000
+               -c log_min_duration_statement=300
+               -c min_wal_size=1GB
+               -c max_wal_size=4GB
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-plantbook} -d ${POSTGRES_DB:-plant_book}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - tanbao-data
+
+  redis:
+    image: redis:7.4-alpine@sha256:7f7d30b7fdd09467bac58198a1f166dd69789d348d4fe859cccb20e0cf287fbe
+    container_name: tanbao-redis-nas
+    restart: unless-stopped
+    mem_limit: 384m
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "20m"
+        max-file: "5"
+    env_file:
+      - ./.env.prod
+    command: >
+      sh -c 'redis-server --requirepass "$${REDIS_PASSWORD}"
+                          --appendonly yes
+                          --maxmemory 256mb
+                          --maxmemory-policy volatile-lru'
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?REDIS_PASSWORD is required}
+    volumes:
+      - ./nas_storage/redis_data:/data
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli -a \"$REDIS_PASSWORD\" ping | grep PONG"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - tanbao-data
+
+  web:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: tanbao-plantbook-web
+    restart: unless-stopped
+    mem_limit: 1024m
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "20m"
+        max-file: "5"
+    env_file:
+      - ./.env.prod
+    environment:
+      NODE_ENV: production
+      PORT: 10000
+      TZ: Asia/Ho_Chi_Minh
+      ENABLE_ACCEL_REDIRECT: "true"
+      DATABASE_URL: postgres://${POSTGRES_USER:-plantbook}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-plant_book}?sslmode=disable
+      REDIS_URL: redis://:${REDIS_PASSWORD}@redis:6379
+      STORAGE_DRIVER: local
+    volumes:
+      - ./nas_storage/uploads:/app/frontend/assets/uploads
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:10000/api/health | grep -q 'ok' || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+    networks:
+      - tanbao-edge
+      - tanbao-data
+
+  nginx:
+    image: nginx:1.27-alpine@sha256:65645c7bb6a0661892a8b03b89d0743208a18dd2f3f17a54ef4b76fb8e2f2a10
+    container_name: tanbao-nginx-nas
+    restart: unless-stopped
+    mem_limit: 256m
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "20m"
+        max-file: "5"
+    ports:
+      - "127.0.0.1:${WEB_PORT:-10000}:80"
+    volumes:
+      - ./infra/nginx/nas.conf:/etc/nginx/nginx.conf:ro
+      - ./nas_storage/uploads:/var/www/uploads:ro
+    depends_on:
+      web:
+        condition: service_healthy
+    networks:
+      - tanbao-edge
+
+  pgadmin:
+    image: dpage/pgadmin4:8.14
+    container_name: tanbao-pgadmin-nas
+    restart: unless-stopped
+    profiles:
+      - admin-tools
+    ports:
+      - "127.0.0.1:${PGADMIN_PORT:-5050}:80"
+    environment:
+      PGADMIN_DEFAULT_EMAIL: ${PGADMIN_EMAIL:-admin@tanbaocorp.vn}
+      PGADMIN_DEFAULT_PASSWORD: ${PGADMIN_PASSWORD:?PGADMIN_PASSWORD is required}
+      PGADMIN_CONFIG_SERVER_MODE: 'True'
+    volumes:
+      - ./nas_storage/pgadmin_data:/var/lib/pgadmin
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - tanbao-data
+      - tanbao-edge
+
+  cloudflared:
+    image: cloudflare/cloudflared:2025.2.0
+    container_name: tanbao-cloudflared-nas
+    restart: unless-stopped
+    profiles:
+      - tunnel
+    environment:
+      TUNNEL_TOKEN: ${CLOUDFLARE_TUNNEL_TOKEN:-}
+    command: tunnel --no-autoupdate run
+    depends_on:
+      nginx:
+        condition: service_started
+    networks:
+      - tanbao-edge
+
+networks:
+  tanbao-edge:
+    driver: bridge
+  tanbao-data:
+    driver: bridge
+    internal: true

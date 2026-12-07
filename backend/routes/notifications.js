@@ -2,6 +2,7 @@ const express = require('express');
 const router = express.Router();
 const pool = require('../config/db');
 const auth = require('../middleware/auth');
+const { getVapidPublicKey, isWebPushConfigured } = require('../services/webPushService');
 
 const METRIC_LABELS = {
   soil_moisture_20cm: { name: 'Độ ẩm đất tầng 20cm', unit: '%' },
@@ -447,6 +448,14 @@ router.put('/preferences', auth, async (req, res) => {
   }
 });
 
+router.get('/vapid-public-key', auth, (_req, res) => {
+  res.json({
+    success: true,
+    configured: isWebPushConfigured(),
+    publicKey: getVapidPublicKey() || null
+  });
+});
+
 router.post('/push-token', auth, async (req, res) => {
   try {
     const platform = String(req.body.platform || 'web_push').slice(0, 30);
@@ -496,7 +505,7 @@ router.post('/test', auth, async (req, res) => {
       title: req.body?.title || 'Kiểm tra Chuông Thông báo Hệ thống',
       message: req.body?.message || 'Thông báo thử nghiệm đa kênh (WebSocket + Nhạc chuông + Mobile Tray).',
       actorUserId: req.user.id,
-      sendZalo: false
+      sendEmail: false
     });
     res.json({ success: true, dispatched: rows });
   } catch (err) {

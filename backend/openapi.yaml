@@ -1,0 +1,219 @@
+openapi: 3.1.0
+info:
+  title: Plant-Book Enterprise API
+  version: 1.3.7
+  description: >
+    API Platform quản trị trang trại, nhật ký canh tác chuẩn VietGAP/GlobalG.A.P.,
+    IoT telemetry đa tầng đất & khí tượng, NFC anti-replay và báo cáo truy xuất nguồn gốc ISO 22005.
+  license:
+    name: Proprietary - Tanbao AgTech
+servers:
+  - url: /
+    description: Current Host (NAS / Cloud)
+tags:
+  - name: System
+    description: Health, OpenMetrics và API contract
+  - name: Auth
+    description: Đăng nhập, MFA TOTP, cấp lại mật khẩu và quản lý phiên
+  - name: Farms & Plants
+    description: Quản lý trang trại, cây trồng, bản đồ GPS và nhật ký canh tác
+  - name: NFC & Media
+    description: Định danh thẻ NTAG213, geofence và truy xuất media riêng tư
+  - name: Notifications
+    description: Hộp thư thông báo trong ứng dụng, Gmail SMTP và tùy chọn cá nhân
+  - name: IoT
+    description: Cấu hình module IoT và dữ liệu cảm biến
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+    adminCookieAuth:
+      type: apiKey
+      in: cookie
+      name: pb_admin_token
+    csrfHeader:
+      type: apiKey
+      in: header
+      name: X-CSRF-Token
+  schemas:
+    ErrorResponse:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: string
+        code:
+          type: string
+        details:
+          type: array
+          items:
+            type: object
+            properties:
+              field:
+                type: string
+              message:
+                type: string
+paths:
+  /healthz:
+    get:
+      tags: [System]
+      summary: Readiness & Liveness health probe
+      responses:
+        '200':
+          description: Healthy
+        '503':
+          description: Degraded or shutting down
+  /metrics:
+    get:
+      tags: [System]
+      summary: OpenMetrics / Prometheus endpoint
+      responses:
+        '200':
+          description: Prometheus text exposition
+  /api/openapi.yaml:
+    get:
+      tags: [System]
+      summary: OpenAPI 3.1 specification document
+      responses:
+        '200':
+          description: YAML OpenAPI contract
+  /api/auth/login:
+    post:
+      tags: [Auth]
+      summary: Đăng nhập tài khoản Web/Mobile/Admin
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [identity, password]
+              properties:
+                identity:
+                  type: string
+                password:
+                  type: string
+                totp_code:
+                  type: string
+      responses:
+        '200':
+          description: Đăng nhập thành công
+        '401':
+          description: Sai thông tin hoặc OTP
+  /api/auth/forgot-password:
+    post:
+      tags: [Auth]
+      summary: Gửi yêu cầu cấp lại mật khẩu tới Admin qua Gmail
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [identity]
+              properties:
+                identity:
+                  type: string
+                note:
+                  type: string
+      responses:
+        '200':
+          description: Yêu cầu đã được ghi nhận
+        '400':
+          description: Thiếu thông tin đầu vào
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/auth/approve-reset-password:
+    post:
+      tags: [Auth]
+      summary: Phê duyệt yêu cầu reset mật khẩu (hiệu lực 24h)
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              required: [token]
+              properties:
+                token:
+                  type: string
+      responses:
+        '200':
+          description: Đã cấp mật khẩu tạm CSPRNG và gửi Gmail
+        '400':
+          description: Token không hợp lệ hoặc đã hết hạn
+  /api/farms:
+    get:
+      tags: [Farms & Plants]
+      security:
+        - bearerAuth: []
+      summary: Danh sách trang trại theo tenant scope
+      responses:
+        '200':
+          description: Thành công
+  /api/plants:
+    get:
+      tags: [Farms & Plants]
+      security:
+        - bearerAuth: []
+      summary: Danh sách cây trồng thuộc trang trại
+      responses:
+        '200':
+          description: Thành công
+  /api/plants/{id}/gps:
+    put:
+      tags: [Farms & Plants]
+      security:
+        - bearerAuth: []
+      summary: Cập nhật tọa độ WGS84 cây trồng (chặn auditor_readonly)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Cập nhật thành công
+        '403':
+          description: Không đủ quyền hoặc auditor_readonly
+  /api/media/private/{path}:
+    get:
+      tags: [NFC & Media]
+      security:
+        - bearerAuth: []
+      summary: Truy xuất tệp media riêng tư có kiểm tra quyền sở hữu farm/user
+      parameters:
+        - name: path
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Trả tệp hoặc X-Accel-Redirect
+        '403':
+          description: Không có quyền truy cập tệp
+  /api/notifications:
+    get:
+      tags: [Notifications]
+      security:
+        - bearerAuth: []
+      summary: Danh sách thông báo trong ứng dụng
+      responses:
+        '200':
+          description: Thành công
+  /api/admin/iot-modules:
+    get:
+      tags: [IoT]
+      security:
+        - adminCookieAuth: []
+        - bearerAuth: []
+      summary: Danh sách module IoT tích hợp theo farm
+      responses:
+        '200':
+          description: Thành công

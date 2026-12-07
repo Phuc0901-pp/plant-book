@@ -54,6 +54,22 @@ class ApiService {
   String get baseUrl => AppConcepts.baseUrl;
   String? _cachedMapboxToken;
 
+  String resolveMediaUrl(String? rawUrl) {
+    final trimmed = (rawUrl ?? '').trim();
+    if (trimmed.isEmpty) return '';
+    final lower = trimmed.toLowerCase();
+    if (lower.startsWith('http://') ||
+        lower.startsWith('https://') ||
+        lower.startsWith('data:')) {
+      return trimmed;
+    }
+    final uri = Uri.parse(baseUrl);
+    final origin =
+        '${uri.scheme}://${uri.host}${uri.hasPort ? ':${uri.port}' : ''}';
+    final path = trimmed.startsWith('/') ? trimmed : '/$trimmed';
+    return '$origin$path';
+  }
+
   String? _token;
 
   Future<String?> get token async {
@@ -356,7 +372,7 @@ class ApiService {
       }
 
       onProgress?.call('Đang tải danh sách nông trại...', 0.35);
-      final farms = await fetchFarms();
+      await fetchFarms();
 
       onProgress?.call('Đang tải danh sách cây trồng và lô thửa...', 0.55);
       final plants = await fetchPlants();
@@ -427,17 +443,77 @@ class ApiService {
     }
   }
 
-  Future<Map<String, dynamic>?> fetchFarmIoTData(int farmId) async {
+  Future<Map<String, dynamic>?> fetchPlantDetail(int plantId) async {
     try {
-      final headers = await _getHeaders();
-      final response = await http.get(Uri.parse('$baseUrl/farms/$farmId/iot-data'), headers: headers).timeout(const Duration(seconds: 5));
-
-      if (response.statusCode == 200) {
-        return jsonDecode(response.body) as Map<String, dynamic>;
+      final endpointPath = '/api/plants/$plantId';
+      final headers = await _getHeaders(
+        method: 'GET',
+        endpointPath: endpointPath,
+      );
+      final response = await _httpClient
+          .get(Uri.parse('$baseUrl/plants/$plantId'), headers: headers)
+          .timeout(AppConcepts.defaultHttpTimeout);
+      if (response.statusCode == 200 && response.body.isNotEmpty) {
+        final dynamic decoded = jsonDecode(response.body);
+        if (decoded is Map) {
+          return Map<String, dynamic>.from(decoded);
+        }
       }
       return null;
     } catch (e) {
-      print('Error fetching IoT data: $e');
+      debugPrint('Error fetching plant detail #$plantId: $e');
+      return null;
+    }
+  }
+
+  Future<Map<String, dynamic>?> fetchFarmIoTData(int farmId) async {
+    try {
+      final headers = await _getHeaders(
+        method: 'GET',
+        endpointPath: '/api/farms/$farmId/iot-data',
+      );
+      final response = await _httpClient
+          .get(
+            Uri.parse('$baseUrl/farms/$farmId/iot-data'),
+            headers: headers,
+          )
+          .timeout(const Duration(seconds: 18));
+
+      if (response.statusCode == 200) {
+        final dynamic decoded = jsonDecode(response.body);
+        if (decoded is Map) {
+          return Map<String, dynamic>.from(decoded);
+        }
+      }
+      return null;
+    } catch (e) {
+      debugPrint('Error fetching IoT data: $e');
+      return null;
+    }
+  }
+
+  Future<Map<String, dynamic>?> refreshFarmIoTData(int farmId) async {
+    try {
+      final headers = await _getHeaders(
+        method: 'POST',
+        endpointPath: '/api/farms/$farmId/iot-data/refresh',
+      );
+      final response = await _httpClient
+          .post(
+            Uri.parse('$baseUrl/farms/$farmId/iot-data/refresh'),
+            headers: headers,
+          )
+          .timeout(const Duration(seconds: 18));
+
+      if (response.statusCode == 200) {
+        final dynamic decoded = jsonDecode(response.body);
+        if (decoded is Map) {
+          return Map<String, dynamic>.from(decoded);
+        }
+      }
+      return null;
+    } catch (e) {
+      debugPrint('Error refreshing IoT data: $e');
       return null;
     }
   }
@@ -770,7 +846,7 @@ class ApiService {
         return body.map((e) => Supply.fromJson(e as Map<String, dynamic>)).toList();
       }
       final cached = CacheService().getCachedSupplies();
-      var list = cached.map((e) => Supply.fromJson(e as Map<String, dynamic>)).toList();
+      var list = cached.map((e) => Supply.fromJson(e)).toList();
       if (category != null && category.isNotEmpty && category != 'all') {
         list = list.where((s) => s.category.toLowerCase() == category.toLowerCase()).toList();
       }
@@ -781,7 +857,7 @@ class ApiService {
     } catch (e) {
       print('Error fetching supplies: $e');
       final cached = CacheService().getCachedSupplies();
-      var list = cached.map((e) => Supply.fromJson(e as Map<String, dynamic>)).toList();
+      var list = cached.map((e) => Supply.fromJson(e)).toList();
       if (category != null && category.isNotEmpty && category != 'all') {
         list = list.where((s) => s.category.toLowerCase() == category.toLowerCase()).toList();
       }
@@ -1430,6 +1506,540 @@ class ApiService {
       return response.statusCode == 200;
     } catch (_) {
       return false;
+    }
+  }
+
+  Future<List<Map<String, dynamic>>> fetchIotModules({int? farmId}) async {
+    try {
+      final headers = await _getHeaders(
+        method: 'GET',
+        endpointPath: '/api/admin/iot-modules',
+      );
+      Uri uri = Uri.parse('$baseUrl/admin/iot-modules');
+      if (farmId != null) {
+        uri = uri.replace(queryParameters: {'farm_id': farmId.toString()});
+      }
+      final response = await _httpClient
+          .get(uri, headers: headers)
+          .timeout(AppConcepts.defaultHttpTimeout);
+      if (response.statusCode == 200) {
+        final dynamic decoded = jsonDecode(response.body);
+        final List<dynamic> rawList = decoded is List
+            ? decoded
+            : (decoded is Map && decoded['modules'] is List
+                ? decoded['modules'] as List<dynamic>
+                : <dynamic>[]);
+        var modules = rawList
+            .whereType<Map>()
+            .map((e) => Map<String, dynamic>.from(e))
+            .toList();
+        if (farmId != null) {
+          modules = modules
+              .where((m) =>
+                  int.tryParse(m['farm_id']?.toString() ?? '') == farmId)
+              .toList();
+        }
+        return modules;
+      }
+      return [];
+    } catch (e) {
+      debugPrint('Error fetching IoT modules: $e');
+      return [];
+    }
+  }
+
+  Future<List<Map<String, dynamic>>> fetchIotCustomers() async {
+    try {
+      final headers = await _getHeaders(
+        method: 'GET',
+        endpointPath: '/api/admin/iot-modules/customers',
+      );
+      final response = await _httpClient
+          .get(Uri.parse('$baseUrl/admin/iot-modules/customers'), headers: headers)
+          .timeout(AppConcepts.defaultHttpTimeout);
+      if (response.statusCode == 200) {
+        final dynamic decoded = jsonDecode(response.body);
+        final List<dynamic> rawList = decoded is List
+            ? decoded
+            : (decoded is Map && decoded['customers'] is List
+                ? decoded['customers'] as List<dynamic>
+                : <dynamic>[]);
+        return rawList
+            .whereType<Map>()
+            .map((e) => Map<String, dynamic>.from(e))
+            .toList();
+      }
+      return [];
+    } catch (e) {
+      debugPrint('Error fetching IoT customers: $e');
+      return [];
+    }
+  }
+
+  Future<Map<String, dynamic>> saveIotModule(
+    Map<String, dynamic> payload, {
+    int? id,
+  }) async {
+    try {
+      final isUpdate = id != null;
+      final method = isUpdate ? 'PUT' : 'POST';
+      final endpointPath =
+          isUpdate ? '/api/admin/iot-modules/$id' : '/api/admin/iot-modules';
+      final url = isUpdate
+          ? '$baseUrl/admin/iot-modules/$id'
+          : '$baseUrl/admin/iot-modules';
+      final bodyJson = jsonEncode(payload);
+      final headers = await _getHeaders(
+        method: method,
+        endpointPath: endpointPath,
+        bodyJson: bodyJson,
+      );
+      final response = isUpdate
+          ? await _httpClient
+              .put(Uri.parse(url), headers: headers, body: bodyJson)
+              .timeout(AppConcepts.defaultHttpTimeout)
+          : await _httpClient
+              .post(Uri.parse(url), headers: headers, body: bodyJson)
+              .timeout(AppConcepts.defaultHttpTimeout);
+
+      final dynamic decoded =
+          response.body.isNotEmpty ? jsonDecode(response.body) : null;
+      if (decoded is Map) {
+        final map = Map<String, dynamic>.from(decoded);
+        final ok = (response.statusCode == 200 || response.statusCode == 201) &&
+            map['success'] != false;
+        return {
+          'success': ok,
+          'message': map['message'] ??
+              map['error'] ??
+              (ok
+                  ? 'Lưu cấu hình module IoT thành công.'
+                  : 'Lưu cấu hình module IoT thất bại.'),
+          'module': map['module'] is Map
+              ? Map<String, dynamic>.from(map['module'] as Map)
+              : null,
+          if (map['code'] != null) 'code': map['code'],
+        };
+      }
+      return {
+        'success': response.statusCode == 200 || response.statusCode == 201,
+        'message': response.statusCode == 200 || response.statusCode == 201
+            ? 'Lưu cấu hình module IoT thành công.'
+            : 'Lưu cấu hình module IoT thất bại (${response.statusCode}).',
+        'module': null,
+      };
+    } catch (e) {
+      return {
+        'success': false,
+        'message': 'Lỗi kết nối khi lưu module IoT: $e',
+        'module': null,
+      };
+    }
+  }
+
+  Future<Map<String, dynamic>> testIotModule(int id) async {
+    try {
+      final endpointPath = '/api/admin/iot-modules/$id/test';
+      final headers = await _getHeaders(
+        method: 'POST',
+        endpointPath: endpointPath,
+        bodyJson: '{}',
+      );
+      final response = await _httpClient
+          .post(
+            Uri.parse('$baseUrl/admin/iot-modules/$id/test'),
+            headers: headers,
+            body: '{}',
+          )
+          .timeout(const Duration(seconds: 20));
+      final dynamic decoded =
+          response.body.isNotEmpty ? jsonDecode(response.body) : null;
+      if (decoded is Map) {
+        final map = Map<String, dynamic>.from(decoded);
+        final ok = response.statusCode == 200 &&
+            (map['success'] == true || map['ok'] == true);
+        return {
+          ...map,
+          'success': ok,
+          if (!map.containsKey('status') && map.containsKey('http_status'))
+            'status': map['http_status'],
+          if (!map.containsKey('message'))
+            'message': map['diagnostic_message'] ??
+                map['error'] ??
+                (ok ? 'Kết nối thành công.' : 'Kiểm tra kết nối thất bại.'),
+        };
+      }
+      return {
+        'success': false,
+        'status': response.statusCode,
+        'message': 'Phản hồi không hợp lệ (${response.statusCode}).',
+      };
+    } catch (e) {
+      return {
+        'success': false,
+        'status': 0,
+        'message': 'Không thể kiểm tra kết nối module IoT: $e',
+      };
+    }
+  }
+
+  Future<Map<String, dynamic>> inspectIotModuleConnection(
+    Map<String, dynamic> payload,
+  ) async {
+    try {
+      const endpointPath = '/api/admin/iot-modules/test-connection';
+      final bodyJson = jsonEncode(payload);
+      final headers = await _getHeaders(
+        method: 'POST',
+        endpointPath: endpointPath,
+        bodyJson: bodyJson,
+      );
+      final response = await _httpClient
+          .post(
+            Uri.parse('$baseUrl/admin/iot-modules/test-connection'),
+            headers: headers,
+            body: bodyJson,
+          )
+          .timeout(const Duration(seconds: 20));
+      final dynamic decoded =
+          response.body.isNotEmpty ? jsonDecode(response.body) : null;
+      if (decoded is Map) {
+        final map = Map<String, dynamic>.from(decoded);
+        final ok = response.statusCode == 200 &&
+            (map['ok'] == true || map['success'] == true);
+        return {
+          ...map,
+          'success': ok,
+          'http_status': map['http_status'] ?? response.statusCode,
+          'message': map['diagnostic_message'] ??
+              map['error'] ??
+              (ok
+                  ? 'Đọc REST API & phân tích trường ISO thành công!'
+                  : 'Kiểm tra kết nối thất bại.'),
+        };
+      }
+      return {
+        'success': false,
+        'http_status': response.statusCode,
+        'message': 'Phản hồi không hợp lệ (${response.statusCode}).',
+      };
+    } catch (e) {
+      return {
+        'success': false,
+        'http_status': 0,
+        'message': 'Không thể đọc dữ liệu API module IoT: $e',
+      };
+    }
+  }
+
+  Future<Map<String, dynamic>> deleteIotModule(int id) async {
+    try {
+      final endpointPath = '/api/admin/iot-modules/$id';
+      final headers = await _getHeaders(
+        method: 'DELETE',
+        endpointPath: endpointPath,
+      );
+      final response = await _httpClient
+          .delete(
+            Uri.parse('$baseUrl/admin/iot-modules/$id'),
+            headers: headers,
+          )
+          .timeout(AppConcepts.defaultHttpTimeout);
+      final dynamic decoded =
+          response.body.isNotEmpty ? jsonDecode(response.body) : null;
+      if (decoded is Map) {
+        final map = Map<String, dynamic>.from(decoded);
+        final ok = response.statusCode == 200 && map['success'] != false;
+        return {
+          'success': ok,
+          'message': map['message'] ??
+              map['error'] ??
+              (ok
+                  ? 'Đã gỡ Module IoT khỏi trang trại.'
+                  : 'Không thể gỡ Module IoT.'),
+        };
+      }
+      final ok = response.statusCode == 200 || response.statusCode == 204;
+      return {
+        'success': ok,
+        'message': ok
+            ? 'Đã gỡ Module IoT khỏi trang trại.'
+            : 'Không thể gỡ Module IoT (${response.statusCode}).',
+      };
+    } catch (e) {
+      return {
+        'success': false,
+        'message': 'Lỗi kết nối khi gỡ Module IoT: $e',
+      };
+    }
+  }
+
+  Future<List<Map<String, dynamic>>> fetchAllPlantMedia({
+    String? mediaType,
+  }) async {
+    try {
+      final headers = await _getHeaders(
+        method: 'GET',
+        endpointPath: '/api/plants/media/all',
+      );
+      Uri uri = Uri.parse('$baseUrl/plants/media/all');
+      if (mediaType != null &&
+          mediaType.trim().isNotEmpty &&
+          mediaType.trim().toLowerCase() != 'all') {
+        uri = uri.replace(queryParameters: {'media_type': mediaType.trim()});
+      }
+      final response = await _httpClient
+          .get(uri, headers: headers)
+          .timeout(AppConcepts.defaultHttpTimeout);
+      if (response.statusCode == 200) {
+        final dynamic decoded = jsonDecode(response.body);
+        final List<dynamic> rawList = decoded is List
+            ? decoded
+            : (decoded is Map && decoded['media'] is List
+                ? decoded['media'] as List<dynamic>
+                : <dynamic>[]);
+        var items = rawList
+            .whereType<Map>()
+            .map((e) => Map<String, dynamic>.from(e))
+            .toList();
+        if (mediaType != null &&
+            mediaType.trim().isNotEmpty &&
+            mediaType.trim().toLowerCase() != 'all') {
+          final targetType = mediaType.trim().toLowerCase();
+          items = items.where((item) {
+            final itemType = (item['media_type'] ?? '').toString().toLowerCase();
+            if (itemType.isNotEmpty) return itemType == targetType;
+            final rawUrl =
+                (item['file_url'] ?? item['url'] ?? '').toString().toLowerCase();
+            final isVideo = rawUrl.endsWith('.mp4') ||
+                rawUrl.endsWith('.mov') ||
+                rawUrl.endsWith('.webm');
+            return targetType == 'video' ? isVideo : !isVideo;
+          }).toList();
+        }
+        return items;
+      }
+      return [];
+    } catch (e) {
+      debugPrint('Error fetching plant media: $e');
+      return [];
+    }
+  }
+
+  Future<List<Map<String, dynamic>>> fetchAdminSupplies({int? farmId}) async {
+    try {
+      final headers = await _getHeaders(
+        method: 'GET',
+        endpointPath: '/api/supplies',
+      );
+      Uri uri = Uri.parse('$baseUrl/supplies');
+      if (farmId != null) {
+        uri = uri.replace(queryParameters: {'farm_id': farmId.toString()});
+      }
+      final response = await _httpClient
+          .get(uri, headers: headers)
+          .timeout(AppConcepts.defaultHttpTimeout);
+      if (response.statusCode == 200) {
+        final dynamic decoded = jsonDecode(response.body);
+        final List<dynamic> rawList = decoded is List
+            ? decoded
+            : (decoded is Map && decoded['supplies'] is List
+                ? decoded['supplies'] as List<dynamic>
+                : <dynamic>[]);
+        return rawList
+            .whereType<Map>()
+            .map((e) => Map<String, dynamic>.from(e))
+            .toList();
+      }
+      return [];
+    } catch (e) {
+      debugPrint('Error fetching admin supplies: $e');
+      return [];
+    }
+  }
+
+  Future<Map<String, dynamic>> fetchFarmNfcInventory(int farmId) async {
+    try {
+      final endpointPath = '/api/plants/farms/$farmId/nfc-inventory';
+      final headers = await _getHeaders(
+        method: 'GET',
+        endpointPath: endpointPath,
+      );
+      final response = await _httpClient
+          .get(Uri.parse('$baseUrl/plants/farms/$farmId/nfc-inventory'), headers: headers)
+          .timeout(AppConcepts.defaultHttpTimeout);
+      if (response.statusCode == 200) {
+        final dynamic decoded = jsonDecode(response.body);
+        if (decoded is Map) {
+          final map = Map<String, dynamic>.from(decoded);
+          final rawItems = map['items'] is List
+              ? map['items'] as List<dynamic>
+              : (map['tags'] is List ? map['tags'] as List<dynamic> : <dynamic>[]);
+          final items = rawItems
+              .whereType<Map>()
+              .map((e) => Map<String, dynamic>.from(e))
+              .toList();
+          final stats = map['stats'] is Map
+              ? Map<String, dynamic>.from(map['stats'] as Map)
+              : <String, dynamic>{
+                  'total': items.length,
+                  'assigned': items
+                      .where((r) => r['status'] == 'assigned' || r['plant_id'] != null)
+                      .length,
+                  'unassigned': items
+                      .where((r) => r['status'] != 'assigned' && r['plant_id'] == null)
+                      .length,
+                };
+          return {
+            'success': map['success'] != false,
+            'stats': stats,
+            'items': items,
+            'tags': items,
+          };
+        }
+      }
+      return {
+        'success': false,
+        'error': 'Không thể tải kho thẻ NFC (${response.statusCode})',
+        'stats': {'total': 0, 'assigned': 0, 'unassigned': 0},
+        'items': <Map<String, dynamic>>[],
+      };
+    } catch (e) {
+      return {
+        'success': false,
+        'error': 'Lỗi kết nối kho thẻ NFC: $e',
+        'stats': {'total': 0, 'assigned': 0, 'unassigned': 0},
+        'items': <Map<String, dynamic>>[],
+      };
+    }
+  }
+
+  Future<Map<String, dynamic>> syncFarmNfcInventory(int farmId) async {
+    try {
+      final endpointPath = '/api/plants/farms/$farmId/nfc-inventory/sync';
+      final headers = await _getHeaders(
+        method: 'POST',
+        endpointPath: endpointPath,
+        bodyJson: '{}',
+      );
+      final response = await _httpClient
+          .post(
+            Uri.parse('$baseUrl/plants/farms/$farmId/nfc-inventory/sync'),
+            headers: headers,
+            body: '{}',
+          )
+          .timeout(AppConcepts.defaultHttpTimeout);
+      final dynamic decoded =
+          response.body.isNotEmpty ? jsonDecode(response.body) : null;
+      if (decoded is Map) {
+        final map = Map<String, dynamic>.from(decoded);
+        final ok = response.statusCode == 200 && map['success'] != false;
+        return {
+          ...map,
+          'success': ok,
+          'message': map['message'] ??
+              map['error'] ??
+              (ok ? 'Đã đồng bộ kho thẻ NFC.' : 'Không thể đồng bộ kho thẻ.'),
+        };
+      }
+      return {
+        'success': response.statusCode == 200,
+        'message': response.statusCode == 200
+            ? 'Đã đồng bộ kho thẻ NFC.'
+            : 'Lỗi đồng bộ (${response.statusCode}).',
+      };
+    } catch (e) {
+      return {
+        'success': false,
+        'message': 'Lỗi kết nối khi đồng bộ kho thẻ NFC: $e',
+      };
+    }
+  }
+
+  Future<Map<String, dynamic>> addFarmNfcBatch(
+    int farmId,
+    List<String> uids,
+  ) async {
+    try {
+      final endpointPath = '/api/plants/farms/$farmId/nfc-inventory/batch';
+      final bodyJson = jsonEncode({'uids': uids});
+      final headers = await _getHeaders(
+        method: 'POST',
+        endpointPath: endpointPath,
+        bodyJson: bodyJson,
+      );
+      final response = await _httpClient
+          .post(
+            Uri.parse('$baseUrl/plants/farms/$farmId/nfc-inventory/batch'),
+            headers: headers,
+            body: bodyJson,
+          )
+          .timeout(AppConcepts.defaultHttpTimeout);
+      final dynamic decoded =
+          response.body.isNotEmpty ? jsonDecode(response.body) : null;
+      if (decoded is Map) {
+        final map = Map<String, dynamic>.from(decoded);
+        final ok = (response.statusCode == 200 || response.statusCode == 201) &&
+            map['success'] != false;
+        return {
+          ...map,
+          'success': ok,
+          'message': map['message'] ??
+              map['error'] ??
+              (ok ? 'Đã nhập lô thẻ NFC vào kho.' : 'Nhập lô thẻ thất bại.'),
+        };
+      }
+      return {
+        'success': response.statusCode == 200 || response.statusCode == 201,
+        'message': 'Phản hồi máy chủ (${response.statusCode}).',
+      };
+    } catch (e) {
+      return {
+        'success': false,
+        'message': 'Lỗi kết nối khi nhập lô thẻ NFC: $e',
+      };
+    }
+  }
+
+  Future<Map<String, dynamic>> unassignFarmNfcTag(int farmId, int tagId) async {
+    try {
+      final endpointPath = '/api/plants/farms/$farmId/nfc-inventory/$tagId/unassign';
+      final headers = await _getHeaders(
+        method: 'POST',
+        endpointPath: endpointPath,
+        bodyJson: '{}',
+      );
+      final response = await _httpClient
+          .post(
+            Uri.parse('$baseUrl/plants/farms/$farmId/nfc-inventory/$tagId/unassign'),
+            headers: headers,
+            body: '{}',
+          )
+          .timeout(AppConcepts.defaultHttpTimeout);
+      final dynamic decoded =
+          response.body.isNotEmpty ? jsonDecode(response.body) : null;
+      if (decoded is Map) {
+        final map = Map<String, dynamic>.from(decoded);
+        final ok = response.statusCode == 200 && map['success'] != false;
+        return {
+          ...map,
+          'success': ok,
+          'message': map['message'] ??
+              map['error'] ??
+              (ok ? 'Đã gỡ thẻ NFC về lại kho.' : 'Không thể gỡ thẻ NFC.'),
+        };
+      }
+      return {
+        'success': response.statusCode == 200,
+        'message': response.statusCode == 200
+            ? 'Đã gỡ thẻ NFC về lại kho.'
+            : 'Không thể gỡ thẻ NFC (${response.statusCode}).',
+      };
+    } catch (e) {
+      return {
+        'success': false,
+        'message': 'Lỗi kết nối khi gỡ thẻ NFC: $e',
+      };
     }
   }
 }

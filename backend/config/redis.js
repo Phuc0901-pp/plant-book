@@ -1,36 +1,52 @@
 const Redis = require('ioredis');
+const { LruCache } = require('../utils/lruCache');
+const { computeFullJitterBackoff } = require('../utils/backoff');
+const { CACHE_LIMITS, CACHE_TTL_SEC, BACKOFF_POLICY } = require('../constants/cache.constants');
 
 let redisClient = null;
-let isRedisConnected = false;
-const inMemoryCache = new Map();
+let isRedisReady = false;
+const memoryFallbackCache = new LruCache({
+  maxEntries: CACHE_LIMITS.MEMORY_FALLBACK_MAX_ENTRIES,
+  defaultTtlMs: CACHE_TTL_SEC.DEFAULT_SEC * 1000
+});
 
 const REDIS_URL = process.env.REDIS_URL;
 const UPSTASH_URL = process.env.UPSTASH_REDIS_REST_URL;
 const UPSTASH_TOKEN = process.env.UPSTASH_REDIS_REST_TOKEN;
-
 const isUpstashConfigured = Boolean(UPSTASH_URL && UPSTASH_TOKEN);
+
+function retryStrategy(times) {
+  return computeFullJitterBackoff(times, BACKOFF_POLICY.BASE_MS, BACKOFF_POLICY.CAP_MS);
+}
 
 if (REDIS_URL) {
   try {
     redisClient = new Redis(REDIS_URL, {
       maxRetriesPerRequest: 3,
       connectTimeout: 5000,
-      retryStrategy(times) {
-        if (times > 3) {
-          console.warn('⚠️ Redis TCP connection retry limit reached. Falling back to in-memory cache.');
-          return null;
-        }
-        return Math.min(times * 200, 1000);
-      }
+      enableReadyCheck: true,
+      retryStrategy
+    });
+
+    redisClient.on('ready', () => {
+      isRedisReady = true;
+      console.log('⚡ [REDIS] Connected and ready via ioredis TCP!');
     });
 
     redisClient.on('connect', () => {
-      isRedisConnected = true;
-      console.log('⚡ [REDIS] Connected via ioredis TCP successfully!');
+      isRedisReady = true;
+    });
+
+    redisClient.on('close', () => {
+      isRedisReady = false;
+    });
+
+    redisClient.on('end', () => {
+      isRedisReady = false;
     });
 
     redisClient.on('error', (err) => {
-      isRedisConnected = false;
+      isRedisReady = false;
       console.warn('⚠️ [REDIS TCP] Connection warning:', err.message);
     });
   } catch (err) {
@@ -39,7 +55,7 @@ if (REDIS_URL) {
 } else if (isUpstashConfigured) {
   console.log('⚡ [REDIS] Configured with Upstash Cloud REST API:', UPSTASH_URL);
 } else {
-  console.log('ℹ️ [REDIS] Running with high-performance In-Memory Caching.');
+  console.log('ℹ️ [REDIS] Running with high-performance LRU In-Memory Caching.');
 }
 
 async function upstashFetch(commandArray) {
@@ -67,9 +83,17 @@ async function upstashFetch(commandArray) {
   return null;
 }
 
+function getRedisClient() {
+  return redisClient;
+}
+
+function isRedisAvailable() {
+  return Boolean((isRedisReady && redisClient) || (redisClient && redisClient.status === 'ready'));
+}
+
 async function getCache(key) {
   try {
-    if (isRedisConnected && redisClient) {
+    if (isRedisAvailable()) {
       const val = await redisClient.get(key);
       if (val) return JSON.parse(val);
     }
@@ -82,46 +106,32 @@ async function getCache(key) {
     } catch (_) {}
   }
 
-  if (inMemoryCache.has(key)) {
-    const item = inMemoryCache.get(key);
-    if (item.expireAt && Date.now() > item.expireAt) {
-      inMemoryCache.delete(key);
-      return null;
-    }
-    return item.value;
-  }
-  return null;
+  return memoryFallbackCache.get(key);
 }
 
-async function setCache(key, value, ttlSeconds = 300) {
+async function setCache(key, value, ttlSeconds = CACHE_TTL_SEC.DEFAULT_SEC) {
   const jsonStr = JSON.stringify(value);
+  const ttlSec = Math.max(1, Number(ttlSeconds) || CACHE_TTL_SEC.DEFAULT_SEC);
 
   try {
-    if (isRedisConnected && redisClient) {
-      await redisClient.set(key, jsonStr, 'EX', ttlSeconds);
+    if (isRedisAvailable()) {
+      await redisClient.set(key, jsonStr, 'EX', ttlSec);
       return;
     }
   } catch (_) {}
 
   if (isUpstashConfigured) {
     try {
-      await upstashFetch(['SET', key, jsonStr, 'EX', ttlSeconds.toString()]);
+      await upstashFetch(['SET', key, jsonStr, 'EX', ttlSec.toString()]);
     } catch (_) {}
   }
 
-  if (inMemoryCache.size > 1000) {
-    const firstKey = inMemoryCache.keys().next().value;
-    inMemoryCache.delete(firstKey);
-  }
-  inMemoryCache.set(key, {
-    value,
-    expireAt: Date.now() + (ttlSeconds * 1000)
-  });
+  memoryFallbackCache.set(key, value, ttlSec * 1000);
 }
 
 async function delCache(key) {
   try {
-    if (isRedisConnected && redisClient) {
+    if (isRedisAvailable()) {
       await redisClient.del(key);
     }
   } catch (_) {}
@@ -132,20 +142,15 @@ async function delCache(key) {
     } catch (_) {}
   }
 
-  inMemoryCache.delete(key);
+  memoryFallbackCache.delete(key);
 }
 
 async function delCacheByPattern(patternPrefix) {
-  for (const k of inMemoryCache.keys()) {
-    if (k.startsWith(patternPrefix)) {
-      inMemoryCache.delete(k);
-    }
-  }
-
+  memoryFallbackCache.deleteByPrefix(patternPrefix);
   const matchPattern = `${patternPrefix}*`;
 
   try {
-    if (isRedisConnected && redisClient) {
+    if (isRedisAvailable()) {
       let cursor = '0';
       do {
         const scanResult = await redisClient.scan(cursor, 'MATCH', matchPattern, 'COUNT', 100);
@@ -177,11 +182,22 @@ async function delCacheByPattern(patternPrefix) {
   }
 }
 
+async function evalLua(script, keys = [], args = [], clientOverride = null) {
+  const client = clientOverride || redisClient;
+  if (!client || (client === redisClient && !isRedisAvailable()) || typeof client.eval !== 'function') {
+    return null;
+  }
+  return client.eval(script, keys.length, ...keys, ...args);
+}
+
 module.exports = {
   redisClient,
-  isRedisConnected: () => isRedisConnected || isUpstashConfigured,
+  getRedisClient,
+  isRedisConnected: () => isRedisAvailable() || isUpstashConfigured,
+  retryStrategy,
   getCache,
   setCache,
   delCache,
-  delCacheByPattern
+  delCacheByPattern,
+  evalLua
 };

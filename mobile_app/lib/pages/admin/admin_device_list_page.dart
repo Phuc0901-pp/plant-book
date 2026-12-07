@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
-import '../../services/api_service.dart';
-import '../../utils/theme.dart';
+import '../../components/admin/admin_ui_kit.dart';
 import '../../components/loading_indicator.dart';
+import '../../core/theme/admin_design_tokens.dart';
+import '../../services/api_service.dart';
 
 class AdminDeviceListPage extends StatefulWidget {
   const AdminDeviceListPage({super.key});
@@ -13,6 +14,7 @@ class AdminDeviceListPage extends StatefulWidget {
 class _AdminDeviceListPageState extends State<AdminDeviceListPage> {
   final ApiService _apiService = ApiService();
   bool _isLoading = true;
+  String? _errorMessage;
   List<Map<String, dynamic>> _devices = [];
 
   @override
@@ -22,96 +24,175 @@ class _AdminDeviceListPageState extends State<AdminDeviceListPage> {
   }
 
   Future<void> _loadDevices() async {
-    setState(() => _isLoading = true);
-    final list = await _apiService.fetchDevices();
     setState(() {
-      _devices = list;
-      _isLoading = false;
+      _isLoading = true;
+      _errorMessage = null;
     });
+    try {
+      final list = await _apiService.fetchDevices();
+      if (!mounted) return;
+      setState(() {
+        _devices = list;
+        _isLoading = false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _errorMessage = 'Không thể tải danh sách thiết bị IoT. Vui lòng thử lại.';
+        _isLoading = false;
+      });
+    }
   }
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: const Color(0xFFF8FAFC),
-      appBar: AppBar(
-        backgroundColor: AppTheme.greenDark,
-        title: const Text('Quản lý Thiết bị IOT', style: TextStyle(fontSize: 16)),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.refresh_rounded),
-            onPressed: _loadDevices,
-          ),
-        ],
-      ),
+    return AdminScaffold(
+      title: 'Quản lý Thiết bị IoT',
+      subtitle: '${_devices.length} thiết bị đã đăng ký',
+      activeRoute: 'devices',
+      showDrawer: false,
+      onRefresh: _loadDevices,
       body: _isLoading
           ? const LoadingIndicator(message: 'Đang tải danh sách thiết bị...')
-          : _devices.isEmpty
-              ? const Center(child: Text('Không có thiết bị IOT nào đăng ký.'))
-              : ListView.builder(
-                  padding: const EdgeInsets.all(16),
-                  itemCount: _devices.length,
-                  itemBuilder: (context, index) {
-                    final d = _devices[index];
-                    final name = d['name'] ?? 'Thiết bị không tên';
-                    final model = d['model'] ?? 'IOT node';
-                    final uid = d['device_uid'] ?? '—';
-                    final farmName = d['farm_name'] ?? 'Chưa gán trang trại';
-                    final status = d['status'] ?? 'offline';
-                    final isOnline = status == 'online';
+          : _errorMessage != null
+              ? LucianErrorState(
+                  message: _errorMessage!,
+                  onRetry: _loadDevices,
+                )
+              : _devices.isEmpty
+                  ? LucianEmptyState(
+                      icon: Icons.sensors_off_rounded,
+                      title: 'Không có thiết bị IoT nào đăng ký',
+                      subtitle:
+                          'Các cảm biến IoT mới khi kết nối với hệ thống sẽ hiển thị tại đây.',
+                      actionLabel: 'Tải lại',
+                      actionIcon: Icons.refresh_rounded,
+                      onAction: _loadDevices,
+                    )
+                  : ListView.builder(
+                      padding: const EdgeInsets.all(AdminTokens.sp16),
+                      itemCount: _devices.length,
+                      itemBuilder: (context, index) {
+                        final d = _devices[index];
+                        final String name = (d['name'] ?? 'Thiết bị không tên').toString();
+                        final String model = (d['model'] ?? 'IOT node').toString();
+                        final String uid = (d['device_uid'] ?? '—').toString();
+                        final String farmName =
+                            (d['farm_name'] ?? 'Chưa gán trang trại').toString();
+                        final String status = (d['status'] ?? 'offline').toString();
+                        final bool isOnline = status.toLowerCase() == 'online';
 
-                    return Card(
-                      elevation: 0,
-                      margin: const EdgeInsets.only(bottom: 10),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12),
-                        side: const BorderSide(color: AppTheme.grayBorder),
-                      ),
-                      child: ListTile(
-                        leading: Container(
-                          padding: const EdgeInsets.all(8),
-                          decoration: BoxDecoration(
-                            color: isOnline ? AppTheme.greenLight : Colors.grey.shade100,
-                            shape: BoxShape.circle,
+                        return Container(
+                          key: ValueKey('device_item_${uid}_$index'),
+                          margin: const EdgeInsets.only(bottom: AdminTokens.sp12),
+                          padding: const EdgeInsets.all(AdminTokens.sp16),
+                          decoration: AdminTokens.cardDecoration(
+                            radius: AdminTokens.rLg,
                           ),
-                          child: Icon(
-                            Icons.sensors_rounded,
-                            color: isOnline ? AppTheme.green : Colors.grey.shade400,
-                            size: 24,
-                          ),
-                        ),
-                        title: Text(name, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
-                        subtitle: Padding(
-                          padding: const EdgeInsets.only(top: 4),
-                          child: Column(
+                          child: Row(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text('Model: $model | UID: $uid', style: const TextStyle(fontSize: 11)),
-                              const SizedBox(height: 2),
-                              Text('Trang trại: $farmName', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
+                              Container(
+                                width: 44,
+                                height: 44,
+                                decoration: BoxDecoration(
+                                  color: isOnline
+                                      ? AdminTokens.brandSoft
+                                      : AdminTokens.surfaceMuted,
+                                  borderRadius: BorderRadius.circular(AdminTokens.rMd),
+                                  border: Border.all(
+                                    color: isOnline
+                                        ? AdminTokens.brandBorder
+                                        : AdminTokens.border,
+                                  ),
+                                ),
+                                alignment: Alignment.center,
+                                child: Icon(
+                                  Icons.sensors_rounded,
+                                  color: isOnline
+                                      ? AdminTokens.brand
+                                      : AdminTokens.inkSubtle,
+                                  size: 22,
+                                ),
+                              ),
+                              const SizedBox(width: AdminTokens.sp12),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Row(
+                                      children: [
+                                        Expanded(
+                                          child: Text(
+                                            name,
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: const TextStyle(
+                                              fontWeight: FontWeight.w700,
+                                              fontSize: 14.5,
+                                              color: AdminTokens.ink,
+                                            ),
+                                          ),
+                                        ),
+                                        const SizedBox(width: AdminTokens.sp8),
+                                        LucianStatusPill(
+                                          label: status.toUpperCase(),
+                                          icon: isOnline
+                                              ? Icons.wifi_rounded
+                                              : Icons.wifi_off_rounded,
+                                          color: isOnline
+                                              ? AdminTokens.brandDark
+                                              : AdminTokens.danger,
+                                          backgroundColor: isOnline
+                                              ? AdminTokens.brandSoft
+                                              : AdminTokens.dangerSoft,
+                                          borderColor: isOnline
+                                              ? AdminTokens.brandBorder
+                                              : AdminTokens.dangerBorder,
+                                        ),
+                                      ],
+                                    ),
+                                    const SizedBox(height: AdminTokens.sp4),
+                                    Text(
+                                      'Model: $model · UID: $uid',
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: const TextStyle(
+                                        fontSize: 12,
+                                        color: AdminTokens.inkSubtle,
+                                      ),
+                                    ),
+                                    const SizedBox(height: AdminTokens.sp4),
+                                    Row(
+                                      children: [
+                                        const Icon(
+                                          Icons.landscape_rounded,
+                                          size: 13.5,
+                                          color: AdminTokens.inkMuted,
+                                        ),
+                                        const SizedBox(width: AdminTokens.sp4),
+                                        Expanded(
+                                          child: Text(
+                                            farmName,
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: const TextStyle(
+                                              fontSize: 12,
+                                              fontWeight: FontWeight.w600,
+                                              color: AdminTokens.inkSecondary,
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ],
+                                ),
+                              ),
                             ],
                           ),
-                        ),
-                        trailing: Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                          decoration: BoxDecoration(
-                            color: isOnline ? AppTheme.green.withOpacity(0.1) : Colors.red.withOpacity(0.1),
-                            borderRadius: BorderRadius.circular(20),
-                            border: Border.all(color: isOnline ? AppTheme.green : Colors.red),
-                          ),
-                          child: Text(
-                            status.toUpperCase(),
-                            style: TextStyle(
-                              color: isOnline ? AppTheme.green : Colors.red,
-                              fontSize: 9,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                        ),
-                      ),
-                    );
-                  },
-                ),
+                        );
+                      },
+                    ),
     );
   }
 }

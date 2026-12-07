@@ -25,7 +25,7 @@ class SubGatewayApp {
     } catch (_) {}
 
     this.state = {
-      token: localStorage.getItem('token') || null,
+      token: localStorage.getItem('pb_token') || localStorage.getItem('token') || null,
       user: savedUser,
       encryptedUserId: null,
       currentStep: 1,
@@ -389,6 +389,7 @@ class SubGatewayApp {
     document.querySelectorAll('.btn-back-landing').forEach(btn => {
       btn.addEventListener('click', () => {
         if (btn.innerText.includes('Đăng xuất')) {
+          localStorage.removeItem('pb_token');
           localStorage.removeItem('token');
           localStorage.removeItem('user');
           this.state.token = null;
@@ -707,7 +708,8 @@ class SubGatewayApp {
         this.state.encryptedUserId = encId;
         this.updateEncryptedUrl(encId);
       }
-      localStorage.setItem('token', data.token);
+      localStorage.setItem('pb_token', data.token);
+      localStorage.removeItem('token');
       localStorage.setItem('user', JSON.stringify(data.user));
 
       if (data.user?.role === 'admin') {
@@ -799,7 +801,8 @@ class SubGatewayApp {
         this.state.encryptedUserId = encId;
         this.updateEncryptedUrl(encId);
       }
-      localStorage.setItem('token', data.token);
+      localStorage.setItem('pb_token', data.token);
+      localStorage.removeItem('token');
       localStorage.setItem('user', JSON.stringify(data.user));
 
       this.showToast('Khởi tạo tài khoản & Nông trại thành công!', 'success');

@@ -26,7 +26,7 @@
 | **AI & Trí tuệ** | `beMamAgentEngine.js`, `beMamAgentTools.js`, `aiAgentSecurity.js` | ReAct / Native Gemini Function Calling, 7 tools, PII/DLP/Injection guard |
 | **Bảo mật & Quyền** | `totpMfaService.js`, `nfcSecurityService.js`, `rbacScopeService.js`, `auditLogger.js` | RFC 6238 TOTP MFA, 5-layer NFC, RBAC 4 cấp, Hash-Chain Audit |
 | **Hiệu năng & Concurrency** | `singleflight.js`, `eventBus.js`, `queueService.js`, `apmMetricsService.js` | Chống thundering herd, Cache invalidation, Background queue, OpenMetrics `p50/p95/p99` |
-| **Thông báo đa kênh** | `notificationDispatcher.js`, `agriReminder.js`, `emailService.js`, `zaloService.js` | Hub điều phối Web/Mobile/Push/Email/Zalo + nhắc lịch nông vụ |
+| **Thông báo đa kênh** | `notificationDispatcher.js`, `agriReminder.js`, `emailService.js` | Hub điều phối Web/Mobile/Push/Gmail/In-App + nhắc lịch nông vụ |
 | **Nghiệp vụ & Dữ liệu** | `reportQueryService.js`, `storageService.js`, `unitConversionService.js`, `weatherService.js` | Truy vấn BI không N+1, S3/R2/Supabase/Local storage, Quy đổi đơn vị, Open-Meteo ET0 |
 
 ---

@@ -33,6 +33,9 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      - name: Security Audit (Production Dependencies)
+        run: npm audit --omit=dev --audit-level=critical
+
       - name: Syntax Check Modular Backend & Frontend JS
         run: |
           node --check server.js
@@ -47,6 +50,19 @@ jobs:
 
       - name: Run All ISO Test Suites (26+ Suites)
         run: npm run test:iso
+
+      - name: Run IoT E2E Suite (193 Cases)
+        run: npm run test:e2e:iot
+
+      - name: Generate CycloneDX 1.5 SBOM
+        run: npm run sbom
+
+      - name: Upload CycloneDX SBOM Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: sbom-cyclonedx
+          path: backend/sbom.cdx.json
+          if-no-files-found: error
 
   postgres-and-playwright-e2e:
     name: Real PostgreSQL 16 + Playwright Chromium E2E
@@ -101,6 +117,9 @@ jobs:
 
       - name: Install dependencies
         run: npm ci
+
+      - name: Security Audit (Production Dependencies)
+        run: npm audit --omit=dev --audit-level=critical
 
       - name: Install Playwright Chromium Browser
         run: npx playwright-core install chromium --with-deps

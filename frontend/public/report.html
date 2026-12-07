@@ -4,6 +4,10 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Sổ Nông Tân Bảo Agtech — Báo cáo truy xuất chuẩn VietGAP · GlobalG.A.P. · ISO 22005</title>
+  <meta name="description" content="Báo cáo truy xuất nguồn gốc nông sản chuẩn VietGAP, GlobalG.A.P. và ISO 22005 — Sổ Nông Tân Bảo AgTech.">
+  <meta property="og:title" content="Báo cáo truy xuất nguồn gốc VietGAP · ISO 22005">
+  <meta property="og:description" content="Báo cáo truy xuất nguồn gốc nông sản minh bạch — Sổ Nông Tân Bảo AgTech.">
+  <meta property="og:type" content="website">
   <link rel="icon" type="image/png" href="/assets/favicon.png">
   <link rel="shortcut icon" type="image/png" href="/assets/favicon.png">
   <link rel="apple-touch-icon" href="/assets/favicon.png">
@@ -11,21 +15,22 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,300;1,400;1,500;1,600;1,700;1,800&family=JetBrains+Mono:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
-  <script src="https://unpkg.com/lucide@latest"></script>
-  <script src="/assets/js/lucide-auto-hydrator.js?v=v1.3.7-b6a01c46"></script>
-  <script src="/assets/js/enterprise-security-guard.js?v=v1.3.7-024fa234"></script>
-  <script src="/js/i18n-engine.js?v=v1.3.7-768f525a"></script>
+  <script src="/assets/vendor/lucide.min.js?v=v1.3.7-5de4fffd"></script>
+  <script src="/assets/js/lucide-auto-hydrator.js?v=v1.3.7-ee957d36"></script>
+  <script src="/assets/js/enterprise-security-guard.js?v=v1.3.7-7794b628"></script>
+  <script src="/js/i18n-engine.js?v=v1.3.7-b9f86adc"></script>
   <link href="https://api.mapbox.com/mapbox-gl-js/v3.1.2/mapbox-gl.css" rel="stylesheet">
   <script src="https://api.mapbox.com/mapbox-gl-js/v3.1.2/mapbox-gl.js"></script>
 
-  <link rel="stylesheet" href="/css/report.css?v=v1.3.7-fc13e9dd">
+  <link rel="stylesheet" href="/assets/css/tokens.css?v=v1.3.7-51b24171">
+  <link rel="stylesheet" href="/css/report.css?v=v1.3.7-548507ad">
 </head>
 <body>
+  <a href="#main-content" class="skip-link">Chuyển tới nội dung báo cáo</a>
 
   <div class="top-bar">
     <div class="brand-logo-wrap">
-      <img src="/assets/logo.png" class="brand-logo" onerror="this.style.display='none'">
+      <img src="/assets/logo.png" class="brand-logo" alt="Logo Tân Bảo AgTech" onerror="this.style.display='none'">
       <span class="brand-name">TANBAO AgTech</span>
       <span class="brand-std-pill">ISO 22005 · VietGAP · GlobalG.A.P.</span>
     </div>
@@ -53,6 +58,7 @@
     </div>
   </div>
 
+  <main id="main-content">
   <div id="loader" class="status-container">
     <div class="spinner"></div>
     <div style="font-size: 14px; color: var(--text-secondary);">Đang nạp dữ liệu báo cáo canh tác...</div>
@@ -67,7 +73,7 @@
   <div class="report-container" id="report-content" style="display: none;">
     <div class="header">
       <div class="logo-wrap">
-        <img src="/assets/logo.png" class="logo-img" onerror="this.style.display='none'">
+        <img src="/assets/logo.png" alt="Tanbao AgTech Logo" class="logo-img" onerror="this.style.display='none'">
         <div>
           <div class="company-title">TANBAO AgTech</div>
           <div class="company-sub">Hồ Sơ Truy Xuất Nguồn Gốc Quốc Tế &amp; Kiểm Định Canh Tác</div>
@@ -266,6 +272,7 @@
     </div>
   </div>
 
+  </main>
   <script src="/js/report.js?v=v1.3.7-afec3ae3" defer></script>
 </body>
 </html>

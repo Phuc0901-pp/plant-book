@@ -1,7 +1,7 @@
 const express = require('express');
 const router = express.Router();
 const {
-  pool, auth, admin, logAuditAction, jwt, nfcSecurity, zaloService,
+  pool, auth, admin, logAuditAction, jwt, nfcSecurity,
   singleflight, invalidateAndBroadcast, logAudit, calculateSmartReminders,
   checkTier, crypto, normalizeGpsPayload, storageService,
   uploadFile, deleteFile, uuidv4, path, upload, queueService,
@@ -68,7 +68,7 @@ router.delete('/:id', auth, admin, async (req, res) => {
           entityId: plantId,
           actorUserId: req.user.id,
           includeAdmins: true,
-          sendZalo: false
+          sendEmail: false
         }).catch(() => {});
       }
     } catch (_) {}
@@ -741,7 +741,7 @@ router.post(['/:id/logs', '/:id/care-log'], auth, async (req, res) => {
                   entityType: 'plant',
                   entityId: targetPlantId,
                   actorUserId: req.user.id,
-                  sendZalo: false
+                  sendEmail: false
                 }).catch(() => {});
               }
             } catch (_) {}
@@ -937,7 +937,7 @@ router.post(['/:id/logs', '/:id/care-log'], auth, async (req, res) => {
           batchKey: isDisease ? null : `care_log:${farmIdForNotif}:${req.user.id}:${effectiveLogType}`,
           batchMessage: isDisease ? null : (cnt => `${req.user.full_name || req.user.name || req.user.email} vừa ghi ${cnt} nhật ký [${effectiveLogType}].`),
           metadata: { tree_code: treeCode, log_type: effectiveLogType },
-          sendZalo: isDisease
+          sendEmail: isDisease
         }).catch(() => {});
       }
     } catch (_) {}
@@ -1081,7 +1081,7 @@ router.put('/:plantId/logs/:logId', auth, async (req, res) => {
           entityType: 'plant_log',
           entityId: parseInt(logId, 10),
           actorUserId: req.user.id,
-          sendZalo: false
+          sendEmail: false
         }).catch(() => {});
       }
     } catch (_) {}
@@ -1301,7 +1301,7 @@ router.delete(['/:plantId/logs/:logId', '/logs/:logId'], auth, async (req, res) 
           entityId: logId,
           actorUserId: req.user.id,
           includeAdmins: true,
-          sendZalo: false
+          sendEmail: false
         }).catch(() => {});
       }
     } catch (_) {}

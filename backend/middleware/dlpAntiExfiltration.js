@@ -1,9 +1,11 @@
 const jwt = require('jsonwebtoken');
 const pool = require('../config/db');
-const { extractClientIp } = require('./adminIpGuard');
+const { extractTrustedClientIp } = require('./clientIp');
+const { DLP_DEFAULTS } = require('../constants/security.constants');
+const { shouldAutoRevoke, recordDlpAccess, resetDlpBuckets } = require('../services/dlpGuard.service');
+const { invalidateUserAuthCache, extractAuthCredential } = require('../services/authSession.service');
 
-const MAX_DLP_KEYS = 10000;
-const _dlpBuckets = new Map();
+const MAX_DLP_KEYS = DLP_DEFAULTS.MAX_BUCKETS;
 
 function isBulkExportRequest(req) {
   if (!req) return false;
@@ -22,10 +24,10 @@ function extractActor(req) {
   if (req && req.user && req.user.id) {
     return { userId: req.user.id, role: req.user.role || null };
   }
-  const authHeader = req && req.headers && (req.headers.authorization || req.headers.Authorization);
-  if (typeof authHeader === 'string' && authHeader.startsWith('Bearer ') && process.env.JWT_SECRET) {
+  const cred = extractAuthCredential(req);
+  if (cred && cred.token && process.env.JWT_SECRET) {
     try {
-      const decoded = jwt.verify(authHeader.slice(7).trim(), process.env.JWT_SECRET);
+      const decoded = jwt.verify(cred.token, process.env.JWT_SECRET);
       if (decoded && decoded.id) {
         return { userId: decoded.id, role: decoded.role || null };
       }
@@ -42,53 +44,31 @@ function extractFarmId(req, urlPath) {
   return m && m[1] ? String(m[1]) : null;
 }
 
-function getOrCreateBucket(key) {
-  if (!_dlpBuckets.has(key)) {
-    if (_dlpBuckets.size >= MAX_DLP_KEYS) {
-      const oldestKey = _dlpBuckets.keys().next().value;
-      if (oldestKey !== undefined) _dlpBuckets.delete(oldestKey);
-    }
-    _dlpBuckets.set(key, { timestamps: [], farms: new Map() });
-  }
-  return _dlpBuckets.get(key);
-}
-
 async function dlpAntiExfiltration(req, res, next) {
   if (!isBulkExportRequest(req)) {
     return next();
   }
 
   const now = Date.now();
-  const windowMs = Math.max(1000, parseInt(process.env.DLP_WINDOW_MS || '300000', 10) || 300000);
-  const maxBulkOps = Math.max(1, parseInt(process.env.DLP_MAX_BULK_OPS_5M || '30', 10) || 30);
-  const maxDistinctFarms = Math.max(1, parseInt(process.env.DLP_MAX_DISTINCT_FARMS_5M || '10', 10) || 10);
+  const windowMs = Math.max(1000, parseInt(process.env.DLP_WINDOW_MS || String(DLP_DEFAULTS.WINDOW_MS), 10) || DLP_DEFAULTS.WINDOW_MS);
+  const maxBulkOps = Math.max(1, parseInt(process.env.DLP_MAX_BULK_OPS_5M || String(DLP_DEFAULTS.MAX_BULK_OPS_5M), 10) || DLP_DEFAULTS.MAX_BULK_OPS_5M);
+  const maxDistinctFarms = Math.max(1, parseInt(process.env.DLP_MAX_DISTINCT_FARMS_5M || String(DLP_DEFAULTS.MAX_DISTINCT_FARMS_5M), 10) || DLP_DEFAULTS.MAX_DISTINCT_FARMS_5M);
 
-  const clientIp = extractClientIp(req);
+  const clientIp = extractTrustedClientIp(req);
   const actor = extractActor(req);
   const actorKey = actor.userId ? `user:${actor.userId}` : `ip:${clientIp || 'unknown'}`;
   const urlPath = String(req.originalUrl || `${req.baseUrl || ''}${req.path || ''}`).split('?')[0];
   const farmId = extractFarmId(req, urlPath);
 
-  const bucket = getOrCreateBucket(actorKey);
-  const cutoff = now - windowMs;
-  bucket.timestamps = bucket.timestamps.filter(ts => ts >= cutoff);
-  for (const [fId, ts] of bucket.farms.entries()) {
-    if (ts < cutoff) bucket.farms.delete(fId);
-  }
-
-  bucket.timestamps.push(now);
-  if (farmId) {
-    bucket.farms.set(farmId, now);
-  }
-
-  const exceededOps = bucket.timestamps.length > maxBulkOps;
-  const exceededFarms = bucket.farms.size > maxDistinctFarms;
+  const stats = await recordDlpAccess(actorKey, farmId, windowMs, now);
+  const exceededOps = stats.bulkOpsCount > maxBulkOps;
+  const exceededFarms = stats.distinctFarmsCount > maxDistinctFarms;
 
   if (!exceededOps && !exceededFarms) {
     return next();
   }
 
-  const autoRevokeEnabled = String(process.env.DLP_AUTO_REVOKE || 'false').toLowerCase() === 'true';
+  const autoRevokeEnabled = shouldAutoRevoke(process.env);
   let autoRevoked = false;
   if (autoRevokeEnabled && actor.userId && typeof pool.query === 'function') {
     try {
@@ -96,6 +76,7 @@ async function dlpAntiExfiltration(req, res, next) {
         'UPDATE users SET token_version = COALESCE(token_version, 1) + 1 WHERE id = $1',
         [actor.userId]
       );
+      await invalidateUserAuthCache(actor.userId);
       autoRevoked = true;
     } catch (_) {}
   }
@@ -110,8 +91,8 @@ async function dlpAntiExfiltration(req, res, next) {
           clientIp || null,
           urlPath,
           JSON.stringify({
-            bulk_ops_window: bucket.timestamps.length,
-            distinct_farms_window: bucket.farms.size,
+            bulk_ops_window: stats.bulkOpsCount,
+            distinct_farms_window: stats.distinctFarmsCount,
             max_bulk_ops: maxBulkOps,
             max_distinct_farms: maxDistinctFarms,
             auto_revoked: autoRevoked
@@ -141,9 +122,7 @@ async function dlpAntiExfiltration(req, res, next) {
   });
 }
 
-dlpAntiExfiltration._resetDlpBuckets = function () {
-  _dlpBuckets.clear();
-};
+dlpAntiExfiltration._resetDlpBuckets = resetDlpBuckets;
 dlpAntiExfiltration.isBulkExportRequest = isBulkExportRequest;
 dlpAntiExfiltration.extractActor = extractActor;
 dlpAntiExfiltration.MAX_DLP_KEYS = MAX_DLP_KEYS;

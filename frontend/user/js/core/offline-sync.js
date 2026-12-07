@@ -2,6 +2,7 @@ import { api, token } from './api.js';
 import { toast } from './utils.js';
 import {
   getPendingOfflineCareLogs,
+  saveOfflineCareLog,
   deleteOfflineCareLog,
   getPendingOfflineFieldMutations,
   deleteOfflineFieldMutation,

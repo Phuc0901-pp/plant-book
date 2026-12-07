@@ -1,38 +1,74 @@
 const { describe, it, expect } = require('../test-framework');
-const zaloService = require('../../services/zaloService');
+const emailService = require('../../services/emailService');
 
-describe('Suite 13: Zalo OA Integration & Public Data Scrubbing Engine', () => {
+describe('Suite 13: Email/In-App Alert Dispatcher & Public Data Scrubbing Engine', () => {
 
-  it('13.1 Should format Zalo OA security alert message with critical indicators and distance', async () => {
-    const alert = await zaloService.sendZaloSecurityAlert({
-      phone: '0901234567',
-      farmName: 'Trang Trại Sầu Riêng Long Khánh',
-      treeCode: 'SR-LK-102',
-      distance: 14.5,
-      reason: 'Vị trí quét NFC vượt quá bán kính quy định (≤ 8m)',
-      severity: 'WARNING'
-    });
+  it('13.1 Should format security alert email/in-app message with critical indicators, distance, and HTML escaping', async () => {
+    const origUser = process.env.SMTP_USER;
+    const origPass = process.env.SMTP_PASS;
+    const origUsername = process.env.SMTP_USERNAME;
+    const origPassword = process.env.SMTP_PASSWORD;
+    delete process.env.SMTP_USER;
+    delete process.env.SMTP_PASS;
+    delete process.env.SMTP_USERNAME;
+    delete process.env.SMTP_PASSWORD;
 
-    expect(alert.success).toBe(true);
-    expect(alert.message).toContain('AN NINH CÂY TRỒNG');
-    expect(alert.message).toContain('Trang Trại Sầu Riêng Long Khánh');
-    expect(alert.message).toContain('#SR-LK-102');
-    expect(alert.message).toContain('14.5 mét');
-    expect(alert.message).toContain('Quy định ≤ 8m');
+    try {
+      expect(emailService.escapeHtml('<script>"alert"</script>')).toBe('&lt;script&gt;&quot;alert&quot;&lt;/script&gt;');
+
+      const alert = await emailService.sendSecurityAlertEmail({
+        email: 'owner@tanbao.vn',
+        farmName: 'Trang Trại Sầu Riêng Long Khánh',
+        treeCode: 'SR-LK-102',
+        distance: 14.5,
+        reason: 'Vị trí quét NFC vượt quá bán kính quy định (≤ 8m)',
+        severity: 'WARNING'
+      });
+
+      expect(alert.success).toBe(true);
+      expect(alert.mode).toBe('IN_APP_ONLY');
+      expect(alert.message).toContain('AN NINH CÂY TRỒNG');
+      expect(alert.message).toContain('Trang Trại Sầu Riêng Long Khánh');
+      expect(alert.message).toContain('#SR-LK-102');
+      expect(alert.message).toContain('14.5 mét');
+      expect(alert.message).toContain('Quy định ≤ 8m');
+    } finally {
+      if (origUser !== undefined) process.env.SMTP_USER = origUser;
+      if (origPass !== undefined) process.env.SMTP_PASS = origPass;
+      if (origUsername !== undefined) process.env.SMTP_USERNAME = origUsername;
+      if (origPassword !== undefined) process.env.SMTP_PASSWORD = origPassword;
+    }
   });
 
-  it('13.2 Should format Zalo OA agricultural advisory and sensor alert message', async () => {
-    const alert = await zaloService.sendZaloFarmingAlert({
-      phone: '0901234567',
-      farmName: 'Trang Trại Bùi Văn Dũng',
-      title: 'Cảnh báo độ ẩm đất tầng 20cm giảm sâu (42%)',
-      message: 'Khuyến nghị bật van tưới rễ nhỏ giọt khu A trong 45 phút.'
-    });
+  it('13.2 Should format agricultural advisory and sensor alert email/in-app message', async () => {
+    const origUser = process.env.SMTP_USER;
+    const origPass = process.env.SMTP_PASS;
+    const origUsername = process.env.SMTP_USERNAME;
+    const origPassword = process.env.SMTP_PASSWORD;
+    delete process.env.SMTP_USER;
+    delete process.env.SMTP_PASS;
+    delete process.env.SMTP_USERNAME;
+    delete process.env.SMTP_PASSWORD;
 
-    expect(alert.success).toBe(true);
-    expect(alert.message).toContain('THÔNG BÁO NÔNG VỤ');
-    expect(alert.message).toContain('Bùi Văn Dũng');
-    expect(alert.message).toContain('độ ẩm đất');
+    try {
+      const alert = await emailService.sendFarmingAlertEmail({
+        email: 'farmer@tanbao.vn',
+        farmName: 'Trang Trại Bùi Văn Dũng',
+        title: 'Cảnh báo độ ẩm đất tầng 20cm giảm sâu (42%)',
+        message: 'Khuyến nghị bật van tưới rễ nhỏ giọt khu A trong 45 phút.'
+      });
+
+      expect(alert.success).toBe(true);
+      expect(alert.mode).toBe('IN_APP_ONLY');
+      expect(alert.message).toContain('THÔNG BÁO NÔNG VỤ');
+      expect(alert.message).toContain('Bùi Văn Dũng');
+      expect(alert.message).toContain('độ ẩm đất');
+    } finally {
+      if (origUser !== undefined) process.env.SMTP_USER = origUser;
+      if (origPass !== undefined) process.env.SMTP_PASS = origPass;
+      if (origUsername !== undefined) process.env.SMTP_USERNAME = origUsername;
+      if (origPassword !== undefined) process.env.SMTP_PASSWORD = origPassword;
+    }
   });
 
   it('13.3 Should completely scrub confidential financial and formula fields from public logs', () => {

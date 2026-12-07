@@ -2,18 +2,20 @@
 <html lang="vi">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Cổng Định Danh Số Smart NFC · Tân Bảo AgTech</title>
+  <meta name="description" content="Cổng định danh số Smart NFC gắn thẻ cây trồng và đồng bộ GPS — Sổ Nông Tân Bảo AgTech.">
+  <meta name="robots" content="noindex, nofollow">
   <link rel="icon" type="image/svg+xml" href="/favicon.svg">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,300;1,400;1,500;1,600;1,700;1,800&family=JetBrains+Mono:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/css/sub.css?v=v1.3.7-41558a70">
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
-  <script src="https://unpkg.com/lucide@latest"></script>
-  <script src="/assets/js/lucide-auto-hydrator.js?v=v1.3.7-b6a01c46"></script>
-  <script src="/assets/js/chibi-iso-icons.js?v=v1.3.7-f65e9989"></script>
-  <script src="/assets/js/enterprise-security-guard.js?v=v1.3.7-024fa234"></script>
+  <link rel="stylesheet" href="/assets/css/tokens.css?v=v1.3.7-51b24171">
+  <link rel="stylesheet" href="/css/sub.css?v=v1.3.7-3bb71b21">
+  <script src="/assets/vendor/lucide.min.js?v=v1.3.7-5de4fffd"></script>
+  <script src="/assets/js/lucide-auto-hydrator.js?v=v1.3.7-ee957d36"></script>
+  <script src="/assets/js/chibi-iso-icons.js?v=v1.3.7-bfc40c0c"></script>
+  <script src="/assets/js/enterprise-security-guard.js?v=v1.3.7-7794b628"></script>
   <script>
 window.switchSubView = function(viewId) {
       if (window.SubGateway && typeof window.SubGateway.showView === 'function') {
@@ -56,7 +58,8 @@ window.switchSubView = function(viewId) {
       if (alertBox) alertBox.style.display = 'none';
       if (btn) {
         btn.disabled = true;
-        btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Đang đăng nhập...';
+        btn.innerHTML = '<i data-lucide="loader-2" class="lucide-sm lucide-spin"></i> Đang đăng nhập...';
+        if (window.lucide && typeof window.lucide.createIcons === 'function') { try { window.lucide.createIcons(); } catch (_) {} }
       }
 
       try {
@@ -73,7 +76,8 @@ window.switchSubView = function(viewId) {
           throw new Error(data.error || 'Đăng nhập không thành công.');
         }
 
-        localStorage.setItem('token', data.token);
+        localStorage.setItem('pb_token', data.token);
+        localStorage.removeItem('token');
         localStorage.setItem('user', JSON.stringify(data.user));
 
         if (alertBox) {
@@ -136,6 +140,7 @@ window.switchSubView = function(viewId) {
 </script>
 </head>
 <body>
+  <a href="#main-content" class="skip-link">Chuyển tới nội dung chính</a>
   <div class="bg-glow-orb orb-1"></div>
   <div class="bg-glow-orb orb-2"></div>
 
@@ -153,6 +158,7 @@ window.switchSubView = function(viewId) {
       </div>
     </header>
 
+    <main id="main-content">
     <div class="stepper-wizard" id="stepper-wizard">
       <div class="step-node active" id="step-node-1" data-step="1">
         <div class="step-circle">1</div>
@@ -191,7 +197,7 @@ window.switchSubView = function(viewId) {
     </div>
 
     <div id="view-landing" class="view-step active">
-      <div class="option-card primary" id="btn-opt-existing" role="button" tabindex="0" onclick="window.switchSubView('view-login')">
+      <div class="option-card primary" id="btn-opt-existing" role="button" tabindex="0" onclick="window.switchSubView('view-login')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();this.click();}">
         <div class="option-icon-box icon-box-green">
           <i data-chibi="chibi-login" data-size="36"></i>
         </div>
@@ -204,7 +210,7 @@ window.switchSubView = function(viewId) {
         </div>
       </div>
 
-      <div class="option-card" id="btn-opt-new" role="button" tabindex="0" onclick="window.switchSubView('view-register')">
+      <div class="option-card" id="btn-opt-new" role="button" tabindex="0" onclick="window.switchSubView('view-register')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();this.click();}">
         <div class="option-icon-box icon-box-amber">
           <i data-chibi="chibi-register" data-size="36"></i>
         </div>
@@ -667,7 +673,7 @@ window.switchSubView = function(viewId) {
           <h4 style="color:#065f46; margin-bottom:6px; font-size:16px;">Định Danh Cây Thành Công!</h4>
           <p style="font-size:12.5px; color:#047857; margin-bottom:14px;">Thẻ vật lý đã lưu hồ sơ và sẵn sàng quét mã truy xuất nguồn gốc.</p>
           <div style="display:flex; gap:10px;">
-            <a href="#" id="link-view-public-profile" target="_blank" class="btn btn-primary btn-sm" style="text-decoration:none; flex:1;">
+            <a href="#" id="link-view-public-profile" target="_blank" rel="noopener noreferrer" class="btn btn-primary btn-sm" style="text-decoration:none; flex:1;">
               <i data-lucide="external-link"></i> Xem Hồ Sơ Cây
             </a>
             <a href="/user" class="btn btn-secondary btn-sm" style="text-decoration:none; flex:1;">
@@ -677,8 +683,9 @@ window.switchSubView = function(viewId) {
         </div>
       </div>
     </div>
+  </main>
   </div>
 
-  <script type="module" src="/js/sub-gateway.js?v=v1.3.7-2a68b211"></script>
+  <script type="module" src="/js/sub-gateway.js?v=v1.3.7-c3505f5d"></script>
 </body>
 </html>

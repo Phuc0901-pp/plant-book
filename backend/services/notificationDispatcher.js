@@ -1,4 +1,7 @@
-const zaloService = require('./zaloService');
+const emailService = require('./emailService');
+const webPushService = require('./webPushService');
+const fcmPushService = require('./fcmPushService');
+const queueService = require('./queueService');
 
 function getDb(opts) {
   return (opts && opts.dbPool) ? opts.dbPool : require('../config/db');
@@ -37,12 +40,33 @@ function parseHmMinutes(hm) {
   return h * 60 + min;
 }
 
-function isWithinQuietHours(pref, nowDate = new Date()) {
+function getMinutesInTimezone(nowDate, timeZone) {
+  if (!timeZone) {
+    return nowDate.getHours() * 60 + nowDate.getMinutes();
+  }
+  try {
+    const parts = new Intl.DateTimeFormat('en-GB', {
+      timeZone,
+      hour: '2-digit',
+      minute: '2-digit',
+      hour12: false
+    }).formatToParts(nowDate);
+    const h = parseInt(parts.find(p => p.type === 'hour')?.value || '0', 10) % 24;
+    const m = parseInt(parts.find(p => p.type === 'minute')?.value || '0', 10);
+    return h * 60 + m;
+  } catch (_) {
+    return nowDate.getHours() * 60 + nowDate.getMinutes();
+  }
+}
+
+function isWithinQuietHours(pref, nowDate = null) {
   if (!pref || !pref.quiet_hours_enabled) return false;
   const startMin = parseHmMinutes(pref.quiet_start || '22:00');
   const endMin = parseHmMinutes(pref.quiet_end || '06:00');
   if (startMin === null || endMin === null) return false;
-  const nowMin = nowDate.getHours() * 60 + nowDate.getMinutes();
+  const targetDate = nowDate instanceof Date ? nowDate : new Date();
+  const timeZone = pref.timezone || (nowDate ? null : (process.env.APP_TIMEZONE || 'Asia/Ho_Chi_Minh'));
+  const nowMin = getMinutesInTimezone(targetDate, timeZone);
   if (startMin === endMin) return true;
   if (startMin < endMin) {
     return nowMin >= startMin && nowMin < endMin;
@@ -119,6 +143,42 @@ async function getUserPreference(userId, dbPool = null) {
   return fallback;
 }
 
+async function deliverWithRetry(channel, targetUserId, fn, meta = {}, opts = {}) {
+  const maxAttempts = Math.max(1, Number(opts.maxAttempts || 3));
+  const retryDelayMs = opts.retryDelayMs !== undefined ? Math.max(0, Number(opts.retryDelayMs)) : 500;
+  const queueClient = opts.queueService || queueService;
+  let lastErr = null;
+
+  for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+    try {
+      return await fn();
+    } catch (err) {
+      lastErr = err;
+      if (attempt < maxAttempts && retryDelayMs > 0) {
+        await new Promise((resolve) => setTimeout(resolve, retryDelayMs * attempt));
+      }
+    }
+  }
+
+  const errMsg = lastErr && lastErr.message ? lastErr.message : 'DELIVERY_FAILED';
+  if (queueClient && typeof queueClient.sendToDeadLetter === 'function') {
+    await queueClient.sendToDeadLetter(
+      'notification.delivery',
+      {
+        id: `notif_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+        topic: 'notification.delivery',
+        payload: {
+          channel,
+          target_user_id: Number(targetUserId),
+          ...meta
+        }
+      },
+      errMsg
+    ).catch(() => {});
+  }
+  return { failed: true, dlq: true, error: errMsg };
+}
+
 async function dispatchToSingleUser(userId, opts) {
   const pool = getDb(opts);
   const {
@@ -134,7 +194,8 @@ async function dispatchToSingleUser(userId, opts) {
     metadata = {},
     batchKey = null,
     batchMessage = null,
-    sendZalo = true
+    sendEmail = true,
+    sendPush = true
   } = opts;
 
   const normalizedSeverity = String(severity || 'info').toLowerCase();
@@ -246,18 +307,46 @@ async function dispatchToSingleUser(userId, opts) {
     });
   }
 
-  if (normalizedSeverity === 'danger' && sendZalo !== false && pool && typeof pool.query === 'function') {
+  if (sendPush !== false && !isMuted && (!quietActive || normalizedSeverity === 'danger') && pool && typeof pool.query === 'function') {
+    const pushPayload = {
+      title,
+      message,
+      severity: normalizedSeverity,
+      event_code: eventCode,
+      url: metadata?.url || '/user/'
+    };
+    const pushMeta = { event_code: eventCode, severity: normalizedSeverity };
+    deliverWithRetry(
+      'web_push',
+      Number(userId),
+      () => webPushService.sendWebPushToUser(Number(userId), pushPayload, { dbPool: pool }),
+      pushMeta
+    ).catch(() => {});
+    deliverWithRetry(
+      'fcm_push',
+      Number(userId),
+      () => fcmPushService.sendFcmPushToUser(Number(userId), pushPayload, { dbPool: pool }),
+      pushMeta
+    ).catch(() => {});
+  }
+
+  if (normalizedSeverity === 'danger' && sendEmail !== false && pool && typeof pool.query === 'function') {
     try {
-      const uRes = await pool.query('SELECT phone FROM users WHERE id = $1 LIMIT 1', [userId]);
-      const phone = uRes && uRes.rows && uRes.rows[0] ? uRes.rows[0].phone : null;
-      if (phone) {
-        zaloService.sendZaloSecurityAlert({
-          phone,
-          farmName: metadata?.farm_name || 'Hệ thống Tân Bảo',
-          treeCode: metadata?.tree_code || String(entityId || 'SYSTEM'),
-          reason: `${title}: ${message}`,
-          severity: 'CRITICAL'
-        }).catch(() => {});
+      const uRes = await pool.query('SELECT email FROM users WHERE id = $1 LIMIT 1', [userId]);
+      const email = uRes && uRes.rows && uRes.rows[0] ? uRes.rows[0].email : null;
+      if (email) {
+        deliverWithRetry(
+          'email',
+          Number(userId),
+          () => emailService.sendSecurityAlertEmail({
+            email,
+            farmName: metadata?.farm_name || 'Hệ thống Tân Bảo',
+            treeCode: metadata?.tree_code || String(entityId || 'SYSTEM'),
+            reason: `${title}: ${message}`,
+            severity: 'CRITICAL'
+          }),
+          { event_code: eventCode, severity: normalizedSeverity }
+        ).catch(() => {});
       }
     } catch (_) {}
   }
@@ -311,6 +400,7 @@ module.exports = {
   isWithinQuietHours,
   resolveFarmRecipients,
   resolveAdminRecipients,
+  deliverWithRetry,
   dispatchNotification,
   notifyFarmEvent,
   notifyAdmins,

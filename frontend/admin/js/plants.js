@@ -118,6 +118,9 @@ async function loadPlants() {
                         ${p.is_public ? `
                         <a href="/plant/${esc(p.public_slug)}" target="_blank" class="btn btn-primary btn-sm" title="Trang công khai">
                           <i data-lucide="external-link" class="lucide-sm"></i>
+                        </a>
+                        <a href="/nfc/${encodeURIComponent(p.nfc_uid || p.public_slug || p.id)}" target="_blank" class="btn btn-secondary btn-sm" title="Mở GS1 Digital Link">
+                          GS1
                         </a>` : ''}
                         <button class="btn btn-danger btn-sm" onclick="deletePlant(${p.id},'${esc(p.plant_type)}')" title="Xóa">
                           <i data-lucide="trash-2" class="lucide-sm"></i>

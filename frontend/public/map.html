@@ -1,16 +1,23 @@
 <!DOCTYPE html>
-<html>
+<html lang="vi">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Sổ Nông Tân Bảo Agtech — Mapbox GIS Vệ Tinh</title>
+  <meta name="description" content="Bản đồ GIS vệ tinh định vị nông trại và cây trồng theo chuẩn ISO 19115 và RFC 7946 — Sổ Nông Tân Bảo AgTech.">
+  <meta property="og:title" content="Bản đồ GIS Vệ Tinh — Sổ Nông Tân Bảo AgTech">
+  <meta property="og:description" content="Bản đồ GIS vệ tinh định vị nông trại và cây trồng chuẩn ISO 19115.">
+  <meta property="og:type" content="website">
   <link rel="icon" type="image/png" href="/assets/favicon.png">
   <link rel="shortcut icon" type="image/png" href="/assets/favicon.png">
   <link rel="apple-touch-icon" href="/assets/favicon.png">
 
   <script src="https://api.mapbox.com/mapbox-gl-js/v2.15.0/mapbox-gl.js"></script>
   <link href="https://api.mapbox.com/mapbox-gl-js/v2.15.0/mapbox-gl.css" rel="stylesheet" />
-  <script src="/assets/js/enterprise-security-guard.js?v=v1.3.7-024fa234"></script>
+  <link rel="stylesheet" href="/assets/css/tokens.css?v=v1.3.7-51b24171">
+  <script src="/assets/vendor/lucide.min.js?v=v1.3.7-5de4fffd"></script>
+  <script src="/assets/js/lucide-auto-hydrator.js?v=v1.3.7-ee957d36"></script>
+  <script src="/assets/js/enterprise-security-guard.js?v=v1.3.7-7794b628"></script>
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -56,16 +63,38 @@ body {
     .mapboxgl-ctrl-logo, .mapboxgl-ctrl-attrib {
       display: none !important;
     }
+    :focus-visible {
+      outline: 2px solid #059669;
+      outline-offset: 2px;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .target-marker {
+        animation: none !important;
+      }
+    }
 </style>
 </head>
 <body>
+  <a href="#main-content" class="skip-link">Chuyển tới bản đồ</a>
+  <h1 style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;">Bản đồ GIS Vệ Tinh — Sổ Nông Tân Bảo AgTech</h1>
+  <main id="main-content" style="position:relative;width:100%;height:100vh;">
   <div id="map"></div>
   <script>
-const pathSegments = window.location.pathname.split('/');
-    const slugIndex = pathSegments.indexOf('plant') + 1;
-    const slug = pathSegments[slugIndex];
+const pathSegments = window.location.pathname.split('/').filter(Boolean);
+    const plantSegIdx = pathSegments.indexOf('plant');
+    const urlParams = new URLSearchParams(window.location.search);
+    const slug = (plantSegIdx >= 0 && pathSegments[plantSegIdx + 1])
+      ? pathSegments[plantSegIdx + 1]
+      : (urlParams.get('plant') || urlParams.get('id') || '');
 
     async function initMap() {
+      if (!slug || slug === 'map.html') {
+        const mapEl = document.getElementById('map');
+        if (mapEl) {
+          mapEl.innerHTML = '<div style="display:flex;align-items:center;justify-content:center;height:100vh;padding:24px;text-align:center;font-family:var(--pb-font-sans,system-ui,sans-serif);background:#f8fafc;color:#334155;"><div style="max-width:420px;background:#fff;border:1px solid #e2e8f0;border-radius:16px;padding:24px;box-shadow:0 8px 24px rgba(15,23,42,0.06);"><h2 style="margin:0 0 8px;font-size:18px;color:#0f172a;">Chưa có mã định danh cây trồng</h2><p style="margin:0;font-size:14px;line-height:1.5;color:#64748b;">Vui lòng quét mã QR/NFC trên cây hoặc mở từ Sổ Nông để xem bản đồ vị trí.</p></div></div>';
+        }
+        return;
+      }
       try {
         const DEFAULT_MAPBOX_TOKEN = typeof atob === 'function' ? atob('cGsuZXlKMUlqb2ljR2gxWTIxbGIyMWxieUlzSW1FaU9pSmpiWEYwT1RSNk9HTXdNbkk1TW5OelptZHVNekoxY210cUluMC5JWC1vWndJc1BVRXcxRzEwZVJfSnNR') : '';
         let mapboxToken = DEFAULT_MAPBOX_TOKEN;
@@ -1249,7 +1278,6 @@ const pathSegments = window.location.pathname.split('/');
             <html>
             <head>
               <title>Ban_ve_trang_trai</title>
-              <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
               <style>
                 @page { size: A4 landscape; margin: 0; }
                 body { margin: 0; padding: 0; background: #fff; }
@@ -1308,6 +1336,10 @@ const pathSegments = window.location.pathname.split('/');
       }
 
     initMap();
+    if (window.lucide && typeof window.lucide.createIcons === 'function') {
+      try { window.lucide.createIcons(); } catch (_) {}
+    }
 </script>
+</main>
 </body>
 </html>

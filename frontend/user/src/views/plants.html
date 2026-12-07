@@ -101,7 +101,10 @@
               <i data-lucide="map" class="lucide-sm"></i> Bản đồ & Cây trồng
             </button>
             <button id="farm-subtab-btn-iot" class="farm-subtab-btn" onclick="switchFarmSubtab('iot')" style="padding:10px 20px; border:none; background:transparent; border-bottom:3px solid transparent; font-weight:700; color:#64748b; font-size:14px; cursor:pointer; display:inline-flex; align-items:center; gap:8px;">
-              <i data-lucide="antenna" class="lucide-sm" style="color:#0284c7;"></i> Thiết bị IoT & Dự báo thời tiết <span style="background:#e0f2fe; color:#0369a1; font-size:10.5px; font-weight:800; padding:2px 8px; border-radius:12px; border:1px solid #bae6fd;">DEMO</span>
+              <i data-lucide="antenna" class="lucide-sm" style="color:#0284c7;"></i> Thiết bị IoT
+            </button>
+            <button id="farm-subtab-btn-weather" class="farm-subtab-btn" onclick="switchFarmSubtab('weather')" style="padding:10px 20px; border:none; background:transparent; border-bottom:3px solid transparent; font-weight:700; color:#64748b; font-size:14px; cursor:pointer; display:inline-flex; align-items:center; gap:8px;">
+              <i data-lucide="cloud-sun-rain" class="lucide-sm" style="color:#0ea5e9;"></i> Dự báo thời tiết
             </button>
           </div>
 
@@ -217,175 +220,277 @@
             </div>
           </div>
 
-          <div id="farm-subtab-pane-iot" style="display:none;">
-            <div style="background:linear-gradient(135deg, #0f172a, #1e293b); color:#ffffff; border-radius:16px; padding:20px 24px; margin-bottom:20px; box-shadow:0 8px 24px rgba(15,23,42,0.15); display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:16px;">
-              <div>
-                <div style="display:flex; align-items:center; gap:10px; margin-bottom:6px;">
-                  <span style="background:#0284c7; color:white; font-size:11px; font-weight:800; padding:3px 10px; border-radius:20px; text-transform:uppercase; letter-spacing:0.5px; display:inline-flex; align-items:center; gap:5px;"><i data-lucide="activity" class="lucide-xs"></i> Live Sensors</span>
-                  <span style="background:rgba(255,255,255,0.15); color:#e2e8f0; font-size:11px; font-weight:700; padding:3px 10px; border-radius:20px; display:inline-flex; align-items:center; gap:5px;"><i data-lucide="cpu" class="lucide-xs"></i> Tính năng Demo IoT</span>
+          <section id="farm-subtab-pane-iot" aria-labelledby="iot-hero-heading" style="display:none;">
+            <div id="farm-iot-hero-banner" class="iot-hero-banner">
+              <div class="iot-hero-left">
+                <div class="iot-hero-badges">
+                  <span id="iot-connection-status-badge" class="iot-status-badge iot-status-loading" aria-live="polite">Đang kiểm tra kết nối...</span>
                 </div>
-                <h3 style="margin:0; font-size:18px; font-weight:800; color:#f8fafc; display:flex; align-items:center; gap:8px;">
-                  <i data-lucide="radio" class="lucide-sm" style="color:#38bdf8;"></i> Trạm Cảm biến IoT & Dự báo Thời tiết 6 Ngày
-                </h3>
-                <p style="margin:4px 0 0 0; font-size:12.5px; color:#94a3b8;">
-                  Giám sát tự động 3 môi trường (Không khí, Đất, Nước) & Khuyến nghị kỹ thuật canh tác nông nghiệp.
+                <h2 id="iot-hero-heading" class="iot-hero-title">
+                  <i data-lucide="radio" class="lucide-sm" aria-hidden="true" style="color:#38bdf8;"></i> Thiết bị IoT Trang Trại
+                </h2>
+                <p class="iot-hero-subtitle">
+                  Giám sát thiết bị IoT trang trại (Page trong Page, biểu đồ phân tích &amp; dữ liệu cảm biến theo mốc thời gian).
                 </p>
               </div>
-              <button onclick="refreshIoTDemoData()" style="background:#0284c7; color:white; border:none; padding:10px 18px; font-size:13px; font-weight:800; border-radius:10px; cursor:pointer; display:inline-flex; align-items:center; gap:8px; box-shadow:0 4px 12px rgba(2,132,199,0.3);">
-                <i data-lucide="refresh-cw" class="lucide-xs"></i> Làm mới dữ liệu IoT
+              <button type="button" id="btn-refresh-iot-data" class="iot-refresh-btn" onclick="refreshIoTDemoData()" aria-label="Làm mới dữ liệu IoT">
+                <i data-lucide="refresh-cw" class="lucide-xs" aria-hidden="true"></i> Làm mới dữ liệu IoT
               </button>
             </div>
 
-            <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(320px, 1fr)); gap:20px; margin-bottom:24px;">
-
-              <div style="background:#ffffff; border:1.5px solid #e2e8f0; border-radius:16px; padding:20px; box-shadow:0 4px 16px rgba(0,0,0,0.03);">
-                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; padding-bottom:10px; border-bottom:1px solid #f1f5f9;">
-                  <h4 style="margin:0; font-size:15px; font-weight:800; color:#0369a1; display:flex; align-items:center; gap:8px;">
-                    <i data-lucide="wind" class="lucide-sm" style="color:#0284c7;"></i> Môi trường Không khí
-                  </h4>
-                  <span class="badge" style="background:#e0f2fe; color:#0369a1; border:1px solid #bae6fd; font-size:10.5px; font-weight:800;">Air Station #01</span>
-                </div>
-
-                <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
-                  <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:12px; padding:10px;">
-                    <div style="font-size:11px; color:#64748b; font-weight:600; margin-bottom:2px; display:flex; align-items:center; gap:4px;"><i data-lucide="thermometer" class="lucide-xs" style="color:#ef4444;"></i> Nhiệt độ không khí</div>
-                    <div style="font-size:20px; font-weight:900; color:#0f172a;" id="iot-air-temp">28.5 °C</div>
-                    <small style="color:#16a34a; font-weight:700; font-size:10px;"> Mát mẻ, lý tưởng</small>
-                  </div>
-
-                  <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:12px; padding:10px;">
-                    <div style="font-size:11px; color:#64748b; font-weight:600; margin-bottom:2px; display:flex; align-items:center; gap:4px;"><i data-lucide="droplets" class="lucide-xs" style="color:#0284c7;"></i> Độ ẩm không khí</div>
-                    <div style="font-size:20px; font-weight:900; color:#0f172a;" id="iot-air-humidity">74 %</div>
-                    <small style="color:#0284c7; font-weight:700; font-size:10px;"> Độ ẩm tối ưu</small>
-                  </div>
-
-                  <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:12px; padding:10px;">
-                    <div style="font-size:11px; color:#64748b; font-weight:600; margin-bottom:2px; display:flex; align-items:center; gap:4px;"><i data-lucide="wind" class="lucide-xs" style="color:#3b82f6;"></i> Tốc độ & Hướng gió</div>
-                    <div style="font-size:15px; font-weight:900; color:#0f172a;" id="iot-air-wind">12 km/h - Đông Nam</div>
-                    <small style="color:#3b82f6; font-weight:700; font-size:10px;">Gió nhẹ dễ chịu</small>
-                  </div>
-
-                  <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:12px; padding:10px;">
-                    <div style="font-size:11px; color:#64748b; font-weight:600; margin-bottom:2px; display:flex; align-items:center; gap:4px;"><i data-lucide="cloud-rain" class="lucide-xs" style="color:#0284c7;"></i> Lượng & Cường độ mưa</div>
-                    <div style="font-size:15px; font-weight:900; color:#0f172a;" id="iot-air-rain">1.5 mm (0.5 mm/h)</div>
-                    <small style="color:#64748b; font-weight:700; font-size:10px;">Mưa nhỏ không đáng kể</small>
-                  </div>
-
-                  <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:12px; padding:10px;">
-                    <div style="font-size:11px; color:#64748b; font-weight:600; margin-bottom:2px; display:flex; align-items:center; gap:4px;"><i data-lucide="sun" class="lucide-xs" style="color:#f59e0b;"></i> Chỉ số UV</div>
-                    <div style="font-size:18px; font-weight:900; color:#0f172a;" id="iot-air-uv">4.2 <span style="font-size:11px; color:#64748b;">(Vừa)</span></div>
-                    <small style="color:#f59e0b; font-weight:700; font-size:10px;">An toàn cho lá</small>
-                  </div>
-
-                  <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:12px; padding:10px;">
-                    <div style="font-size:11px; color:#64748b; font-weight:600; margin-bottom:2px; display:flex; align-items:center; gap:4px;"><i data-lucide="sun-medium" class="lucide-xs" style="color:#ea580c;"></i> Cường độ nắng / Bức xạ</div>
-                    <div style="font-size:16px; font-weight:900; color:#0f172a;" id="iot-air-solar">650 W/m²</div>
-                    <small style="color:#ea580c; font-weight:700; font-size:10px;">Quang hợp tốt</small>
-                  </div>
-                </div>
+            <div id="iot-fetch-error-banner" class="iot-error-banner" style="display:none;">
+              <div class="iot-error-banner-text">
+                <i data-lucide="alert-triangle" class="lucide-sm"></i>
+                <span id="iot-fetch-error-text">Không thể tải dữ liệu thiết bị IoT.</span>
               </div>
-
-              <div style="background:#ffffff; border:1.5px solid #e2e8f0; border-radius:16px; padding:20px; box-shadow:0 4px 16px rgba(0,0,0,0.03);">
-                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; padding-bottom:8px; border-bottom:1px solid #f1f5f9; flex-wrap:wrap; gap:8px;">
-                  <h4 style="margin:0; font-size:15px; font-weight:800; color:#b45309; display:flex; align-items:center; gap:8px;">
-                    <i data-lucide="layers" class="lucide-sm" style="color:#d97706;"></i> Cảm biến Đất Đa tầng
-                  </h4>
-                  <span class="badge" style="background:#fef3c7; color:#92400e; border:1px solid #fde68a; font-size:10.5px; font-weight:800;">Multilayer 7-in-1</span>
-                </div>
-
-                <div style="display:flex; gap:6px; margin-bottom:12px;">
-                  <button id="soil-depth-btn-10cm" onclick="selectSoilDepth('10cm')" style="flex:1; padding:6px 10px; border:1px solid #fde68a; background:#fff; color:#854d0e; font-size:11.5px; font-weight:700; border-radius:8px; cursor:pointer;">
-                    Tầng 10 cm
-                  </button>
-                  <button id="soil-depth-btn-20cm" onclick="selectSoilDepth('20cm')" style="flex:1; padding:6px 10px; border:1px solid #d97706; background:#fef3c7; color:#78350f; font-size:11.5px; font-weight:800; border-radius:8px; cursor:pointer;">
-                    Tầng 20 cm
-                  </button>
-                  <button id="soil-depth-btn-30cm" onclick="selectSoilDepth('30cm')" style="flex:1; padding:6px 10px; border:1px solid #fde68a; background:#fff; color:#854d0e; font-size:11.5px; font-weight:700; border-radius:8px; cursor:pointer;">
-                    Tầng 30 cm
-                  </button>
-                </div>
-
-                <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
-                  <div style="background:#fefce8; border:1px solid #fef08a; border-radius:12px; padding:10px;">
-                    <div style="font-size:11px; color:#854d0e; font-weight:600; margin-bottom:2px; display:flex; align-items:center; gap:4px;"><i data-lucide="droplet" class="lucide-xs" style="color:#d97706;"></i> Độ ẩm đất</div>
-                    <div style="font-size:20px; font-weight:900; color:#713f12;" id="iot-soil-moisture">68 %</div>
-                    <small style="color:#16a34a; font-weight:700; font-size:10px;"> Đủ ẩm rễ</small>
-                  </div>
-
-                  <div style="background:#fefce8; border:1px solid #fef08a; border-radius:12px; padding:10px;">
-                    <div style="font-size:11px; color:#854d0e; font-weight:600; margin-bottom:2px; display:flex; align-items:center; gap:4px;"><i data-lucide="thermometer-sun" class="lucide-xs" style="color:#d97706;"></i> Nhiệt độ đất</div>
-                    <div style="font-size:20px; font-weight:900; color:#713f12;" id="iot-soil-temp">25.5 °C</div>
-                    <small style="color:#16a34a; font-weight:700; font-size:10px;"> Nhiệt độ mát</small>
-                  </div>
-
-                  <div style="background:#fefce8; border:1px solid #fef08a; border-radius:12px; padding:10px;">
-                    <div style="font-size:11px; color:#854d0e; font-weight:600; margin-bottom:2px; display:flex; align-items:center; gap:4px;"><i data-lucide="flask-conical" class="lucide-xs" style="color:#d97706;"></i> Độ pH Đất</div>
-                    <div style="font-size:20px; font-weight:900; color:#713f12;" id="iot-soil-ph">6.5</div>
-                    <small style="color:#16a34a; font-weight:700; font-size:10px;"> Đất trung tính</small>
-                  </div>
-
-                  <div style="background:#fefce8; border:1px solid #fef08a; border-radius:12px; padding:10px;">
-                    <div style="font-size:11px; color:#854d0e; font-weight:600; margin-bottom:2px; display:flex; align-items:center; gap:4px;"><i data-lucide="zap" class="lucide-xs" style="color:#d97706;"></i> Độ EC</div>
-                    <div style="font-size:18px; font-weight:900; color:#713f12;" id="iot-soil-ec">1.2 <span style="font-size:11px;">mS/cm</span></div>
-                    <small style="color:#16a34a; font-weight:700; font-size:10px;">Dẫn điện chuẩn</small>
-                  </div>
-
-                  <div style="background:#fefce8; border:1px solid #fef08a; border-radius:12px; padding:10px;">
-                    <div style="font-size:11px; color:#854d0e; font-weight:600; margin-bottom:2px; display:flex; align-items:center; gap:4px;"><i data-lucide="waves" class="lucide-xs" style="color:#d97706;"></i> Độ mặn</div>
-                    <div style="font-size:18px; font-weight:900; color:#713f12;" id="iot-soil-salinity">0.2 ‰</div>
-                    <small style="color:#16a34a; font-weight:700; font-size:10px;">An toàn không mặn</small>
-                  </div>
-
-                  <div style="background:#fefce8; border:1px solid #fef08a; border-radius:12px; padding:10px;">
-                    <div style="font-size:11px; color:#854d0e; font-weight:600; margin-bottom:2px; display:flex; align-items:center; gap:4px;"><i data-lucide="sprout" class="lucide-xs" style="color:#d97706;"></i> Dinh dưỡng N-P-K</div>
-                    <div style="font-size:13px; font-weight:800; color:#713f12; margin-top:2px;" id="iot-soil-npk">N:45 | P:32 | K:58</div>
-                    <small style="color:#854d0e; font-weight:700; font-size:10px;">mg/kg (Cân bằng)</small>
-                  </div>
-                </div>
-              </div>
-
-              <div style="background:#ffffff; border:1.5px solid #e2e8f0; border-radius:16px; padding:20px; box-shadow:0 4px 16px rgba(0,0,0,0.03);">
-                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px; padding-bottom:12px; border-bottom:1px solid #f1f5f9;">
-                  <h4 style="margin:0; font-size:15px; font-weight:800; color:#047857; display:flex; align-items:center; gap:8px;">
-                    <i data-lucide="waves" class="lucide-sm" style="color:#059669;"></i> Môi trường Nước tưới
-                  </h4>
-                  <span class="badge" style="background:#dcfce7; color:#15803d; border:1px solid #86efac; font-size:10.5px; font-weight:800;">Bể tưới IoT</span>
-                </div>
-
-                <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px;">
-                  <div style="background:#f0fdf4; border:1px solid #bbf7d0; border-radius:12px; padding:12px;">
-                    <div style="font-size:11.5px; color:#166534; font-weight:600; margin-bottom:4px; display:flex; align-items:center; gap:4px;"><i data-lucide="flask-round" class="lucide-xs" style="color:#059669;"></i> pH Nước tưới</div>
-                    <div style="font-size:22px; font-weight:900; color:#14532d;" id="iot-water-ph">6.8</div>
-                    <small style="color:#16a34a; font-weight:700; font-size:10.5px;"> Chuẩn nước sạch</small>
-                  </div>
-
-                  <div style="background:#f0fdf4; border:1px solid #bbf7d0; border-radius:12px; padding:12px;">
-                    <div style="font-size:11.5px; color:#166534; font-weight:600; margin-bottom:4px; display:flex; align-items:center; gap:4px;"><i data-lucide="wind" class="lucide-xs" style="color:#059669;"></i> Oxy hòa tan (DO)</div>
-                    <div style="font-size:22px; font-weight:900; color:#14532d;" id="iot-water-do">6.5 <span style="font-size:11px;">mg/L</span></div>
-                    <small style="color:#16a34a; font-weight:700; font-size:10.5px;">Tốt cho rễ</small>
-                  </div>
-
-                  <div style="background:#f0fdf4; border:1px solid #bbf7d0; border-radius:12px; padding:12px;">
-                    <div style="font-size:11.5px; color:#166534; font-weight:600; margin-bottom:4px; display:flex; align-items:center; gap:4px;"><i data-lucide="droplets" class="lucide-xs" style="color:#059669;"></i> Độ đục nước</div>
-                    <div style="font-size:20px; font-weight:900; color:#14532d;" id="iot-water-turbidity">12 <span style="font-size:11px;">NTU</span></div>
-                    <small style="color:#16a34a; font-weight:700; font-size:10.5px;">Nước trong sạch</small>
-                  </div>
-
-                  <div style="background:#f0fdf4; border:1px solid #bbf7d0; border-radius:12px; padding:12px;">
-                    <div style="font-size:11.5px; color:#166534; font-weight:600; margin-bottom:4px; display:flex; align-items:center; gap:4px;"><i data-lucide="cylinder" class="lucide-xs" style="color:#059669;"></i> Mực nước bể lưu</div>
-                    <div style="font-size:20px; font-weight:900; color:#14532d;" id="iot-water-level">85 %</div>
-                    <small style="color:#16a34a; font-weight:700; font-size:10.5px;">Đầy đủ nước tưới</small>
-                  </div>
-                </div>
-              </div>
-
+              <button type="button" id="btn-retry-iot-fetch" class="iot-retry-btn" onclick="refreshIoTDemoData()">
+                <i data-lucide="refresh-cw" class="lucide-xs"></i> Thử lại
+              </button>
             </div>
 
-            <div style="background:#ffffff; border:1.5px solid #e2e8f0; border-radius:16px; padding:20px; box-shadow:0 4px 16px rgba(0,0,0,0.03); display:flex; flex-direction:column; gap:16px;">
+            <div id="iot-unassigned-empty-state" class="iot-empty-state-card" style="display:none;">
+              <div class="iot-empty-icon-wrap">
+                <i data-lucide="antenna" class="lucide-lg"></i>
+              </div>
+              <h3 class="iot-empty-title">Cần lắp đặt thiết bị mới có thể sử dụng</h3>
+              <p class="iot-empty-desc">
+                Trang trại hiện chưa được kết nối thiết bị cảm biến IoT hoặc API Page. Vui lòng liên hệ đội ngũ kỹ thuật để được khảo sát, tích hợp và lắp đặt tận vườn.
+              </p>
+              <div class="iot-empty-actions">
+                <a href="tel:02836209393" class="iot-hotline-btn">
+                  <i data-lucide="phone-call" class="lucide-sm"></i>
+                  <span>Liên hệ kỹ thuật lắp đặt</span>
+                </a>
+                <a href="tel:02836209393" class="iot-hotline-pill" aria-label="Hotline (028) 3620 9393">
+                  <i data-lucide="phone" class="lucide-xs"></i>
+                  <span>(028) 3620 9393</span>
+                </a>
+              </div>
+            </div>
+
+            <div id="iot-connected-container" style="display:none;">
+              <div id="iot-device-meta-bar" class="iot-device-meta-bar">
+                <div class="iot-device-identity">
+                  <img id="iot-device-logo" class="iot-device-logo" alt="Logo hãng thiết bị" style="display:none;">
+                  <div id="iot-device-logo-fallback" class="iot-device-logo-fallback">
+                    <i data-lucide="cpu" class="lucide-sm"></i>
+                  </div>
+                  <div class="iot-device-title-wrap">
+                    <div id="iot-device-name" class="iot-device-name">Thiết bị IoT</div>
+                    <div class="iot-device-submeta">
+                      <span id="iot-device-vendor" class="iot-meta-chip" style="display:none;"></span>
+                      <span id="iot-device-type" class="iot-meta-chip" style="display:none;"></span>
+                    </div>
+                  </div>
+                </div>
+                <div id="iot-device-health-pills" class="iot-device-health-pills">
+                  <span id="iot-device-power" class="iot-health-pill" style="display:none;"></span>
+                  <span id="iot-device-battery" class="iot-health-pill" style="display:none;"></span>
+                  <span id="iot-device-signal" class="iot-health-pill" style="display:none;"></span>
+                  <span id="iot-device-last-updated" class="iot-health-pill" style="display:none;"></span>
+                </div>
+              </div>
+
+              <div id="iot-view-switcher-bar" class="iot-view-switcher-bar" style="display:none;">
+                <div class="iot-mode-tabs">
+                  <button type="button" id="iot-mode-btn-page" class="iot-mode-btn active">
+                    <i data-lucide="layout" class="lucide-xs"></i> Trang thiết bị (Page trong Page)
+                  </button>
+                  <button type="button" id="iot-mode-btn-telemetry" class="iot-mode-btn">
+                    <i data-lucide="activity" class="lucide-xs"></i> Dữ liệu Cảm biến
+                  </button>
+                </div>
+                <a id="iot-open-external-link" class="iot-external-link-btn" target="_blank" rel="noopener noreferrer" style="display:none;">
+                  <i data-lucide="external-link" class="lucide-xs"></i> Mở trang gốc
+                </a>
+              </div>
+
+              <div id="iot-iframe-fallback-notice" class="iot-fallback-notice" style="display:none;">
+                <div class="iot-fallback-notice-main">
+                  <i data-lucide="info" class="lucide-sm" style="color:#d97706; flex-shrink:0; margin-top:2px;"></i>
+                  <div class="iot-notice-body">
+                    <strong id="iot-fallback-notice-title">Đang hiển thị dữ liệu cảm biến tự động</strong>
+                    <p id="iot-fallback-notice-desc"></p>
+                  </div>
+                </div>
+                <div class="iot-fallback-actions">
+                  <a id="iot-fallback-external-link" class="iot-external-link-btn" target="_blank" rel="noopener noreferrer" style="display:none;">
+                    <i data-lucide="external-link" class="lucide-xs"></i> Mở trang gốc
+                  </a>
+                </div>
+              </div>
+
+              <div id="iot-api-page-panel" class="iot-iframe-panel" style="display:none;">
+                <div class="iot-iframe-shell">
+                  <div id="iot-iframe-loading" class="iot-iframe-loading" style="display:none;">
+                    <i data-lucide="loader-2" class="lucide-spin lucide-md"></i>
+                    <span>Đang tải trang thiết bị IoT...</span>
+                  </div>
+                  <iframe id="iot-api-page-frame" class="iot-api-page-iframe" title="Trang thiết bị IoT" sandbox="allow-scripts allow-same-origin allow-forms" referrerpolicy="no-referrer"></iframe>
+                </div>
+              </div>
+
+              <div id="iot-telemetry-panel" class="iot-telemetry-panel" style="display:none;">
+                <div id="iot-env-cards-grid" class="iot-env-cards-grid">
+                  <div id="iot-card-water" class="iot-env-card" style="display:none;">
+                    <div class="iot-env-card-header">
+                      <h4 class="iot-env-card-title water">
+                        <i data-lucide="waves" class="lucide-sm"></i> Môi trường Nước tưới
+                      </h4>
+                      <span id="iot-water-badge" class="iot-env-badge water">Nguồn nước</span>
+                    </div>
+                    <div id="iot-water-metrics-grid" class="iot-metrics-grid-2">
+                      <div class="iot-metric-tile water">
+                        <div class="iot-metric-label">pH Nước</div>
+                        <div class="iot-metric-value" id="iot-water-ph">--</div>
+                      </div>
+                      <div class="iot-metric-tile water">
+                        <div class="iot-metric-label">Oxy hòa tan (DO)</div>
+                        <div class="iot-metric-value" id="iot-water-do">--</div>
+                      </div>
+                      <div class="iot-metric-tile water">
+                        <div class="iot-metric-label">Độ đục</div>
+                        <div class="iot-metric-value" id="iot-water-turbidity">--</div>
+                      </div>
+                      <div class="iot-metric-tile water">
+                        <div class="iot-metric-label">Mực nước / Lưu lượng</div>
+                        <div class="iot-metric-value" id="iot-water-level">--</div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <section id="iot-normalized-section" class="iot-normalized-section" aria-labelledby="iot-normalized-heading" style="display:none;">
+                  <div class="iot-normalized-header">
+                    <h3 id="iot-normalized-heading">
+                      <i data-lucide="table-2" class="lucide-sm" aria-hidden="true" style="color:#0284c7;"></i> Phân tích &amp; Bảng dữ liệu cảm biến theo mốc thời gian
+                    </h3>
+                    <span id="iot-normalized-count" class="iot-meta-chip" aria-live="polite">0 chỉ số</span>
+                  </div>
+                  <div id="iot-normalized-cards-grid" class="iot-normalized-cards-grid"></div>
+                  <div id="iot-extra-kpi-wrap" class="iot-extra-kpi-wrap" aria-hidden="true">
+                    <div id="iot-extra-kpi-grid" class="iot-normalized-cards-grid iot-extra-kpi-grid"></div>
+                  </div>
+                  <div id="iot-kpi-toggle-row" class="iot-kpi-toggle-row" style="display:none;">
+                    <button type="button" id="iot-btn-toggle-kpi-more" class="iot-kpi-more-btn" aria-expanded="false" aria-controls="iot-extra-kpi-wrap">
+                      <span id="iot-kpi-more-label">Xem thêm chỉ số</span>
+                      <i data-lucide="chevron-down" class="lucide-xs iot-kpi-more-chevron" aria-hidden="true"></i>
+                    </button>
+                  </div>
+                  <div id="iot-timeline-toolbar" class="iot-timeline-toolbar">
+                    <div class="iot-toolbar-group">
+                      <span class="iot-toolbar-label">Chu kỳ dữ liệu:</span>
+                      <div class="iot-period-pills" id="iot-global-period-pills" role="group" aria-label="Lọc dữ liệu theo mốc thời gian">
+                        <button type="button" class="iot-period-btn active" data-period="all" aria-pressed="true">Chi tiết</button>
+                        <button type="button" class="iot-period-btn" data-period="day" aria-pressed="false">Ngày</button>
+                        <button type="button" class="iot-period-btn" data-period="month" aria-pressed="false">Tháng</button>
+                        <button type="button" class="iot-period-btn" data-period="quarter" aria-pressed="false">Quý</button>
+                        <button type="button" class="iot-period-btn" data-period="year" aria-pressed="false">Năm</button>
+                      </div>
+                    </div>
+                    <div class="iot-toolbar-group">
+                      <label for="iot-table-sort-select" class="iot-toolbar-label">Sắp xếp:</label>
+                      <select id="iot-table-sort-select" class="iot-sort-select" aria-label="Sắp xếp thời gian">
+                        <option value="desc">Mới nhất trước</option>
+                        <option value="asc">Cũ nhất trước</option>
+                      </select>
+                      <button type="button" id="iot-btn-reset-zoom" class="iot-reset-zoom-btn" title="Đặt lại thu phóng tất cả đồ thị">
+                        <i data-lucide="rotate-ccw" class="lucide-xs" aria-hidden="true"></i> Đặt lại Zoom
+                      </button>
+                    </div>
+                  </div>
+                  <div id="iot-soil-charts-grid" class="iot-charts-grid" aria-label="Biểu đồ Line-Area cảm biến đất theo từng tầng độ sâu" style="display:none;"></div>
+                  <div id="iot-charts-grid" class="iot-charts-grid" aria-label="Biểu đồ phân tích dữ liệu cảm biến IoT">
+                    <article class="iot-chart-card">
+                      <header class="iot-chart-card-head">
+                        <h4><i data-lucide="trending-up" class="lucide-xs" aria-hidden="true" style="color:#0284c7;"></i> Áp suất &amp; Độ ẩm không khí</h4>
+                        <span class="iot-chart-badge">Line-Area</span>
+                      </header>
+                      <div class="iot-chart-canvas-wrap">
+                        <canvas id="iot-chart-pressure-humidity" role="img" aria-label="Biểu đồ đường vùng Áp suất và Độ ẩm không khí"></canvas>
+                      </div>
+                    </article>
+                    <article class="iot-chart-card">
+                      <header class="iot-chart-card-head">
+                        <h4><i data-lucide="bar-chart-2" class="lucide-xs" aria-hidden="true" style="color:#d97706;"></i> Nhiệt độ &amp; Điểm sương</h4>
+                        <span class="iot-chart-badge">Column-Line</span>
+                      </header>
+                      <div class="iot-chart-canvas-wrap">
+                        <canvas id="iot-chart-temp-columnline" role="img" aria-label="Biểu đồ cột kết hợp đường Nhiệt độ và Điểm sương"></canvas>
+                      </div>
+                    </article>
+                    <article class="iot-chart-card">
+                      <header class="iot-chart-card-head">
+                        <h4><i data-lucide="pie-chart" class="lucide-xs" aria-hidden="true" style="color:#059669;"></i> Số lượng trường dữ liệu</h4>
+                        <span class="iot-chart-badge">Pie</span>
+                      </header>
+                      <div class="iot-chart-canvas-wrap">
+                        <canvas id="iot-chart-fields-pie" role="img" aria-label="Biểu đồ tròn phân bổ số lượng trường dữ liệu"></canvas>
+                      </div>
+                    </article>
+                    <article class="iot-chart-card">
+                      <header class="iot-chart-card-head">
+                        <h4><i data-lucide="compass" class="lucide-xs" aria-hidden="true" style="color:#7c3aed;"></i> Phân bổ Hướng gió</h4>
+                        <span class="iot-chart-badge">Radar</span>
+                      </header>
+                      <div class="iot-chart-canvas-wrap">
+                        <canvas id="iot-chart-wind-radar" role="img" aria-label="Biểu đồ radar hướng gió"></canvas>
+                      </div>
+                    </article>
+                    <article class="iot-chart-card">
+                      <header class="iot-chart-card-head">
+                        <h4><i data-lucide="wind" class="lucide-xs" aria-hidden="true" style="color:#0284c7;"></i> Tốc độ gió &amp; Gió giật</h4>
+                        <span class="iot-chart-badge">Column</span>
+                      </header>
+                      <div class="iot-chart-canvas-wrap">
+                        <canvas id="iot-chart-wind-speed-column" role="img" aria-label="Biểu đồ cột Tốc độ gió và Gió giật"></canvas>
+                      </div>
+                    </article>
+                    <article class="iot-chart-card">
+                      <header class="iot-chart-card-head">
+                        <h4><i data-lucide="cloud-rain" class="lucide-xs" aria-hidden="true" style="color:#0ea5e9;"></i> Lượng mưa</h4>
+                        <div class="iot-period-pills" id="iot-rainfall-period-pills" role="group" aria-label="Chọn chu kỳ thống kê lượng mưa">
+                          <button type="button" class="iot-period-btn active" data-period="day" aria-pressed="true">Ngày</button>
+                          <button type="button" class="iot-period-btn" data-period="month" aria-pressed="false">Tháng</button>
+                          <button type="button" class="iot-period-btn" data-period="quarter" aria-pressed="false">Quý</button>
+                          <button type="button" class="iot-period-btn" data-period="year" aria-pressed="false">Năm</button>
+                        </div>
+                      </header>
+                      <div class="iot-chart-canvas-wrap">
+                        <canvas id="iot-chart-rainfall-column" role="img" aria-label="Biểu đồ cột Lượng mưa theo ngày, tháng, quý, năm"></canvas>
+                      </div>
+                    </article>
+                  </div>
+                  <div class="iot-table-scroll" role="region" aria-label="Bảng dữ liệu cảm biến theo từng mốc thời gian">
+                    <table class="erp-enterprise-table iot-readings-table">
+                      <caption class="sr-only">Bảng tổng hợp chỉ số cảm biến IoT theo cột mốc thời gian (10 dòng mỗi trang)</caption>
+                      <thead id="iot-normalized-table-head">
+                        <tr>
+                          <th scope="col">Cột mốc thời gian (UTC+7)</th>
+                        </tr>
+                      </thead>
+                      <tbody id="iot-normalized-table-body"></tbody>
+                    </table>
+                  </div>
+                  <nav id="iot-telemetry-pagination" class="iot-pagination-bar" aria-label="Phân trang bảng dữ liệu IoT" style="display:none;">
+                    <span id="iot-pagination-info" class="iot-pagination-info" aria-live="polite">Hiển thị 0 mốc thời gian</span>
+                    <div id="iot-pagination-controls" class="iot-pagination-controls"></div>
+                  </nav>
+                </section>
+
+                <div id="iot-telemetry-empty-note" class="iot-telemetry-empty-note" style="display:none;">
+                  Thiết bị đã kết nối nhưng chưa ghi nhận gói dữ liệu cảm biến mới.
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <section id="farm-subtab-pane-weather" aria-labelledby="iot-weather-heading" style="display:none;">
+            <section id="iot-weather-forecast-section" class="iot-weather-section" aria-labelledby="iot-weather-heading">
               <div style="display:flex; justify-content:space-between; align-items:center; padding-bottom:12px; border-bottom:1px solid #f1f5f9; flex-wrap:wrap; gap:10px;">
                 <div>
-                  <h3 style="margin:0; font-size:16.5px; font-weight:800; color:#0f172a; display:flex; align-items:center; gap:8px;">
-                    <i data-lucide="cloud-sun-rain" class="lucide-sm" style="color:#0284c7;"></i> Dự báo Nông vụ 7 ngày tới (Open-Meteo Live)
+                  <h3 id="iot-weather-heading" style="margin:0; font-size:16.5px; font-weight:800; color:#0f172a; display:flex; align-items:center; gap:8px;">
+                    <i data-lucide="cloud-sun-rain" class="lucide-sm" aria-hidden="true" style="color:#0284c7;"></i> Dự báo thời tiết &amp; Nông vụ 7 ngày tới (Open-Meteo Live)
                   </h3>
                   <p style="margin:2px 0 0; font-size:12px; color:#64748b;">Nhấp vào từng ngày để xem trọn vẹn 24 khung giờ dự báo thời gian thực</p>
                 </div>
@@ -411,13 +516,12 @@
 
                 <div id="user-iot-24h-hourly-track" style="display:flex; gap:10px; overflow-x:auto; padding:4px 2px 10px; scroll-behavior:smooth;">
                   <div style="padding:16px; text-align:center; color:#64748b; font-size:12px; width:100%;">
-                    <i data-lucide="loader-2" class="lucide-spin lucide-sm"></i> Đang tải 24 khung giờ dự báo...
+                    <i data-lucide="loader-2" class="lucide-spin lucide-sm" aria-hidden="true"></i> Đang tải 24 khung giờ dự báo...
                   </div>
                 </div>
               </div>
-
-            </div>
-          </div>
+            </section>
+          </section>
         </div>
 
       </div>

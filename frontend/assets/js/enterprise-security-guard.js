@@ -107,7 +107,8 @@
     if (SECURITY_CONFIG.blockContextMenu) {
       document.addEventListener('contextmenu', function (e) {
         const targetTag = (e.target && e.target.tagName) ? e.target.tagName.toUpperCase() : '';
-        if (targetTag === 'INPUT' || targetTag === 'TEXTAREA' || (e.target && e.target.isContentEditable)) {
+        const hasSelectedText = typeof global.getSelection === 'function' && String(global.getSelection() || '').trim().length > 0;
+        if (targetTag === 'INPUT' || targetTag === 'TEXTAREA' || (e.target && e.target.isContentEditable) || hasSelectedText) {
           return true;
         }
         e.preventDefault();

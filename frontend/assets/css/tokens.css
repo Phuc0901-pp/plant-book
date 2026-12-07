@@ -1,0 +1,77 @@
+/* Plant-Book Shared Design System Tokens (Phase 2 — ISO 9241 & WCAG 2.2 AA) */
+:root {
+  --pb-primary: #059669;
+  --pb-primary-dark: #047857;
+  --pb-primary-light: #10b981;
+  --pb-primary-soft: #ecfdf5;
+  --pb-surface: #ffffff;
+  --pb-surface-muted: #f8fafc;
+  --pb-text: #0f172a;
+  --pb-text-secondary: #334155;
+  --pb-muted: #64748b;
+  --pb-border: #e2e8f0;
+  --pb-danger: #dc2626;
+  --pb-warning: #d97706;
+  --pb-info: #0284c7;
+
+  --pb-font-sans: 'Be Vietnam Pro', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  --pb-font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+  --pb-radius-sm: 6px;
+  --pb-radius-md: 10px;
+  --pb-radius-lg: 14px;
+  --pb-radius-xl: 18px;
+
+  --pb-ease-spring: cubic-bezier(0.3, 0.8, 0.25, 1);
+  --pb-ease-playful: cubic-bezier(0.3, 1.3, 0.4, 1);
+  --pb-focus-ring: 0 0 0 3px rgba(5, 150, 105, 0.35);
+}
+
+.skip-link {
+  position: fixed;
+  top: -100px;
+  left: 16px;
+  z-index: 100000;
+  background: var(--pb-primary-dark);
+  color: #ffffff;
+  padding: 10px 16px;
+  border-radius: var(--pb-radius-md);
+  font-family: var(--pb-font-sans);
+  font-size: 13px;
+  font-weight: 700;
+  text-decoration: none;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.2);
+  transition: top 0.2s var(--pb-ease-spring);
+}
+
+.skip-link:focus,
+.skip-link:focus-visible {
+  top: 12px;
+  outline: 2px solid #ffffff;
+  outline-offset: 2px;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

@@ -1,31 +1,21 @@
 version: '3.8'
 
-# ═══════════════════════════════════════════════════════════════════════
-# TÂN BẢO AGTECH | SỔ NÔNG SỐ PLANT BOOK ERP v1.3.5
-# DOCKER COMPOSE CHO MÁY CHỦ NAS CÔNG TY (SYNOLOGY / QNAP / TRUENAS / LINUX)
-# Khởi chạy: docker compose -f docker-compose.nas.yml --env-file .env.nas up -d
-# ═══════════════════════════════════════════════════════════════════════
-
 services:
-  # ───────────────────────────────────────────────────────────────────
-  # 1. POSTGRESQL 16 + EXTENSION POSTGIS & PG_TRGM
-  # ───────────────────────────────────────────────────────────────────
   postgres:
-    image: postgis/postgis:16-3.4-alpine
+    image: postgis/postgis:16-3.4-alpine@sha256:681931a625df344215e9b8998bf34daf146b6a395ceacee4439eb9c85869239f
     container_name: tanbao-postgres-nas
     restart: unless-stopped
-    ports:
-      - "${POSTGRES_PORT:-5432}:5432"
     environment:
       POSTGRES_DB: ${POSTGRES_DB:-plant_book}
       POSTGRES_USER: ${POSTGRES_USER:-plantbook}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Vui lòng cấu hình POSTGRES_PASSWORD trong file .env.nas}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}
       PGDATA: /var/lib/postgresql/data/pgdata
     volumes:
       - ./nas_storage/postgres_data:/var/lib/postgresql/data
       - ./database_init_nas.sql:/docker-entrypoint-initdb.d/01_init.sql:ro
+      - ./scripts/init-nas-roles.sql:/docker-entrypoint-initdb.d/02_roles.sql:ro
     command: >
-      postgres -c max_connections=200
+      postgres -c max_connections=60
                -c shared_buffers=512MB
                -c effective_cache_size=1536MB
                -c maintenance_work_mem=128MB
@@ -34,7 +24,10 @@ services:
                -c default_statistics_target=100
                -c random_page_cost=1.1
                -c effective_io_concurrency=200
-               -c work_mem=13107kB
+               -c work_mem=4MB
+               -c statement_timeout=10000
+               -c idle_in_transaction_session_timeout=15000
+               -c log_min_duration_statement=300
                -c min_wal_size=1GB
                -c max_wal_size=4GB
     healthcheck:
@@ -43,24 +36,36 @@ services:
       timeout: 5s
       retries: 5
     networks:
-      - tanbao-network
+      - tanbao-data
 
-  # ───────────────────────────────────────────────────────────────────
-  # 2. REDIS 7 IN-MEMORY CACHE
-  # ───────────────────────────────────────────────────────────────────
+  pgbouncer:
+    image: edoburu/pgbouncer:v1.23.1-p0
+    container_name: tanbao-pgbouncer-nas
+    restart: unless-stopped
+    profiles:
+      - scale
+    environment:
+      DATABASE_URL: postgres://${POSTGRES_USER:-plantbook}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-plant_book}
+      POOL_MODE: transaction
+      MAX_CLIENT_CONN: 300
+      DEFAULT_POOL_SIZE: 20
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - tanbao-data
+
   redis:
-    image: redis:7-alpine
+    image: redis:7.4-alpine@sha256:7f7d30b7fdd09467bac58198a1f166dd69789d348d4fe859cccb20e0cf287fbe
     container_name: tanbao-redis-nas
     restart: unless-stopped
-    ports:
-      - "${REDIS_PORT:-6379}:6379"
     command: >
       sh -c 'redis-server --requirepass "$${REDIS_PASSWORD}"
                           --appendonly yes
                           --maxmemory 256mb
-                          --maxmemory-policy allkeys-lru'
+                          --maxmemory-policy volatile-lru'
     environment:
-      REDIS_PASSWORD: ${REDIS_PASSWORD:?Vui lòng cấu hình REDIS_PASSWORD trong file .env.nas}
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?REDIS_PASSWORD is required}
     volumes:
       - ./nas_storage/redis_data:/data
     healthcheck:
@@ -69,35 +74,48 @@ services:
       timeout: 5s
       retries: 5
     networks:
-      - tanbao-network
+      - tanbao-data
 
-  # ───────────────────────────────────────────────────────────────────
-  # 3. PLANT BOOK WEB SERVER (NODE.JS BACKEND + FRONTEND + LƯU ẢNH TRÊN NAS)
-  # ───────────────────────────────────────────────────────────────────
   web:
     build:
       context: .
       dockerfile: Dockerfile
     container_name: tanbao-plantbook-web
     restart: unless-stopped
-    ports:
-      - "${WEB_PORT:-10000}:10000"
+    mem_limit: 1024m
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "20m"
+        max-file: "5"
     environment:
       NODE_ENV: production
       PORT: 10000
+      TZ: Asia/Ho_Chi_Minh
+      ENABLE_ACCEL_REDIRECT: "true"
       APP_URL: ${APP_URL:-http://localhost:10000}
       DATABASE_URL: postgres://${POSTGRES_USER:-plantbook}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-plant_book}?sslmode=disable
       REDIS_URL: redis://:${REDIS_PASSWORD}@redis:6379
       STORAGE_DRIVER: ${STORAGE_DRIVER:-local}
       STORAGE_PUBLIC_URL: ${STORAGE_PUBLIC_URL:-}
-      JWT_SECRET: ${JWT_SECRET:?Vui lòng cấu hình JWT_SECRET trong file .env.nas}
-      NFC_HMAC_SECRET: ${NFC_HMAC_SECRET:?Vui lòng cấu hình NFC_HMAC_SECRET trong file .env.nas}
+      JWT_SECRET: ${JWT_SECRET:?JWT_SECRET is required}
+      NFC_HMAC_SECRET: ${NFC_HMAC_SECRET:?NFC_HMAC_SECRET is required}
+      MASTER_KEY_RING: ${MASTER_KEY_RING:?MASTER_KEY_RING is required}
+      BLIND_INDEX_PEPPER: ${BLIND_INDEX_PEPPER:?BLIND_INDEX_PEPPER is required}
+      AI_DATA_ENCRYPTION_KEY: ${AI_DATA_ENCRYPTION_KEY:?AI_DATA_ENCRYPTION_KEY is required}
+      DLP_AUTO_REVOKE: ${DLP_AUTO_REVOKE:-true}
+      ADMIN_IP_ALLOWLIST: ${ADMIN_IP_ALLOWLIST:-}
       JWT_EXPIRES_IN: ${JWT_EXPIRES_IN:-24h}
       ADMIN_EMAIL: ${ADMIN_EMAIL:-admin@tanbaocorp.vn}
-      ADMIN_PASSWORD: ${ADMIN_PASSWORD:?Vui lòng cấu hình ADMIN_PASSWORD trong file .env.nas}
-      ENABLE_ZALO_ALERTS: ${ENABLE_ZALO_ALERTS:-false}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:?ADMIN_PASSWORD is required}
+      IOT_PULL_INTERVAL_SEC: ${IOT_PULL_INTERVAL_SEC:-300}
+      IOT_SSRF_STRICT: ${IOT_SSRF_STRICT:-true}
+      IOT_ALLOW_HTTP: ${IOT_ALLOW_HTTP:-false}
+      IOT_ALLOWED_HOSTS: ${IOT_ALLOWED_HOSTS:-}
+      VAPID_PUBLIC_KEY: ${VAPID_PUBLIC_KEY:-}
+      VAPID_PRIVATE_KEY: ${VAPID_PRIVATE_KEY:-}
+      VAPID_SUBJECT: ${VAPID_SUBJECT:-mailto:phphuc0539@gmail.com}
     volumes:
-      # Lưu ảnh trực tiếp vào ổ đĩa của NAS (không mất khi update container)
       - ./nas_storage/uploads:/app/frontend/assets/uploads
     depends_on:
       postgres:
@@ -110,35 +128,53 @@ services:
       timeout: 5s
       retries: 5
     networks:
-      - tanbao-network
+      - tanbao-edge
+      - tanbao-data
 
-  # ───────────────────────────────────────────────────────────────────
-  # 4. PGADMIN 4 — QUẢN TRỊ TRỰC QUAN CSDL TRÊN TRÌNH DUYỆT (PORT 5050)
-  # ───────────────────────────────────────────────────────────────────
+  nginx:
+    image: nginx:1.27-alpine@sha256:65645c7bb6a0661892a8b03b89d0743208a18dd2f3f17a54ef4b76fb8e2f2a10
+    container_name: tanbao-nginx-nas
+    restart: unless-stopped
+    mem_limit: 256m
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "20m"
+        max-file: "5"
+    ports:
+      - "${WEB_PORT:-10000}:80"
+    volumes:
+      - ./infra/nginx/nas.conf:/etc/nginx/nginx.conf:ro
+      - ./nas_storage/uploads:/var/www/uploads:ro
+    depends_on:
+      web:
+        condition: service_healthy
+    networks:
+      - tanbao-edge
+
   pgadmin:
-    image: dpage/pgadmin4:latest
+    image: dpage/pgadmin4:8.14
     container_name: tanbao-pgadmin-nas
     restart: unless-stopped
+    profiles:
+      - admin-tools
     ports:
-      - "${PGADMIN_PORT:-5050}:80"
+      - "127.0.0.1:${PGADMIN_PORT:-5050}:80"
     environment:
       PGADMIN_DEFAULT_EMAIL: ${PGADMIN_EMAIL:-admin@tanbaocorp.vn}
-      PGADMIN_DEFAULT_PASSWORD: ${PGADMIN_PASSWORD:?Vui lòng cấu hình PGADMIN_PASSWORD trong file .env.nas}
-      PGADMIN_CONFIG_SERVER_MODE: 'False'
+      PGADMIN_DEFAULT_PASSWORD: ${PGADMIN_PASSWORD:?PGADMIN_PASSWORD is required}
+      PGADMIN_CONFIG_SERVER_MODE: 'True'
     volumes:
       - ./nas_storage/pgadmin_data:/var/lib/pgadmin
     depends_on:
       postgres:
         condition: service_healthy
     networks:
-      - tanbao-network
+      - tanbao-data
+      - tanbao-edge
 
-  # ───────────────────────────────────────────────────────────────────
-  # 5. CLOUDFLARE TUNNEL (TÙY CHỌN — ĐƯA RA INTERNET AN TOÀN KHÔNG CẦN MỞ PORT)
-  # Kích hoạt: docker compose -f docker-compose.nas.yml --profile tunnel up -d
-  # ───────────────────────────────────────────────────────────────────
   cloudflared:
-    image: cloudflare/cloudflared:latest
+    image: cloudflare/cloudflared:2025.2.0
     container_name: tanbao-cloudflared-nas
     restart: unless-stopped
     profiles:
@@ -147,11 +183,14 @@ services:
       TUNNEL_TOKEN: ${CLOUDFLARE_TUNNEL_TOKEN:-}
     command: tunnel --no-autoupdate run
     depends_on:
-      web:
-        condition: service_healthy
+      nginx:
+        condition: service_started
     networks:
-      - tanbao-network
+      - tanbao-edge
 
 networks:
-  tanbao-network:
+  tanbao-edge:
     driver: bridge
+  tanbao-data:
+    driver: bridge
+    internal: true

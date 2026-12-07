@@ -1,0 +1,47 @@
+groups:
+  - name: plantbook-sre-slo-alerts
+    rules:
+      - alert: PlantBookBackendDown
+        expr: up{job="plantbook-agri-erp"} == 0
+        for: 1m
+        labels:
+          severity: critical
+          slo: availability
+        annotations:
+          summary: "Plant-Book Backend không phản hồi /metrics"
+          description: "Target {{ $labels.instance }} ngừng phản hồi quá 1 phút (vi phạm SLO Availability 99.5%)."
+
+      - alert: PlantBookHighErrorRate
+        expr: |
+          (
+            sum(rate(http_requests_total{status=~"5.."}[5m]))
+            /
+            clamp_min(sum(rate(http_requests_total[5m])), 1)
+          ) > 0.01
+        for: 5m
+        labels:
+          severity: critical
+          slo: error_rate
+        annotations:
+          summary: "Tỷ lệ lỗi HTTP 5xx vượt ngưỡng 1%"
+          description: "Tỷ lệ lỗi 5xx trung bình 5 phút đang vượt ngưỡng SLO (< 1%)."
+
+      - alert: PlantBookHighLatencyP95
+        expr: histogram_quantile(0.95, sum(rate(http_request_duration_ms_bucket[5m])) by (le)) > 400
+        for: 5m
+        labels:
+          severity: warning
+          slo: latency
+        annotations:
+          summary: "Độ trễ HTTP p95 vượt ngưỡng 400ms"
+          description: "p95 latency đang vượt ngưỡng k6/SRE gate (400ms) trong 5 phút liên tiếp."
+
+      - alert: PlantBookEventLoopLag
+        expr: nodejs_eventloop_lag_seconds > 0.25
+        for: 5m
+        labels:
+          severity: warning
+          slo: saturation
+        annotations:
+          summary: "Node.js Event Loop Lag cao (> 250ms)"
+          description: "Main thread có dấu hiệu nghẽn I/O hoặc CPU trong 5 phút liên tiếp."

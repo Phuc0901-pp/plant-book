@@ -1,16 +1,18 @@
 export const API = '/api';
 
-export let token = localStorage.getItem('pb_token') || '';
+export let token = localStorage.getItem('pb_token') || localStorage.getItem('token') || '';
 export let currentUser = null;
 
 export function setToken(t) {
   token = t;
   localStorage.setItem('pb_token', t);
+  localStorage.removeItem('token');
 }
 
 export function clearToken() {
   token = '';
   localStorage.removeItem('pb_token');
+  localStorage.removeItem('token');
   localStorage.removeItem('user');
 }
 

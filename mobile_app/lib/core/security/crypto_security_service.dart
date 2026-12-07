@@ -239,6 +239,69 @@ class CryptoSecurityService {
     );
   }
 
+  static Uint8List pbkdf2HmacSha256Bytes({
+    required String password,
+    required List<int> saltBytes,
+    int iterations = 100000,
+    int keyLength = 32,
+  }) {
+    final List<int> passBytes = utf8.encode(password);
+    const int hashLen = 32;
+    final int blockCount = (keyLength + hashLen - 1) ~/ hashLen;
+    final Uint8List output = Uint8List(blockCount * hashLen);
+
+    for (int blockIndex = 1; blockIndex <= blockCount; blockIndex++) {
+      final Uint8List saltWithIndex = Uint8List(saltBytes.length + 4);
+      saltWithIndex.setRange(0, saltBytes.length, saltBytes);
+      final ByteData idxView = ByteData.sublistView(saltWithIndex);
+      idxView.setUint32(saltBytes.length, blockIndex, Endian.big);
+
+      Uint8List u = hmacSha256Bytes(passBytes, saltWithIndex);
+      final Uint8List t = Uint8List.fromList(u);
+
+      for (int i = 1; i < iterations; i++) {
+        u = hmacSha256Bytes(passBytes, u);
+        for (int j = 0; j < hashLen; j++) {
+          t[j] ^= u[j];
+        }
+      }
+
+      output.setRange((blockIndex - 1) * hashLen, blockIndex * hashLen, t);
+    }
+
+    return Uint8List.sublistView(output, 0, keyLength);
+  }
+
+  static String pbkdf2HmacSha256Hex({
+    required String password,
+    required String salt,
+    int iterations = 100000,
+    int keyLength = 32,
+  }) {
+    return bytesToHex(
+      pbkdf2HmacSha256Bytes(
+        password: password,
+        saltBytes: utf8.encode(salt),
+        iterations: iterations,
+        keyLength: keyLength,
+      ),
+    );
+  }
+
+  static bool verifyOfflinePasswordPbkdf2({
+    required String password,
+    required String salt,
+    required String expectedHashHex,
+    int iterations = 100000,
+  }) {
+    final String derivedHex = pbkdf2HmacSha256Hex(
+      password: password,
+      salt: salt,
+      iterations: iterations,
+    );
+    return constantTimeEquals(derivedHex, expectedHashHex);
+  }
+
   static bool constantTimeEquals(String a, String b) {
     final List<int> aBytes = utf8.encode(a.trim().toLowerCase());
     final List<int> bBytes = utf8.encode(b.trim().toLowerCase());

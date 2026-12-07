@@ -171,7 +171,7 @@ flowchart TD
 │   │ Polygon Engine     │ │ Service (Open-Meteo)│ │ Storage (S3/Cloud)│ │ Security Svc│  │
 │   └────────────────────┘ └────────────────────┘ └───────────────────┘ └─────────────┘  │
 │   ┌────────────────────┐ ┌────────────────────┐ ┌───────────────────┐ ┌─────────────┐  │
-│   │ Singleflight Dedup │ │ EventBus & Cache   │ │ Audit Logger &    │ │ Zalo / SMS  │  │
+│   │ Singleflight Dedup │ │ EventBus & Cache   │ │ Audit Logger &    │ │ Gmail / App │  │
 │   │ Concurrent Engine  │ │ Invalidation       │ │ History Service   │ │ Alert Engine│  │
 │   └────────────────────┘ └────────────────────┘ └───────────────────┘ └─────────────┘  │
 └───────────────────────────────────────────┬────────────────────────────────────────────┘
@@ -425,7 +425,7 @@ Backend **Node.js & Express** gồm **23 file routes** (**205 endpoints**), **19
 | :--- | :--- | :--- |
 | **Routes API (`routes/`)** | `auth.js`, `farms.js`, `plants/{core,media-logs,nfc,public,helpers}.js`, `supplies.js`, `analytics.js`, `ai.js`, `ai_training.js`, `notifications.js`, `devices.js`, `database.js`, `users.js`, `history.js`, `costs.js`, `config.js`, `schemas.js`, `version.js`, `diagnostics.js` | 205 REST endpoints bảo vệ bằng JWT/RBAC, phân tách luồng cây/nhật ký/NFC/công khai, audit chuẩn hóa diện tích farm `POST /api/farms/audit-normalize-areas`, khóa `POST /public/:slug/gps` (`403`) |
 | **AI Agent v3 & RAG (`services/`)** | `aiAgentSecurity.js`, `beMamAgentTools.js`, `beMamAgentEngine.js` | **Native Gemini Function Calling** (7 tools), AES-256-GCM payload crypto, PII Redactor, Indirect Injection Guard, Output DLP, Biosecurity/PHI Post-Verifier, `AgentRateLimiter`, `AgentBulkhead`, `ModelCircuitBreaker`, L0 Semantic Cache |
-| **Core ERP & Realtime (`services/`)** | `reportQueryService.js`, `unitConversionService.js`, `rbacScopeService.js`, `notificationDispatcher.js`, `nfcSecurityService.js`, `auditLogger.js`, `weatherService.js`, `agriReminder.js`, `storageService.js`, `singleflight.js`, `eventBus.js`, `queueService.js`, `apmMetricsService.js`, `totpMfaService.js`, `zaloService.js`, `emailService.js` | Truy vấn báo cáo ISO 22005, quy đổi đơn vị & kiểm toán diện tích polygon `computePolygonAreaM2`, Notification Hub đa kênh (batch 60s + Quiet Hours), NFC HMAC-SHA256, OpenMetrics `/metrics`, TOTP MFA |
+| **Core ERP & Realtime (`services/`)** | `reportQueryService.js`, `unitConversionService.js`, `rbacScopeService.js`, `notificationDispatcher.js`, `nfcSecurityService.js`, `auditLogger.js`, `weatherService.js`, `agriReminder.js`, `storageService.js`, `singleflight.js`, `eventBus.js`, `queueService.js`, `apmMetricsService.js`, `totpMfaService.js`, `emailService.js` | Truy vấn báo cáo ISO 22005, quy đổi đơn vị & kiểm toán diện tích polygon `computePolygonAreaM2`, Notification Hub đa kênh (batch 60s + Quiet Hours), NFC HMAC-SHA256, OpenMetrics `/metrics`, TOTP MFA |
 | **Security Middlewares (`middleware/`)** | `auth.js`, `admin.js`, `adminIpGuard.js`, `dlpAntiExfiltration.js`, `antiScraper.js`, `userRateLimiter.js`, `checkTier.js`, `errorHandler.js` | Xác thực `HttpOnly` cookie + Bearer JWT, IP/CIDR allowlist Admin, DLP chặn rút trích hàng loạt (`token_version++`), chống scraper & giới hạn tần suất |
 
 ---
@@ -715,7 +715,7 @@ node backend/tests/run-all-tests.js
 ```
 
 ### Danh Mục 33 Suites Kiểm Thử Tự Động:
-- **Suites `01`–`18` (Nền tảng Core ERP, PWA & Flutter Parity):** Auth & RBAC (`01`), Farms/GIS & PUC (`02`), Plants/QR/NFC (`03`), Supplies & Inventory (`04`), VietGAP & PHI (`05`), IoT & Notifications (`06`), HTML Integrity & Build (`07`), Sample Data & Migration (`08`–`09`), Open-Meteo Weather (`10`), NFC/Geofence & Soft-Delete (`11`, `12`×2), AI Training Security & Zalo Scrubbing (`13`×2), Streaming/Rate-Limit/Performance (`14`–`16`), Hash-Chain SHA-256 & Flutter v1.3.5 Security/Hive Parity (`17`–`18`).
+- **Suites `01`–`18` (Nền tảng Core ERP, PWA & Flutter Parity):** Auth & RBAC (`01`), Farms/GIS & PUC (`02`), Plants/QR/NFC (`03`), Supplies & Inventory (`04`), VietGAP & PHI (`05`), IoT & Notifications (`06`), HTML Integrity & Build (`07`), Sample Data & Migration (`08`–`09`), Open-Meteo Weather (`10`), NFC/Geofence & Soft-Delete (`11`, `12`×2), AI Training Security & Email/In-App Scrubbing (`13`×2), Streaming/Rate-Limit/Performance (`14`–`16`), Hash-Chain SHA-256 & Flutter v1.3.5 Security/Hive Parity (`17`–`18`).
 - **Suites `19`–`28` (BI, Chuẩn ISO, Kiến Trúc & Observability):**
   - `19`: Executive BI lọc theo `farm_id` & `year`, `singleflight`, chống rò rỉ `su.farm_id IS NULL`, cột Trang trại trong Ma trận ROI, đa ngôn ngữ VI/EN/ZH (`19.1`–`19.6`).
   - `20`–`25`: ISO 25010 / 29119 / 19115 GIS / 42001 Bé Mầm Agent Engine / 27001 Security Hardening.
