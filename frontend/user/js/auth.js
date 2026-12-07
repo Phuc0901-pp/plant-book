@@ -153,7 +153,7 @@ export async function logout() {
   const errEl = document.getElementById('login-error');
   if (errEl) errEl.style.display = 'none';
 
-  window.history.replaceState({}, document.title, '/');
+  window.history.replaceState({}, document.title, '/user');
 
   const app       = document.getElementById('app');
   const loginPage = document.getElementById('login-page');
@@ -220,7 +220,7 @@ window.addEventListener('load', async () => {
   resetLoginBtnState();
   if (!token) {
     if (window.location.pathname.startsWith('/usr-') || window.location.pathname.startsWith('/user') || window.location.search || window.location.hash) {
-      window.history.replaceState({}, document.title, '/');
+      window.history.replaceState({}, document.title, '/user');
     }
     return;
   }
