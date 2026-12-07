@@ -58,7 +58,7 @@ jobs:
         run: npm run sbom
 
       - name: Upload CycloneDX SBOM Artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: sbom-cyclonedx
           path: backend/sbom.cdx.json
@@ -147,7 +147,7 @@ jobs:
 
       - name: Upload Playwright Failure Screenshots
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: playwright-e2e-artifacts
           path: backend/tests/reports/playwright-e2e-failure.png
