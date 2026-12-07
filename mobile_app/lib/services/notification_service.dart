@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import '../core/state/app_state_and_concepts.dart';
 import 'api_service.dart';
+import 'fcm_service.dart';
 import 'websocket_service.dart';
 
 class NotificationService {
@@ -84,6 +85,7 @@ class NotificationService {
       refreshNotifications(),
       loadPreferences(),
     ]);
+    FcmService().init().catchError((_) {});
   }
 
   static bool isWithinQuietHoursFor(
@@ -106,6 +108,35 @@ class NotificationService {
   @visibleForTesting
   Future<void> handleWsMessageForTest(Map<String, dynamic> msg, {bool skipTray = true}) {
     return _processWsMessage(msg, skipTray: skipTray);
+  }
+
+  Future<void> handleFcmForegroundMessage({
+    required String title,
+    required String body,
+    Map<String, dynamic> data = const {},
+  }) {
+    final int? parsedId = int.tryParse(data['notification_id']?.toString() ?? '');
+    final String severity = (data['severity'] ?? 'info').toString().toLowerCase();
+    final String soundProfile = (data['sound_profile'] ?? (severity == 'danger' ? 'siren' : 'chime')).toString();
+    return _processWsMessage({
+      'event': 'new_notification',
+      'data': {
+        'sound_profile': soundProfile,
+        'silent_update': data['silent_update']?.toString() == 'true',
+        'notification': {
+          if (parsedId != null) 'id': parsedId,
+          'title': title,
+          'message': body,
+          'severity': severity,
+          'sound_profile': soundProfile,
+          'event_code': data['event_code']?.toString() ?? 'FCM_PUSH',
+          'is_read': false,
+          'metadata': {
+            if ((data['dedup_key']?.toString() ?? '').isNotEmpty) 'dedup_key': data['dedup_key'].toString(),
+          },
+        },
+      },
+    });
   }
 
   Future<void> _handleWsMessage(Map<String, dynamic> msg) => _processWsMessage(msg);

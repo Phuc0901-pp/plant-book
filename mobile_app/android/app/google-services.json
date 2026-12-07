@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "667856829628",
+    "project_id": "plantbook-tbsg-agtech-f73bb",
+    "storage_bucket": "plantbook-tbsg-agtech-f73bb.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:667856829628:android:d3f9f63d813dae4a8924b9",
+        "android_client_info": {
+          "package_name": "com.tanbaocorp.plantbook.mobile_app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCCubUsr_vQnac5sVNci8hE-X88NMqJaFo"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
