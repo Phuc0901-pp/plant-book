@@ -193,6 +193,7 @@ async function dispatchToSingleUser(userId, opts) {
     actorUserId = null,
     metadata = {},
     batchKey = null,
+    cooldownSec = 60,
     batchMessage = null,
     sendEmail = true,
     sendPush = true
@@ -210,20 +211,23 @@ async function dispatchToSingleUser(userId, opts) {
     : ((!pref.sound_enabled || quietActive || isMuted) ? 'silent' : (baseSound === 'chime' && pref.sound_profile ? pref.sound_profile : baseSound));
 
   let savedRow = null;
+  let isBatchedUpdate = false;
   if (pool && typeof pool.query === 'function') {
     if (batchKey) {
+      const windowSec = Math.max(10, Math.min(86400, Number(cooldownSec || 60)));
       const existingRes = await pool.query(
         `SELECT id, metadata FROM user_notifications
          WHERE user_id = $1
            AND is_read = false
            AND (is_archived = false OR is_archived IS NULL)
            AND metadata->>'batch_key' = $2
-           AND created_at > NOW() - INTERVAL '60 seconds'
+           AND created_at > NOW() - ($3::int * INTERVAL '1 second')
          ORDER BY id DESC
          LIMIT 1`,
-        [userId, String(batchKey)]
+        [userId, String(batchKey), windowSec]
       );
       if (existingRes && existingRes.rows && existingRes.rows[0]) {
+        isBatchedUpdate = true;
         const prev = existingRes.rows[0];
         const prevMeta = (prev.metadata && typeof prev.metadata === 'object') ? prev.metadata : {};
         const nextCount = Number(prevMeta.batch_count || 1) + 1;
@@ -302,18 +306,25 @@ async function dispatchToSingleUser(userId, opts) {
     global.broadcastWS('new_notification', {
       target_user_id: Number(userId),
       notification: savedRow,
-      sound_profile: effectiveSound,
-      severity: normalizedSeverity
+      sound_profile: isBatchedUpdate ? 'silent' : effectiveSound,
+      severity: normalizedSeverity,
+      silent_update: isBatchedUpdate
     });
   }
 
-  if (sendPush !== false && !isMuted && (!quietActive || normalizedSeverity === 'danger') && pool && typeof pool.query === 'function') {
+  if (!isBatchedUpdate && sendPush !== false && !isMuted && (!quietActive || normalizedSeverity === 'danger') && pool && typeof pool.query === 'function') {
     const pushPayload = {
       title,
       message,
       severity: normalizedSeverity,
       event_code: eventCode,
-      url: metadata?.url || '/user/'
+      url: metadata?.url || '/user/',
+      notification_id: savedRow?.id || null,
+      sound_profile: effectiveSound,
+      farm_id: farmId || null,
+      rule_id: metadata?.rule_id || null,
+      dedup_key: batchKey || metadata?.dedup_key || null,
+      event_time: savedRow?.created_at || new Date().toISOString()
     };
     const pushMeta = { event_code: eventCode, severity: normalizedSeverity };
     deliverWithRetry(
@@ -330,7 +341,7 @@ async function dispatchToSingleUser(userId, opts) {
     ).catch(() => {});
   }
 
-  if (normalizedSeverity === 'danger' && sendEmail !== false && pool && typeof pool.query === 'function') {
+  if (!isBatchedUpdate && normalizedSeverity === 'danger' && sendEmail !== false && pool && typeof pool.query === 'function') {
     try {
       const uRes = await pool.query('SELECT email FROM users WHERE id = $1 LIMIT 1', [userId]);
       const email = uRes && uRes.rows && uRes.rows[0] ? uRes.rows[0].email : null;

@@ -3,17 +3,12 @@ const router = express.Router();
 const pool = require('../config/db');
 const auth = require('../middleware/auth');
 const { getVapidPublicKey, isWebPushConfigured } = require('../services/webPushService');
+const { resolveMetricMeta, validateRulePayload } = require('../modules/alerts/alert.metrics.ssot');
+const { logAudit } = require('../services/auditLogger');
 
-const METRIC_LABELS = {
-  soil_moisture_20cm: { name: 'Độ ẩm đất tầng 20cm', unit: '%' },
-  soil_moisture_50cm: { name: 'Độ ẩm đất tầng 50cm', unit: '%' },
-  air_temp: { name: 'Nhiệt độ không khí', unit: '°C' },
-  air_humidity: { name: 'Độ ẩm không khí', unit: '%' },
-  soil_ph: { name: 'Độ pH đất', unit: 'pH' },
-  soil_ec: { name: 'Độ EC dẫn điện đất', unit: 'mS/cm' },
-  rain_chance: { name: 'Khả năng mưa rào', unit: '%' },
-  water_level: { name: 'Mực nước bể lưu', unit: '%' }
-};
+function isReadOnlySubRole(user) {
+  return Boolean(user && user.role !== 'admin' && user.sub_role === 'auditor_readonly');
+}
 
 router.get('/telemetry-status', auth, async (req, res) => {
   try {
@@ -208,12 +203,13 @@ router.post('/rules', auth, async (req, res) => {
       frequency
     } = req.body;
 
-    if (req.user.role !== 'admin' && req.user.sub_role === 'auditor_readonly') {
+    if (isReadOnlySubRole(req.user)) {
       return res.status(403).json({ error: 'Tài khoản Chỉ đọc (Auditor) không được phép tạo quy tắc cảnh báo.' });
     }
 
-    if (!title || !action_recommendation) {
-      return res.status(400).json({ error: 'Vui lòng điền đầy đủ Tên thông báo và Nội dung khuyến nghị.' });
+    const validation = validateRulePayload(req.body, { isUpdate: false });
+    if (!validation.ok) {
+      return res.status(400).json({ error: validation.error });
     }
 
     if (farm_id && req.user.role !== 'admin') {
@@ -236,7 +232,7 @@ router.post('/rules', auth, async (req, res) => {
 
     const catType = category_type || alert_level || 'warning';
     const metricKey = metric_key || 'soil_moisture_10cm';
-    const metricInfo = METRIC_LABELS[metricKey] || { name: metricKey, unit: '%' };
+    const metricInfo = resolveMetricMeta(metricKey, '%');
     const matchOp = (match_type === 'OR') ? 'OR' : 'AND';
 
     const insertRes = await pool.query(`
@@ -268,6 +264,16 @@ router.post('/rules', auth, async (req, res) => {
       frequency || 'always'
     ]);
 
+    logAudit({
+      actionType: 'ALERT_RULE_CREATED',
+      tableName: 'user_alert_rules',
+      recordId: insertRes.rows[0]?.id,
+      userId,
+      newData: insertRes.rows[0],
+      ipAddress: req.ip,
+      notes: `metric=${metricKey}, uom=${metricInfo.uom}`
+    }).catch(() => {});
+
     res.json({
       success: true,
       message: 'Đã tạo quy tắc cài đặt thông báo tự động thành công!',
@@ -281,6 +287,13 @@ router.post('/rules', auth, async (req, res) => {
 
 router.put('/rules/:id', auth, async (req, res) => {
   try {
+    if (isReadOnlySubRole(req.user)) {
+      return res.status(403).json({ error: 'Tài khoản Chỉ đọc (Auditor) không được phép sửa quy tắc cảnh báo.' });
+    }
+    const validation = validateRulePayload(req.body, { isUpdate: true });
+    if (!validation.ok) {
+      return res.status(400).json({ error: validation.error });
+    }
     const userId = req.user.id;
     const ruleId = req.params.id;
     const {
@@ -313,7 +326,7 @@ router.put('/rules/:id', auth, async (req, res) => {
     const newTitle = title ? title.trim() : current.title;
     const newCatType = category_type || alert_level || current.category_type || 'warning';
     const newMetricKey = metric_key || current.metric_key;
-    const metricInfo = METRIC_LABELS[newMetricKey] || { name: newMetricKey, unit: current.unit };
+    const metricInfo = resolveMetricMeta(newMetricKey, current.unit);
     const newOperator = operator || current.operator;
     const newThreshold = threshold_value !== undefined ? parseFloat(threshold_value) : current.threshold_value;
     const newActionType = action_type || current.action_type;
@@ -376,6 +389,16 @@ router.put('/rules/:id', auth, async (req, res) => {
       userId
     ]);
 
+    logAudit({
+      actionType: 'ALERT_RULE_UPDATED',
+      tableName: 'user_alert_rules',
+      recordId: ruleId,
+      userId,
+      oldData: current,
+      newData: updateRes.rows[0],
+      ipAddress: req.ip
+    }).catch(() => {});
+
     res.json({
       success: true,
       message: 'Đã cập nhật quy tắc thành công!',
@@ -389,8 +412,22 @@ router.put('/rules/:id', auth, async (req, res) => {
 
 router.delete('/rules/:id', auth, async (req, res) => {
   try {
+    if (isReadOnlySubRole(req.user)) {
+      return res.status(403).json({ error: 'Tài khoản Chỉ đọc (Auditor) không được phép xóa quy tắc cảnh báo.' });
+    }
     const userId = req.user.id;
-    await pool.query('DELETE FROM user_alert_rules WHERE id = $1 AND user_id = $2', [req.params.id, userId]);
+    const delRes = await pool.query('DELETE FROM user_alert_rules WHERE id = $1 AND user_id = $2 RETURNING id, title', [req.params.id, userId]);
+    if (!delRes.rows || delRes.rows.length === 0) {
+      return res.status(404).json({ error: 'Quy tắc không tồn tại hoặc không có quyền.' });
+    }
+    logAudit({
+      actionType: 'ALERT_RULE_DELETED',
+      tableName: 'user_alert_rules',
+      recordId: req.params.id,
+      userId,
+      oldData: delRes.rows[0],
+      ipAddress: req.ip
+    }).catch(() => {});
     res.json({ success: true, message: 'Đã xóa quy tắc cảnh báo thành công.' });
   } catch (err) {
     console.error('Error deleting alert rule:', err);

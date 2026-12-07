@@ -103,7 +103,14 @@ class NotificationService {
 
   bool _isWithinQuietHours() => isWithinQuietHoursFor(_preferences, DateTime.now());
 
-  Future<void> _handleWsMessage(Map<String, dynamic> msg) async {
+  @visibleForTesting
+  Future<void> handleWsMessageForTest(Map<String, dynamic> msg, {bool skipTray = true}) {
+    return _processWsMessage(msg, skipTray: skipTray);
+  }
+
+  Future<void> _handleWsMessage(Map<String, dynamic> msg) => _processWsMessage(msg);
+
+  Future<void> _processWsMessage(Map<String, dynamic> msg, {bool skipTray = false}) async {
     if (msg['event'] != 'new_notification') return;
     final dynamic rawData = msg['data'];
     if (rawData is! Map) return;
@@ -111,9 +118,16 @@ class NotificationService {
     final dynamic rawNotif = rawData['notification'] ?? rawData;
     if (rawNotif is! Map) return;
     final notifMap = Map<String, dynamic>.from(rawNotif);
+    final String? incomingDedup = (notifMap['metadata'] is Map)
+        ? notifMap['metadata']['dedup_key']?.toString()
+        : null;
 
     final updated = List<Map<String, dynamic>>.from(notifications.value);
-    final existingIdx = updated.indexWhere((n) => n['id'] == notifMap['id']);
+    final existingIdx = updated.indexWhere((n) {
+      if (notifMap['id'] != null && n['id'] == notifMap['id']) return true;
+      final existingDedup = (n['metadata'] is Map) ? n['metadata']['dedup_key']?.toString() : null;
+      return incomingDedup != null && incomingDedup.isNotEmpty && existingDedup == incomingDedup;
+    });
     if (existingIdx >= 0) {
       updated[existingIdx] = notifMap;
     } else {
@@ -123,38 +137,47 @@ class NotificationService {
     unreadCount.value = updated.where((n) => n['is_read'] != true).length;
     AppStateStore().setNotifications(updated, unreadCount: unreadCount.value);
 
+    if (rawData['silent_update'] == true || skipTray) return;
+
     final severity = (notifMap['severity'] ?? notifMap['type'] ?? 'info').toString().toLowerCase();
     final soundProfile = (rawData['sound_profile'] ?? notifMap['sound_profile'] ?? 'chime').toString().toLowerCase();
     if (severity == AppConcepts.severityAuditSilent || soundProfile == AppConcepts.soundSilent) return;
 
     final bool isDanger = severity == AppConcepts.severityDanger || soundProfile == AppConcepts.soundSiren;
+    final bool isWarning = !isDanger && (severity == 'warning' || soundProfile == 'alert_double');
     if (isDanger) {
       HapticFeedback.heavyImpact();
     } else if (_preferences['sound_enabled'] != true || _isWithinQuietHours()) {
-      await _showTrayNotification(notifMap, isDanger: false, playSound: false);
+      await _showTrayNotification(notifMap, isDanger: false, isWarning: false, playSound: false);
       return;
+    } else if (isWarning) {
+      HapticFeedback.mediumImpact();
     }
 
-    await _showTrayNotification(notifMap, isDanger: isDanger, playSound: true);
+    await _showTrayNotification(notifMap, isDanger: isDanger, isWarning: isWarning, playSound: true);
   }
 
   Future<void> _showTrayNotification(
     Map<String, dynamic> notif, {
     required bool isDanger,
+    bool isWarning = false,
     required bool playSound,
   }) async {
     try {
       final int id = (notif['id'] is int)
           ? notif['id'] as int
           : DateTime.now().millisecondsSinceEpoch.remainder(100000);
+      final Int64List? vibPattern = isDanger
+          ? Int64List.fromList([0, 300, 150, 300])
+          : (isWarning ? Int64List.fromList([0, 180, 120, 180]) : null);
       final AndroidNotificationDetails androidDetails = AndroidNotificationDetails(
         isDanger ? criticalChannelId : generalChannelId,
         isDanger ? 'Cảnh báo Khẩn cấp & An ninh' : 'Cập nhật Canh tác & Thẻ NFC',
-        importance: isDanger ? Importance.max : Importance.defaultImportance,
+        importance: isDanger ? Importance.max : (isWarning ? Importance.high : Importance.defaultImportance),
         priority: isDanger ? Priority.high : Priority.defaultPriority,
         playSound: playSound,
-        enableVibration: isDanger,
-        vibrationPattern: isDanger ? Int64List.fromList([0, 300, 150, 300]) : null,
+        enableVibration: isDanger || isWarning,
+        vibrationPattern: vibPattern,
       );
       final DarwinNotificationDetails iosDetails = DarwinNotificationDetails(
         presentAlert: true,

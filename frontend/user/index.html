@@ -3598,9 +3598,30 @@ window.onerror = function(message, source, lineno, colno, error) {
                 Thiết lập điều kiện giá trị đo cảm biến để kết hợp đưa ra quy trình khuyến nghị chăm sóc cây trồng tự động.
               </p>
             </div>
-            <button onclick="openAddThresholdRuleModal()" style="background:linear-gradient(135deg, #10b981, #047857); color:white; border:none; padding:10px 18px; font-size:13px; font-weight:800; border-radius:12px; cursor:pointer; box-shadow:0 4px 14px rgba(16,185,129,0.3); display:inline-flex; align-items:center; gap:8px;">
-              <i data-lucide="plus-circle" class="lucide-sm"></i> Thêm Quy tắc Ngưỡng mới
+            <button onclick="openAddThresholdRuleModal()" style="background:linear-gradient(135deg, #10b981, #047857); color:white; border:none; min-height:44px; padding:10px 18px; font-size:13px; font-weight:800; border-radius:12px; cursor:pointer; box-shadow:0 4px 14px rgba(16,185,129,0.3); display:inline-flex; align-items:center; gap:8px;">
+              <i data-lucide="plus-circle" class="lucide-sm" aria-hidden="true"></i> Thêm Quy tắc Ngưỡng mới
             </button>
+          </div>
+
+          <div id="alert-audio-control-bar" style="background:#ffffff; border:1px solid #e2e8f0; border-radius:14px; padding:12px 16px; margin-bottom:16px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+            <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+              <span style="font-size:12.5px; font-weight:800; color:#334155; display:inline-flex; align-items:center; gap:6px;">
+                <i data-lucide="volume-2" class="lucide-sm" style="color:#059669;" aria-hidden="true"></i> Âm báo &amp; Chống làm phiền
+              </span>
+              <label for="alert-sound-profile-select" style="position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0,0,0,0);">Kiểu âm báo</label>
+              <select id="alert-sound-profile-select" onchange="saveNotificationPreferences({ sound_profile: this.value })" style="min-height:44px; padding:8px 12px; border:1.5px solid #cbd5e1; border-radius:10px; font-size:12.5px; font-weight:700; color:#0f172a; background:#f8fafc;">
+                <option value="chime">Chuông êm (Chime)</option>
+                <option value="alert_double">Cảnh báo 2 nhịp (Alert Double)</option>
+                <option value="siren">Còi khẩn cấp (Siren)</option>
+              </select>
+              <button type="button" id="alert-sound-preview-btn" onclick="previewSelectedAlertSound()" aria-label="Nghe thử âm thanh thông báo" style="min-height:44px; padding:8px 14px; border:1.5px solid #a7f3d0; background:#ecfdf5; color:#047857; border-radius:10px; font-size:12.5px; font-weight:800; cursor:pointer; display:inline-flex; align-items:center; gap:6px;">
+                <i data-lucide="play" class="lucide-sm" aria-hidden="true"></i> Nghe thử
+              </button>
+            </div>
+            <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+              <button type="button" id="alert-sound-toggle-btn" aria-pressed="true" onclick="toggleUserNotifSound()" style="min-height:44px; padding:8px 14px; border:1.5px solid #10b981; background:#ecfdf5; color:#047857; border-radius:10px; font-size:12.5px; font-weight:800; cursor:pointer;">Âm thanh: Bật</button>
+              <button type="button" id="alert-quiet-toggle-btn" aria-pressed="false" onclick="toggleUserQuietHours()" style="min-height:44px; padding:8px 14px; border:1.5px solid #cbd5e1; background:#f8fafc; color:#475569; border-radius:10px; font-size:12.5px; font-weight:800; cursor:pointer;">Giờ yên lặng: Tắt</button>
+            </div>
           </div>
 
           <div id="threshold-rules-list" style="display:flex; flex-direction:column; gap:14px;">

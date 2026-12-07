@@ -5,6 +5,12 @@ const router = express.Router();
 const pool = require('../config/db');
 const auth = require('../middleware/auth');
 const admin = require('../middleware/admin');
+const {
+  buildMetricLookupMap,
+  evaluateAlertRule,
+  resolveCooldownSeconds,
+  buildGs1AlertMetadata
+} = require('../modules/alerts/alert.evaluator');
 
 function timingSafeEqualToken(a, b) {
   if (typeof a !== 'string' || typeof b !== 'string' || !a || !b) return false;
@@ -12,65 +18,6 @@ function timingSafeEqualToken(a, b) {
   const bufB = Buffer.from(b, 'utf8');
   if (bufA.length !== bufB.length) return false;
   return crypto.timingSafeEqual(bufA, bufB);
-}
-
-function normalizeMetricKey(rawKey) {
-  return String(rawKey || '')
-    .trim()
-    .replace(/([a-z0-9])([A-Z])/g, '$1_$2')
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '_')
-    .replace(/^_+|_+$/g, '');
-}
-
-function buildMetricLookupMap(readings) {
-  const map = new Map();
-  for (const r of readings) {
-    const key = normalizeMetricKey(r.metric_key);
-    if (!key) continue;
-    map.set(key, Number(r.metric_value));
-    if (key === 'temperature' || key === 'temp') map.set('air_temp', Number(r.metric_value));
-    if (key === 'air_temp') map.set('temperature', Number(r.metric_value));
-    if (key === 'moisture' || key === 'humidity_soil') map.set('soil_moisture', Number(r.metric_value));
-    if (key === 'soil_moisture') map.set('moisture', Number(r.metric_value));
-  }
-  return map;
-}
-
-function evaluateRuleCondition(cond, metricMap) {
-  if (!cond || typeof cond !== 'object') return null;
-  const rawKey = cond.metric || cond.metric_key || cond.field || cond.key;
-  const normKey = normalizeMetricKey(rawKey);
-  if (!normKey || !metricMap.has(normKey)) return null;
-  const target = Number(cond.value ?? cond.threshold);
-  if (!Number.isFinite(target)) return null;
-  const actual = metricMap.get(normKey);
-  const op = String(cond.operator || cond.op || '<').trim().toLowerCase();
-  switch (op) {
-    case '<':
-    case 'lt':
-      return actual < target;
-    case '<=':
-    case 'lte':
-      return actual <= target;
-    case '>':
-    case 'gt':
-      return actual > target;
-    case '>=':
-    case 'gte':
-      return actual >= target;
-    case '=':
-    case '==':
-    case '===':
-    case 'eq':
-      return actual === target;
-    case '!=':
-    case '!==':
-    case 'neq':
-      return actual !== target;
-    default:
-      return null;
-  }
 }
 
 router.get('/', auth, async (req, res) => {
@@ -219,17 +166,23 @@ router.delete('/:id', auth, admin, async (req, res) => {
 
 function extractTelemetryReadings(body) {
   const readings = [];
-  const pushReading = (rawKey, rawVal, unit) => {
+  const defaultQc = body.qc_flag ? String(body.qc_flag).trim().toUpperCase() : null;
+  const pushReading = (rawKey, rawVal, unit, qcFlag = defaultQc) => {
     const key = String(rawKey || '').trim();
     const num = Number(rawVal);
     if (!key || !Number.isFinite(num)) return;
-    readings.push({ metric_key: key, metric_value: num, unit: unit ? String(unit).slice(0, 32) : null });
+    readings.push({
+      metric_key: key,
+      metric_value: num,
+      unit: unit ? String(unit).slice(0, 32) : null,
+      qc_flag: qcFlag ? String(qcFlag).trim().toUpperCase() : null
+    });
   };
 
   if (Array.isArray(body.metrics)) {
     for (const item of body.metrics) {
       if (item && typeof item === 'object') {
-        pushReading(item.metric_key || item.key || item.name, item.metric_value ?? item.value, item.unit);
+        pushReading(item.metric_key || item.key || item.name, item.metric_value ?? item.value, item.unit, item.qc_flag || defaultQc);
       }
     }
   } else if (body.metrics && typeof body.metrics === 'object') {
@@ -403,6 +356,15 @@ router.post('/telemetry-ingest', async (req, res) => {
     }
 
     let triggeredAlertsCount = 0;
+    let farmGln = null;
+    try {
+      const glnRes = await pool.query(
+        'SELECT gln FROM gs1_identities WHERE farm_id = $1 AND gln IS NOT NULL ORDER BY updated_at DESC LIMIT 1',
+        [farmId]
+      );
+      farmGln = glnRes && glnRes.rows && glnRes.rows[0] ? glnRes.rows[0].gln : null;
+    } catch (_) {}
+
     const rulesRes = await pool.query(
       `SELECT r.*
        FROM user_alert_rules r
@@ -413,33 +375,20 @@ router.post('/telemetry-ingest', async (req, res) => {
       [farmId]
     );
 
+    const { dispatchNotification } = require('../services/notificationDispatcher');
     for (const rule of rulesRes.rows) {
-      let conditions = [];
-      if (Array.isArray(rule.conditions_json)) {
-        conditions = rule.conditions_json;
-      } else if (typeof rule.conditions_json === 'string' && rule.conditions_json.trim()) {
-        try {
-          const parsed = JSON.parse(rule.conditions_json);
-          if (Array.isArray(parsed)) conditions = parsed;
-        } catch (_) {}
-      }
+      if (!evaluateAlertRule(rule, metricMap)) continue;
 
-      if (conditions.length === 0) continue;
-
-      const evalResults = conditions.map(c => evaluateRuleCondition(c, metricMap));
-      const matchType = String(rule.match_type || 'AND').toUpperCase();
-      const matched = matchType === 'OR'
-        ? evalResults.some(v => v === true)
-        : evalResults.every(v => v === true);
-
-      if (!matched) continue;
-
-      const summaryParts = readings.map(r => `${r.metric_key}=${r.metric_value}${r.unit ? r.unit : ''}`);
+      const meta = buildGs1AlertMetadata(rule, readings, {
+        farmId,
+        deviceId: device ? device.id : null,
+        farmGln
+      });
+      const summaryParts = meta.readings;
       const title = rule.title || 'Cảnh Báo Ngưỡng Cảm Biến IoT';
       const message = `Thiết bị IoT ghi nhận vượt ngưỡng cấu hình (${summaryParts.join(', ')}).`;
       const alertType = rule.category_type || 'warning';
 
-      const { dispatchNotification } = require('../services/notificationDispatcher');
       await dispatchNotification({
         dbPool: pool,
         recipients: [rule.user_id],
@@ -450,7 +399,10 @@ router.post('/telemetry-ingest', async (req, res) => {
         message,
         entityType: 'device',
         entityId: device ? device.id : null,
-        metadata: { rule_id: rule.id, readings: summaryParts }
+        batchKey: meta.dedup_key,
+        cooldownSec: resolveCooldownSeconds(rule.frequency),
+        batchMessage: (count) => `${message} (đã gộp ${count} lần đo liên tiếp)`,
+        metadata: meta
       });
       triggeredAlertsCount += 1;
     }

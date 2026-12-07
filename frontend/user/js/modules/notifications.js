@@ -1,5 +1,12 @@
 import { api } from '../core/api.js';
 import { esc } from '../core/utils.js';
+import {
+  playAlertAudio,
+  previewAlertSound,
+  playCheerfulChime,
+  playDoubleAlert,
+  playStrongAlert
+} from '../core/alert-audio.js';
 
 let _notificationsCache = [];
 let _activeNotifFilter = 'all';
@@ -30,6 +37,10 @@ window.loadNotificationPreferences = loadNotificationPreferences;
 function updatePrefButtonsUi() {
   const muteBtn = document.getElementById('user-notif-mute-btn');
   const quietBtn = document.getElementById('user-notif-quiet-btn');
+  const altSoundBtn = document.getElementById('alert-sound-toggle-btn');
+  const altQuietBtn = document.getElementById('alert-quiet-toggle-btn');
+  const profileSel = document.getElementById('alert-sound-profile-select');
+
   if (muteBtn) {
     muteBtn.textContent = _notifPrefs.sound_enabled ? 'Chuông: Bật' : 'Chuông: Tắt';
     muteBtn.style.opacity = _notifPrefs.sound_enabled ? '1' : '0.65';
@@ -37,6 +48,23 @@ function updatePrefButtonsUi() {
   if (quietBtn) {
     quietBtn.textContent = _notifPrefs.quiet_hours_enabled ? 'Yên lặng 22-6h: Bật' : 'Yên lặng 22-6h: Tắt';
     quietBtn.style.background = _notifPrefs.quiet_hours_enabled ? '#eff6ff' : '#f8fafc';
+  }
+  if (altSoundBtn) {
+    altSoundBtn.setAttribute('aria-pressed', String(Boolean(_notifPrefs.sound_enabled)));
+    altSoundBtn.textContent = _notifPrefs.sound_enabled ? 'Âm thanh: Bật' : 'Âm thanh: Tắt';
+    altSoundBtn.style.background = _notifPrefs.sound_enabled ? '#ecfdf5' : '#f8fafc';
+    altSoundBtn.style.borderColor = _notifPrefs.sound_enabled ? '#10b981' : '#cbd5e1';
+    altSoundBtn.style.color = _notifPrefs.sound_enabled ? '#047857' : '#475569';
+  }
+  if (altQuietBtn) {
+    altQuietBtn.setAttribute('aria-pressed', String(Boolean(_notifPrefs.quiet_hours_enabled)));
+    altQuietBtn.textContent = _notifPrefs.quiet_hours_enabled ? 'Giờ yên lặng: Bật' : 'Giờ yên lặng: Tắt';
+    altQuietBtn.style.background = _notifPrefs.quiet_hours_enabled ? '#eff6ff' : '#f8fafc';
+    altQuietBtn.style.borderColor = _notifPrefs.quiet_hours_enabled ? '#3b82f6' : '#cbd5e1';
+    altQuietBtn.style.color = _notifPrefs.quiet_hours_enabled ? '#1d4ed8' : '#475569';
+  }
+  if (profileSel && _notifPrefs.sound_profile) {
+    profileSel.value = _notifPrefs.sound_profile;
   }
 }
 
@@ -305,90 +333,31 @@ export async function markAllNotificationsRead() {
 }
 window.markAllNotificationsRead = markAllNotificationsRead;
 
-export function playCheerfulChime() {
-  try {
-    const AudioCtx = window.AudioContext || window.webkitAudioContext;
-    if (!AudioCtx) return;
-    const ctx = new AudioCtx();
-    const notes = [523.25, 659.25, 783.99, 1046.50];
-    notes.forEach((freq, idx) => {
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.type = 'sine';
-      osc.frequency.setValueAtTime(freq, ctx.currentTime + idx * 0.08);
-      gain.gain.setValueAtTime(0.25, ctx.currentTime + idx * 0.08);
-      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + idx * 0.08 + 0.35);
-      osc.connect(gain);
-      gain.connect(ctx.destination);
-      osc.start(ctx.currentTime + idx * 0.08);
-      osc.stop(ctx.currentTime + idx * 0.08 + 0.35);
-    });
-  } catch (e) {
-    console.warn('Audio play prevented:', e);
-  }
-}
+export { playCheerfulChime, playStrongAlert, playDoubleAlert, previewAlertSound };
 window.playCheerfulChime = playCheerfulChime;
-
-export function playStrongAlert() {
-  try {
-    const AudioCtx = window.AudioContext || window.webkitAudioContext;
-    if (!AudioCtx) return;
-    const ctx = new AudioCtx();
-    [0, 0.15, 0.3].forEach((delay) => {
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.type = 'sawtooth';
-      osc.frequency.setValueAtTime(880, ctx.currentTime + delay);
-      osc.frequency.exponentialRampToValueAtTime(1174, ctx.currentTime + delay + 0.1);
-      gain.gain.setValueAtTime(0.35, ctx.currentTime + delay);
-      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + delay + 0.12);
-      osc.connect(gain);
-      gain.connect(ctx.destination);
-      osc.start(ctx.currentTime + delay);
-      osc.stop(ctx.currentTime + delay + 0.12);
-    });
-  } catch (e) {
-    console.warn('Audio play prevented:', e);
-  }
-}
 window.playStrongAlert = playStrongAlert;
+window.playDoubleAlert = playDoubleAlert;
+window.previewAlertSound = previewAlertSound;
 
-export function playDoubleAlert() {
-  try {
-    const AudioCtx = window.AudioContext || window.webkitAudioContext;
-    if (!AudioCtx) return;
-    const ctx = new AudioCtx();
-    [0, 0.18].forEach((delay) => {
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.type = 'triangle';
-      osc.frequency.setValueAtTime(784, ctx.currentTime + delay);
-      osc.frequency.setValueAtTime(987.77, ctx.currentTime + delay + 0.07);
-      gain.gain.setValueAtTime(0.26, ctx.currentTime + delay);
-      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + delay + 0.15);
-      osc.connect(gain);
-      gain.connect(ctx.destination);
-      osc.start(ctx.currentTime + delay);
-      osc.stop(ctx.currentTime + delay + 0.15);
-    });
-  } catch (e) {
-    console.warn('Audio play prevented:', e);
+export function previewSelectedAlertSound() {
+  const sel = document.getElementById('alert-sound-profile-select');
+  const chosen = (sel && sel.value) || _notifPrefs.sound_profile || 'chime';
+  const played = previewAlertSound(chosen);
+  if (window.toast) {
+    window.toast(played ? `Đang phát thử âm báo (${chosen})` : 'Trình duyệt đang tắt âm thanh.', 'info');
   }
 }
-window.playDoubleAlert = playDoubleAlert;
+window.previewSelectedAlertSound = previewSelectedAlertSound;
 
 export function playNotificationSound(typeOrProfile = 'info') {
   const key = String(typeOrProfile || 'info').toLowerCase();
   if (key === 'silent' || key === 'audit_silent') return;
   const isDanger = key === 'danger' || key === 'siren';
   if (!isDanger && (!_notifPrefs.sound_enabled || isInUserQuietHours())) return;
-  if (isDanger) {
-    playStrongAlert();
-  } else if (key === 'warning' || key === 'alert_double') {
-    playDoubleAlert();
-  } else {
-    playCheerfulChime();
-  }
+  const effectiveProfile = (!isDanger && key === 'info' && _notifPrefs.sound_profile)
+    ? _notifPrefs.sound_profile
+    : key;
+  playAlertAudio(effectiveProfile);
 }
 window.playNotificationSound = playNotificationSound;
 
@@ -401,6 +370,8 @@ export function handleIncomingRealtimeNotification(payload) {
 
   const unreadCount = _notificationsCache.filter(n => !n.is_read).length;
   renderNotificationsUI(unreadCount, _notificationsCache, _activeNotifFilter);
+
+  if (payload && payload.silent_update === true) return;
 
   const soundProfile = (payload && payload.sound_profile) || row.sound_profile || row.severity || row.type || 'info';
   playNotificationSound(soundProfile);
@@ -422,10 +393,6 @@ window.handleIncomingRealtimeNotification = handleIncomingRealtimeNotification;
 
 export async function readSingleNotification(id) {
   try {
-    const item = _notificationsCache.find(n => n.id === id);
-    if (item) {
-      playNotificationSound(item.sound_profile || item.type);
-    }
     await api(`/notifications/${id}/read`, { method: 'PUT' });
     loadNotifications();
   } catch (err) {

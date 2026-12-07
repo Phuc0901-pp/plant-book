@@ -125,7 +125,9 @@ async function sendFcmPushToUser(userId, payload = {}, opts = {}) {
   const fetchImpl = opts.fetchImpl || fetch;
   const accessToken = opts.accessToken || await getAccessToken(cfg, fetchImpl);
   const severity = String(payload.severity || 'info').toLowerCase();
-  const channelId = severity === 'danger' ? 'tanbao_critical_alerts' : 'tanbao_general_updates';
+  const channelId = severity === 'danger' ? 'tbsg_critical_alerts' : 'tbsg_general_updates';
+  const dedupKey = payload.dedup_key ? String(payload.dedup_key).slice(0, 64) : '';
+  const soundProfile = String(payload.sound_profile || (severity === 'danger' ? 'siren' : (severity === 'warning' ? 'alert_double' : 'chime')));
   const endpoint = `https://fcm.googleapis.com/v1/projects/${encodeURIComponent(cfg.projectId)}/messages:send`;
 
   let sent = 0;
@@ -148,14 +150,30 @@ async function sendFcmPushToUser(userId, payload = {}, opts = {}) {
         },
         data: {
           severity,
+          sound_profile: soundProfile,
           event_code: String(payload.event_code || 'SYSTEM_EVENT'),
           url: String(payload.url || '/user/'),
-          target_user_id: String(targetUserId)
+          target_user_id: String(targetUserId),
+          notification_id: payload.notification_id ? String(payload.notification_id) : '',
+          farm_id: payload.farm_id ? String(payload.farm_id) : '',
+          rule_id: payload.rule_id ? String(payload.rule_id) : '',
+          dedup_key: dedupKey,
+          event_time: String(payload.event_time || new Date().toISOString())
         },
         android: {
           priority: severity === 'danger' ? 'HIGH' : 'NORMAL',
+          ...(dedupKey ? { collapse_key: dedupKey } : {}),
           notification: {
             channel_id: channelId
+          }
+        },
+        apns: {
+          headers: dedupKey ? { 'apns-collapse-id': dedupKey } : {},
+          payload: {
+            aps: {
+              sound: soundProfile === 'silent' ? undefined : 'default',
+              'interruption-level': severity === 'danger' ? 'time-sensitive' : 'active'
+            }
           }
         }
       }

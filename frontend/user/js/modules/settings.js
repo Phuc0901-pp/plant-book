@@ -246,8 +246,8 @@ export function addConditionRow(data = null) {
         </select>
 
         <div class="cond-custom-fields" style="display:${isCustom ? 'flex' : 'none'}; gap:6px;">
-          <input type="text" class="cond-custom-name" value="${customName}" placeholder="Tên chỉ số (VD: CO2)" oninput="updateRuleConditionsSummary()" style="flex:1; padding:8px 10px; border:1.5px solid #cbd5e1; border-radius:8px; font-size:12px; font-weight:600; outline:none;" />
-          <input type="text" class="cond-custom-unit" value="${customUnit}" placeholder="Đơn vị (ppm)" oninput="onCustomUnitInput('${rowId}')" style="width:75px; padding:8px 8px; border:1.5px solid #cbd5e1; border-radius:8px; font-size:12px; font-weight:700; outline:none; text-align:center;" />
+          <input type="text" class="cond-custom-name" value="${esc(customName)}" placeholder="Tên chỉ số (VD: CO2)" oninput="updateRuleConditionsSummary()" style="flex:1; padding:8px 10px; border:1.5px solid #cbd5e1; border-radius:8px; font-size:12px; font-weight:600; outline:none;" />
+          <input type="text" class="cond-custom-unit" value="${esc(customUnit)}" placeholder="Đơn vị (ppm)" oninput="onCustomUnitInput('${rowId}')" style="width:75px; padding:8px 8px; border:1.5px solid #cbd5e1; border-radius:8px; font-size:12px; font-weight:700; outline:none; text-align:center;" />
         </div>
       </div>
 
@@ -377,7 +377,9 @@ export function getConditionsFromUI() {
     const devKey = r.querySelector('.cond-device')?.value || 'soil';
     const isCustom = devKey === 'custom';
     const operator = r.querySelector('.cond-operator')?.value || '<';
-    const thresholdVal = parseFloat(r.querySelector('.cond-value')?.value) || 0;
+    const rawVal = r.querySelector('.cond-value')?.value;
+    const parsedVal = parseFloat(rawVal);
+    const thresholdVal = Number.isFinite(parsedVal) ? parsedVal : NaN;
 
     if (isCustom) {
       const customName = r.querySelector('.cond-custom-name')?.value.trim() || 'Chỉ số tự nhập';
@@ -450,15 +452,29 @@ export function renderThresholdRulesUI(rules) {
 
   if (!rules || rules.length === 0) {
     container.innerHTML = `
-      <div style="background:#ffffff; border:2px dashed #cbd5e1; border-radius:18px; padding:36px 20px; text-align:center;">
-        <i data-lucide="bell" class="lucide-sm" style="font-size:36px; color:#cbd5e1; margin-bottom:12px; display:block;"></i>
-        <h4 style="margin:0 0 6px 0; color:#334155; font-size:16px; font-weight:800;">Chưa có quy tắc cài đặt thông báo tự động nào</h4>
-        <p style="margin:0 0 18px 0; color:#64748b; font-size:13px;">Bấm nút bên dưới để khởi tạo quy tắc Cảnh báo, Khuyến cáo hoặc Thông báo tự động.</p>
-        <button onclick="openAddThresholdRuleModal()" style="background:linear-gradient(135deg, #10b981, #047857); color:white; border:none; padding:10px 22px; font-size:13.5px; font-weight:800; border-radius:12px; cursor:pointer; box-shadow:0 4px 14px rgba(16,185,129,0.35);">
-          + Thêm quy tắc đầu tiên
+      <div style="background:#ffffff; border:1.5px dashed #cbd5e1; border-radius:18px; padding:32px 20px; text-align:center;">
+        <div style="width:48px; height:48px; border-radius:14px; background:#ecfdf5; color:#059669; display:inline-flex; align-items:center; justify-content:center; margin-bottom:12px;">
+          <i data-lucide="bell-ring" class="lucide-sm" aria-hidden="true"></i>
+        </div>
+        <h4 style="margin:0 0 6px 0; color:#0f172a; font-size:16px; font-weight:800;">Chưa có quy tắc cảnh báo tự động nào</h4>
+        <p style="margin:0 0 16px 0; color:#475569; font-size:13px;">Chọn nhanh 1 mẫu chuẩn nông nghiệp bên dưới hoặc tự tạo quy tắc ngưỡng riêng.</p>
+        <div style="display:flex; justify-content:center; flex-wrap:wrap; gap:8px; margin-bottom:16px;">
+          <button type="button" onclick="applyQuickThresholdTemplate('soil_dry')" style="min-height:44px; padding:8px 14px; border-radius:10px; border:1.5px solid #fecaca; background:#fef2f2; color:#b91c1c; font-size:12.5px; font-weight:800; cursor:pointer; display:inline-flex; align-items:center; gap:6px;">
+            <i data-lucide="droplets" class="lucide-sm" aria-hidden="true"></i> Độ ẩm đất &lt; 50%
+          </button>
+          <button type="button" onclick="applyQuickThresholdTemplate('air_humid')" style="min-height:44px; padding:8px 14px; border-radius:10px; border:1.5px solid #fed7aa; background:#fff7ed; color:#c2410c; font-size:12.5px; font-weight:800; cursor:pointer; display:inline-flex; align-items:center; gap:6px;">
+            <i data-lucide="cloud-rain" class="lucide-sm" aria-hidden="true"></i> Độ ẩm không khí &ge; 80%
+          </button>
+          <button type="button" onclick="applyQuickThresholdTemplate('heat_stress')" style="min-height:44px; padding:8px 14px; border-radius:10px; border:1.5px solid #fecaca; background:#fef2f2; color:#b91c1c; font-size:12.5px; font-weight:800; cursor:pointer; display:inline-flex; align-items:center; gap:6px;">
+            <i data-lucide="thermometer" class="lucide-sm" aria-hidden="true"></i> Nhiệt độ cao &ge; 38°C
+          </button>
+        </div>
+        <button type="button" onclick="openAddThresholdRuleModal()" style="min-height:44px; background:linear-gradient(135deg, #10b981, #047857); color:white; border:none; padding:10px 22px; font-size:13.5px; font-weight:800; border-radius:12px; cursor:pointer; box-shadow:0 4px 14px rgba(16,185,129,0.3); display:inline-flex; align-items:center; gap:8px;">
+          <i data-lucide="plus-circle" class="lucide-sm" aria-hidden="true"></i> Thêm quy tắc đầu tiên
         </button>
       </div>
     `;
+    if (window.lucide) lucide.createIcons();
     return;
   }
 
@@ -521,7 +537,10 @@ export function renderThresholdRulesUI(rules) {
               </span>
 
               <span class="badge" style="background:#e0f2fe; color:#0369a1; border:1px solid #bae6fd; font-size:11px; font-weight:700;">
-                <i data-lucide="sprout" class="lucide-sm"></i> ${r.action_type || 'Canh tác'}
+                <i data-lucide="sprout" class="lucide-sm" aria-hidden="true"></i> ${esc(r.action_type || 'Canh tác')}
+              </span>
+              <span class="badge" style="background:#f1f5f9; color:#334155; border:1px solid #cbd5e1; font-size:11px; font-weight:700;">
+                <i data-lucide="timer" class="lucide-sm" aria-hidden="true"></i> ${r.frequency === 'hourly' ? 'Cooldown 1 giờ' : (r.frequency === 'once_per_day' || r.frequency === 'daily' ? 'Cooldown 1 ngày' : 'Cooldown 60s')}
               </span>
 
               ${r.check_offline_iot ? `<span class="badge" style="background:#fee2e2; color:#991b1b; border:1px solid #fca5a5; font-size:10.5px; font-weight:800;"><i data-lucide="radio" class="lucide-sm"></i> Quét IoT Offline/0</span>` : ''}
@@ -555,7 +574,7 @@ export function renderThresholdRulesUI(rules) {
             ` : ''}
 
             <p style="margin:6px 0 0 0; font-size:13px; color:#334155; line-height:1.55; background:${st.bg}; padding:10px 14px; border-radius:12px; border:1px solid ${st.border}; border-left:4px solid ${st.badgeText};">
-              <strong>Nội dung thông báo tự động:</strong> ${r.action_recommendation}
+              <strong>Nội dung thông báo tự động:</strong> ${esc(r.action_recommendation || '')}
             </p>
           </div>
 
@@ -849,6 +868,10 @@ export async function saveThresholdRule(e) {
   }
 
   const conditions = getConditionsFromUI();
+  if (conditions.some((c) => !Number.isFinite(c.threshold_value))) {
+    toast('Vui lòng nhập giá trị ngưỡng là số hợp lệ.', 'error');
+    return;
+  }
   const primaryCond = conditions[0] || {
     metric_key: 'soil_moisture_10cm',
     operator: '<',
@@ -893,6 +916,62 @@ export async function saveThresholdRule(e) {
   }
 }
 window.saveThresholdRule = saveThresholdRule;
+
+export async function applyQuickThresholdTemplate(tplKey) {
+  const templates = {
+    soil_dry: {
+      title: 'Cảnh báo Độ ẩm đất tầng 10cm xuống thấp',
+      category_type: 'danger',
+      alert_level: 'danger',
+      metric_key: 'soil_moisture_10cm',
+      operator: '<',
+      threshold_value: 50,
+      action_type: 'Tưới nước',
+      action_recommendation: 'Độ ẩm đất tầng 10cm dưới 50%. Khuyến nghị tưới bổ sung đến khi độ ẩm đạt >= 50%.',
+      frequency: 'hourly',
+      match_type: 'AND',
+      conditions_json: [{ device_source: 'soil', is_custom: false, metric_key: 'soil_moisture_10cm', metric_name: 'Độ ẩm đất tầng 10cm', operator: '<', threshold_value: 50, unit: '%' }]
+    },
+    air_humid: {
+      title: 'Khuyến cáo phòng nấm bệnh khi độ ẩm không khí cao',
+      category_type: 'warning',
+      alert_level: 'warning',
+      metric_key: 'air_humidity',
+      operator: '>=',
+      threshold_value: 80,
+      action_type: 'Phun thuốc',
+      action_recommendation: 'Độ ẩm không khí >= 80%. Kiểm tra vườn và phun phòng nấm theo hướng dẫn VietGAP.',
+      frequency: 'once_per_day',
+      match_type: 'AND',
+      conditions_json: [{ device_source: 'air', is_custom: false, metric_key: 'air_humidity', metric_name: 'Độ ẩm không khí', operator: '>=', threshold_value: 80, unit: '%' }]
+    },
+    heat_stress: {
+      title: 'Cảnh báo Sốc nhiệt cao >= 38°C',
+      category_type: 'danger',
+      alert_level: 'danger',
+      metric_key: 'air_temp',
+      operator: '>=',
+      threshold_value: 38,
+      action_type: 'Tưới nước',
+      action_recommendation: 'Nhiệt độ không khí vượt 38°C. Tăng cường che mát và tưới giữ ẩm gốc kịp thời.',
+      frequency: 'hourly',
+      match_type: 'AND',
+      conditions_json: [{ device_source: 'air', is_custom: false, metric_key: 'air_temp', metric_name: 'Nhiệt độ không khí', operator: '>=', threshold_value: 38, unit: '°C' }]
+    }
+  };
+  const tpl = templates[tplKey];
+  if (!tpl) return;
+  try {
+    const res = await api('/notifications/rules', { method: 'POST', body: JSON.stringify(tpl) });
+    if (res && res.success) {
+      toast('Đã khởi tạo quy tắc mẫu thành công!', 'success');
+      loadThresholdRules();
+    }
+  } catch (err) {
+    toast('Không thể khởi tạo quy tắc mẫu: ' + err.message, 'error');
+  }
+}
+window.applyQuickThresholdTemplate = applyQuickThresholdTemplate;
 
 export async function toggleThresholdRuleEnabled(id, isEnabled) {
   try {

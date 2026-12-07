@@ -60,6 +60,8 @@ require('./suites/56_gs1_seo_ssr_resolver.test');
 require('./suites/57_gs1_epcis_outbox_worker.test');
 require('./suites/58_gs1_linktype_nfc_and_web_routers.test');
 require('./suites/59_iot_commercial_qc_grid_2027.test');
+require('./suites/60_alert_threshold_iso_gs1.test');
+require('./suites/61_alert_dedup_fcm_parity.test');
 
 async function main() {
   try {

@@ -77,7 +77,7 @@ describe('Suite 51: FCM HTTP v1 Native Push, Notification Retry/DLQ, Restore Dri
     expect(res.sent).toBe(1);
     expect(res.failed).toBe(1);
     expect(res.deactivated).toBe(1);
-    expect(fcmCalls.every(c => c.target === '55' && c.channel === 'tanbao_critical_alerts')).toBe(true);
+    expect(fcmCalls.every(c => c.target === '55' && c.channel === 'tbsg_critical_alerts')).toBe(true);
     expect(deactivatedIds).toEqual([{ id: 11, userId: 55 }]);
   });
 
