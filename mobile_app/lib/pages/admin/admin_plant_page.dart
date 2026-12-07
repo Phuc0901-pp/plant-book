@@ -747,7 +747,7 @@ class _AdminPlantPageState extends State<AdminPlantPage> {
                     children: [
                       Expanded(
                         child: DropdownButtonFormField<String?>(
-                          initialValue: allCustomerGroups.any(
+                          value: allCustomerGroups.any(
                             (c) => c.customerKey == _selectedCustomerKey,
                           )
                               ? _selectedCustomerKey
@@ -793,7 +793,7 @@ class _AdminPlantPageState extends State<AdminPlantPage> {
                       const SizedBox(width: AdminTokens.sp8),
                       Expanded(
                         child: DropdownButtonFormField<String?>(
-                          initialValue: availableFarmOptions.any(
+                          value: availableFarmOptions.any(
                             (f) => f.farmKey == _selectedFarmKey,
                           )
                               ? _selectedFarmKey

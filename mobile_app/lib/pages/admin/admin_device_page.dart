@@ -725,7 +725,7 @@ class _AdminDevicePageState extends State<AdminDevicePage> {
                         _buildLabeledField(
                           label: 'Trang trại áp dụng *',
                           child: DropdownButtonFormField<int>(
-                            initialValue: selectedFarmId,
+                            value: selectedFarmId,
                             isExpanded: true,
                             decoration: _inputDecoration(
                               hint: 'Chọn trang trại',
@@ -1338,7 +1338,7 @@ class _AdminDevicePageState extends State<AdminDevicePage> {
                           clipBehavior: Clip.antiAlias,
                           child: SwitchListTile.adaptive(
                             value: isActive,
-                            activeThumbColor: AdminTokens.brandDark,
+                            activeColor: AdminTokens.brandDark,
                             onChanged: isSaving
                                 ? null
                                 : (val) => setSheetState(() => isActive = val),
@@ -1949,7 +1949,7 @@ class _AdminDevicePageState extends State<AdminDevicePage> {
           ),
           const SizedBox(height: AdminTokens.sp8),
           DropdownButtonFormField<String>(
-            initialValue: _sanitizeChartType(field.chartType),
+            value: _sanitizeChartType(field.chartType),
             isExpanded: true,
             decoration: _compactInputDecoration(
               label: 'Dữ liệu Đồ thị',

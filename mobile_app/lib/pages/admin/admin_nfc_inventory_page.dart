@@ -310,7 +310,7 @@ class _AdminNfcInventoryPageState extends State<AdminNfcInventoryPage> {
                     ),
                     const SizedBox(height: AdminTokens.sp16),
                     DropdownButtonFormField<int>(
-                      initialValue: selectedFarm.id,
+                      value: selectedFarm.id,
                       isExpanded: true,
                       decoration: InputDecoration(
                         labelText: 'Trang trại nhận thẻ *',

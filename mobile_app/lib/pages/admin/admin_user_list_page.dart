@@ -139,7 +139,7 @@ class _AdminUserListPageState extends State<AdminUserListPage> {
                       ),
                       const SizedBox(height: AdminTokens.sp12),
                       DropdownButtonFormField<String>(
-                        initialValue: role,
+                        value: role,
                         decoration: InputDecoration(
                           labelText: 'Vai trò',
                           border: OutlineInputBorder(
