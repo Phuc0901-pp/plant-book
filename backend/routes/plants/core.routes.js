@@ -63,7 +63,13 @@ router.get('/', auth, async (req, res) => {
         LEFT JOIN users u ON u.id = p.created_by
         LEFT JOIN farms f ON f.id = p.farm_id
         LEFT JOIN users fu ON fu.id = f.user_id
-        LEFT JOIN users fu_assigned ON fu_assigned.farm_id = f.id AND fu_assigned.role != 'admin'
+        LEFT JOIN LATERAL (
+          SELECT id, full_name
+          FROM users
+          WHERE farm_id = f.id AND role != 'admin'
+          ORDER BY (parent_user_id IS NOT NULL) ASC, id ASC
+          LIMIT 1
+        ) fu_assigned ON true
         LEFT JOIN LATERAL (
           SELECT pl.log_type as last_care_type,
                  TO_CHAR(pl.log_date, 'YYYY-MM-DD') as last_care_date,

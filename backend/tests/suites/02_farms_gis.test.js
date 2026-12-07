@@ -184,12 +184,15 @@ describe('Suite 2: Farms Management, GIS Spatial Algorithms & VietGAP PUC Code',
     const fs = require('fs');
     const path = require('path');
     const farmsSrc = fs.readFileSync(path.join(__dirname, '../../routes/farms.js'), 'utf8');
+    const plantsSrc = fs.readFileSync(path.join(__dirname, '../../routes/plants/core.routes.js'), 'utf8');
     const usersSrc = fs.readFileSync(path.join(__dirname, '../../routes/users.js'), 'utf8');
 
     expect(/LEFT\s+JOIN\s+users\s+u_assigned/i.test(farmsSrc)).toBe(false);
+    expect(/LEFT\s+JOIN\s+users\s+fu_assigned/i.test(plantsSrc)).toBe(false);
     const lateralMatches = farmsSrc.match(/LEFT\s+JOIN\s+LATERAL\s*\(/gi) || [];
     expect(lateralMatches.length).toBeGreaterThanOrEqual(3);
     expect(/ORDER BY \(parent_user_id IS NOT NULL\) ASC,\s*id ASC\s+LIMIT 1/i.test(farmsSrc)).toBe(true);
+    expect(/ORDER BY \(parent_user_id IS NOT NULL\) ASC,\s*id ASC\s+LIMIT 1/i.test(plantsSrc)).toBe(true);
     expect(usersSrc.includes("delCacheByPattern('farms_user_')")).toBe(true);
   });
 
