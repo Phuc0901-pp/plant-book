@@ -419,51 +419,68 @@ export function renderPriorityAlertsCenter(plants = [], recentLogs = []) {
 }
 
 let _autoRefreshInterval = null;
+let _dashboardInFlight = null;
+let _lastDashboardLoadAt = 0;
 
 export function initAutoRefreshTimer() {
   if (_autoRefreshInterval) clearInterval(_autoRefreshInterval);
   _autoRefreshInterval = setInterval(() => {
     const isDocVisible = (document.visibilityState === 'visible');
+    const isHomeActive = document.getElementById('page-home')?.classList.contains('active');
     const careModal = document.getElementById('care-modal');
     const isCareOpen = careModal && careModal.style.display !== 'none' && getComputedStyle(careModal).display !== 'none';
     const isEditing = Boolean(window._activeEditLogId);
 
-    if (isDocVisible && !isCareOpen && !isEditing) {
-      console.log('🔄 [Dashboard] Tự động tải lại dữ liệu ngầm (15 phút/lần) mượt mà...');
-      loadUserDashboard(true );
+    if (isDocVisible && isHomeActive && !isCareOpen && !isEditing) {
+      loadUserDashboard(true);
     }
   }, 15 * 60 * 1000);
 }
 
-export async function loadUserDashboard(isSilent = false) {
-  try {
-    const [farms, plants, recentLogs, configs, profile] = await Promise.all([
-      api('/farms'),
-      api('/plants'),
-      api('/plants/logs/recent?days=3'),
-      api('/config'),
-      api('/auth/me').catch(() => null)
-    ]);
+export async function loadUserDashboard(isSilent = false, opts = {}) {
+  if (opts?.skipIfFresh && _lastDashboardLoadAt && Date.now() - _lastDashboardLoadAt < 15000 && window._allPlantsCache) {
+    return;
+  }
+  if (_dashboardInFlight) return _dashboardInFlight;
 
+  _dashboardInFlight = (async () => {
+  try {
     let activeUser = currentUser || {};
     try {
       if (!activeUser.email && !activeUser.phone) {
         activeUser = JSON.parse(localStorage.getItem('user') || '{}');
       }
     } catch (_) {}
+
+    const needProfile = !activeUser?.id;
+    const [farms, plants, allLogs, configs, profile] = await Promise.all([
+      api('/farms'),
+      api('/plants'),
+      api('/plants/logs/recent?days=30').catch(err => {
+        console.warn('Lỗi tải lịch sử 30 ngày:', err);
+        return [];
+      }),
+      api('/config'),
+      needProfile ? api('/auth/me').catch(() => null) : Promise.resolve(null)
+    ]);
+
     if (profile) {
       activeUser = { ...activeUser, ...profile };
       localStorage.setItem('user', JSON.stringify(activeUser));
     }
 
-    const allLogs = await api('/plants/logs/recent?days=30').catch(err => {
-      console.warn('Lỗi tải lịch sử 30 ngày:', err);
-      return [];
-    });
+    const cutoffMs = Date.now() - 3 * 24 * 60 * 60 * 1000;
+    const recentLogs = Array.isArray(allLogs)
+      ? allLogs.filter(l => {
+          const t = Date.parse(l?.log_date || l?.created_at || '');
+          return !Number.isFinite(t) || t >= cutoffMs;
+        })
+      : [];
 
     _configsCache = configs;
     window._allConfigsCache = configs;
     window._allPlantsCache  = plants;
+    _lastDashboardLoadAt = Date.now();
 
     setPlantsCache(plants);
     setFarmsCache(farms);
@@ -517,5 +534,12 @@ export async function loadUserDashboard(isSilent = false) {
     if (!isSilent) {
       toast('Lỗi tải dữ liệu: ' + err.message, 'error');
     }
+  } finally {
+    _dashboardInFlight = null;
+    if (window.LucianRouteLoader && typeof window.LucianRouteLoader.done === 'function') {
+      window.LucianRouteLoader.done();
+    }
   }
+  })();
+  return _dashboardInFlight;
 }

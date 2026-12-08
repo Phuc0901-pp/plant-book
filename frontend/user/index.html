@@ -22,6 +22,7 @@
   <meta http-equiv="Pragma" content="no-cache">
   <meta http-equiv="Expires" content="0">
   <script>
+try { if (localStorage.getItem('pb_token')) document.documentElement.classList.add('pb-booting'); } catch (_) {}
 window.onerror = function(message, source, lineno, colno, error) {
       const msg = String(message || '');
       const src = String(source || '');
@@ -101,6 +102,7 @@ window.onerror = function(message, source, lineno, colno, error) {
   <script src="/assets/vendor/hammer.min.js?v=v1.3.7-7953631f" defer></script>
   <script src="/assets/vendor/chartjs-plugin-zoom.min.js?v=v1.3.7-503c7098" defer></script>
   <link rel="stylesheet" href="/assets/css/tokens.css?v=v1.3.7-51b24171">
+  <link rel="stylesheet" href="/user/css/lucian-route-loader.css?v=v1.3.7-b50ea483">
   <link rel="stylesheet" href="/user/css/user-layout.css?v=v1.3.7-84c3a43e">
   <link rel="stylesheet" href="/user/css/plants-iot.css?v=v1.3.7-30e82e6d">
   <link rel="stylesheet" href="/assets/css/u417-collapsible-sidebar.css?v=v1.3.7-7efeb6c5">
@@ -279,6 +281,18 @@ window.onerror = function(message, source, lineno, colno, error) {
 </head>
 
 <body>
+
+<!-- Lucian UX/UI Prompt #083 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#083 -->
+<div id="lucian-route-loader" class="ux u083-bar" aria-hidden="true">
+  <div class="u083-trk" role="progressbar" aria-label="Đang đồng bộ trang" aria-valuemin="0" aria-valuemax="100">
+    <span class="u083-seg a"></span>
+    <span class="u083-seg b"></span>
+    <span class="u083-fill"></span>
+  </div>
+</div>
+<div id="lucian-boot-veil" aria-live="polite">
+  <span>Đang khôi phục phiên làm việc Sổ Nông...</span>
+</div>
 
 <div id="login-page">
 
@@ -7004,7 +7018,8 @@ if ('serviceWorker' in navigator) {
   });
 }
 </script>
-<script type="module" src="/user/js/auth.js?v=v1.3.7-02075660"></script>
+<script src="/user/js/core/lucian-route-loader.js?v=v1.3.7-44619c63"></script>
+<script type="module" src="/user/js/auth.js?v=v1.3.7-e6537bed"></script>
 
 <script type="module" src="/user/js/app.js?v=v1.3.7-4f3c5f63"></script>
 <script src="/user/js/router.js?v=v1.3.7-f337182b"></script>

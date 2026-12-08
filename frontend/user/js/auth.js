@@ -159,6 +159,9 @@ export async function logout() {
   const loginPage = document.getElementById('login-page');
   if (app)       app.style.display       = 'none';
   if (loginPage) loginPage.style.display = 'flex';
+  if (window.LucianRouteLoader && typeof window.LucianRouteLoader.done === 'function') {
+    window.LucianRouteLoader.done();
+  }
   if (typeof window.renderMascot === 'function') {
     window.renderMascot();
   }
@@ -175,8 +178,9 @@ function showApp() {
 
   if (typeof window.refreshIcons === 'function') {
     window.refreshIcons();
-    setTimeout(window.refreshIcons, 50);
-    setTimeout(window.refreshIcons, 250);
+  }
+  if (window.LucianRouteLoader && typeof window.LucianRouteLoader.done === 'function') {
+    window.LucianRouteLoader.done();
   }
 
   const user = currentUser;
@@ -223,6 +227,9 @@ function showApp() {
 window.addEventListener('load', async () => {
   resetLoginBtnState();
   if (!token) {
+    if (window.LucianRouteLoader && typeof window.LucianRouteLoader.done === 'function') {
+      window.LucianRouteLoader.done();
+    }
     if (window.location.pathname.startsWith('/usr-') || window.location.pathname.startsWith('/user') || window.location.search || window.location.hash) {
       window.history.replaceState({}, document.title, '/user');
     }

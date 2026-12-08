@@ -115,10 +115,31 @@ export function showPage(page, updateHash = true) {
   const section = document.getElementById(`page-${targetPage}`);
   if (section) section.classList.add('active');
 
-  if (typeof window.refreshIcons === 'function') {
+  if (typeof window.lucide?.createIcons === 'function' && section) {
+    try { window.lucide.createIcons({ root: section }); } catch (_) {}
+  } else if (typeof window.refreshIcons === 'function') {
     window.refreshIcons();
-    setTimeout(window.refreshIcons, 40);
-    setTimeout(window.refreshIcons, 250);
+  }
+
+  ['cockpit-farm-popover', 'cockpit-farms-dropdown', 'notif-dropdown', 'notification-panel'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.style.display = 'none';
+  });
+  document.querySelectorAll('.dropdown-menu.open').forEach(el => el.classList.remove('open'));
+  if (targetPage !== 'myplants') {
+    const dv = document.getElementById('farm-detail-view');
+    const mv = document.getElementById('farm-master-view');
+    if (dv && dv.style.display !== 'none') dv.style.display = 'none';
+    if (mv) mv.style.display = '';
+  }
+
+  window.scrollTo(0, 0);
+  const mainEl = document.querySelector('.main');
+  const contentEl = document.querySelector('.content');
+  if (mainEl) mainEl.scrollTop = 0;
+  if (contentEl) contentEl.scrollTop = 0;
+  if (window.LucianRouteLoader && typeof window.LucianRouteLoader.pulse === 'function') {
+    window.LucianRouteLoader.pulse();
   }
 
   const navKey = targetPage === 'myplants' ? 'myplants' : targetPage;
@@ -138,10 +159,13 @@ export function showPage(page, updateHash = true) {
   }
 
   if (targetPage === 'home') {
-    if (typeof window.loadUserDashboard === 'function') window.loadUserDashboard();
+    if (typeof window.loadUserDashboard === 'function') window.loadUserDashboard(false, { skipIfFresh: true });
   }
 
   if (targetPage === 'myplants' || targetPage === 'farms') {
+    if ((!window._allPlantsCache || window._allPlantsCache.length === 0) && typeof window.loadUserDashboard === 'function') {
+      window.loadUserDashboard(true, { skipIfFresh: true });
+    }
     import('../modules/map.js').then(mapModule => {
       if (mapModule.userMap) {
         setTimeout(() => {
@@ -230,9 +254,11 @@ export function handleRouteFromHash() {
 
 window.handleRouteFromHash = handleRouteFromHash;
 window.addEventListener('hashchange', handleRouteFromHash);
-window.addEventListener('popstate', handleRouteFromHash);
+window.addEventListener('popstate', () => {
+  if (!window.UserRouter || !window.UserRouter._ownsPopstate) handleRouteFromHash();
+});
 window.addEventListener('DOMContentLoaded', () => {
-  handleRouteFromHash();
+  if (!window.UserRouter || !window.UserRouter._ownsPopstate) handleRouteFromHash();
 });
 
 export function toggleMobileSidebar() {

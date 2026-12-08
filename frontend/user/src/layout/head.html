@@ -22,6 +22,7 @@
   <meta http-equiv="Pragma" content="no-cache">
   <meta http-equiv="Expires" content="0">
   <script>
+try { if (localStorage.getItem('pb_token')) document.documentElement.classList.add('pb-booting'); } catch (_) {}
 window.onerror = function(message, source, lineno, colno, error) {
       const msg = String(message || '');
       const src = String(source || '');
@@ -101,6 +102,7 @@ window.onerror = function(message, source, lineno, colno, error) {
   <script src="/assets/vendor/hammer.min.js?v={{APP_VERSION}}" defer></script>
   <script src="/assets/vendor/chartjs-plugin-zoom.min.js?v={{APP_VERSION}}" defer></script>
   <link rel="stylesheet" href="/assets/css/tokens.css?v={{APP_VERSION}}">
+  <link rel="stylesheet" href="/user/css/lucian-route-loader.css?v={{APP_VERSION}}">
   <link rel="stylesheet" href="/user/css/user-layout.css?v={{APP_VERSION}}">
   <link rel="stylesheet" href="/user/css/plants-iot.css?v={{APP_VERSION}}">
   <link rel="stylesheet" href="/assets/css/u417-collapsible-sidebar.css?v={{APP_VERSION}}">

@@ -1,0 +1,81 @@
+/* Lucian UX/UI Prompt #083 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#083 */
+.u083-bar {
+  --ux-accent: #059669;
+  --ux-mint: #10b981;
+  --ux-surface-3: rgba(15, 23, 42, 0.08);
+  --ux-ease: cubic-bezier(.2, .8, .2, 1);
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  z-index: 100001;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity .22s var(--ux-ease);
+}
+.u083-bar.is-active { opacity: 1; }
+.u083-bar .u083-trk {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  background: var(--ux-surface-3);
+  overflow: hidden;
+}
+.u083-bar .u083-seg {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  border-radius: 999px;
+  background: var(--ux-accent);
+  transition: opacity .35s;
+  will-change: left, right, opacity;
+}
+.u083-bar.is-active:not(.is-det) .u083-seg.a { animation: u083-a 1.6s cubic-bezier(.65, .05, .35, 1) infinite; }
+.u083-bar.is-active:not(.is-det) .u083-seg.b { animation: u083-b 1.6s cubic-bezier(.25, .6, .4, 1) .55s infinite; }
+@keyframes u083-a { 0% { left: -35%; right: 100%; } 60% { left: 100%; right: -90%; } 100% { left: 100%; right: -90%; } }
+@keyframes u083-b { 0% { left: -200%; right: 100%; } 60% { left: 107%; right: -8%; } 100% { left: 107%; right: -8%; } }
+.u083-bar .u083-fill {
+  position: absolute;
+  inset: 0;
+  background: var(--ux-accent);
+  transform-origin: 0 50%;
+  transform: scaleX(var(--p, 0));
+  opacity: 0;
+  transition: transform .36s var(--ux-ease), opacity .25s, background-color .3s;
+  will-change: transform, opacity;
+}
+.u083-bar.is-det .u083-seg { opacity: 0; }
+.u083-bar.is-det .u083-fill { opacity: 1; }
+.u083-bar.is-done .u083-fill { background: var(--ux-mint); }
+
+#lucian-boot-veil {
+  position: fixed;
+  inset: 0;
+  z-index: 100000;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  background: #f8fafc;
+  color: #065f46;
+  font-size: 13px;
+  font-weight: 700;
+}
+html.pb-booting #login-page { display: none !important; }
+html.pb-booting #lucian-boot-veil { display: flex; }
+
+.page-section.active {
+  animation: pbPageEnter .16s cubic-bezier(.2, .8, .2, 1) both;
+}
+@keyframes pbPageEnter {
+  from { opacity: 0; transform: translate3d(0, 6px, 0); }
+  to   { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .u083-bar, .u083-bar *, .page-section.active {
+    animation-duration: .001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .001ms !important;
+  }
+}
