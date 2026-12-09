@@ -303,10 +303,64 @@
           </div>
         </div>
 
+        <div style="margin-top: 24px; padding: 20px; background:#ffffff; border: 1.5px solid #cbd5e1; border-radius: 16px; box-shadow: 0 4px 14px rgba(15,23,42,0.04);">
+          <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px;">
+            <div style="display:flex; align-items:center; gap:10px;">
+              <div style="width:40px; height:40px; border-radius:11px; background:#ecfdf5; color:#059669; display:flex; align-items:center; justify-content:center; flex-shrink:0;">
+                <i data-lucide="scale" class="lucide-sm"></i>
+              </div>
+              <div>
+                <h4 style="margin:0 0 2px 0; color:#0f172a; font-size:14.5px; font-weight:800;">Pháp lý &amp; Quyền Riêng Tư</h4>
+                <p style="margin:0; color:#475569; font-size:12.5px;">Xem tài liệu bảo vệ dữ liệu cá nhân (NĐ 13/2023/NĐ-CP) hoặc yêu cầu xóa tài khoản.</p>
+              </div>
+            </div>
+            <div style="display:flex; flex-wrap:wrap; gap:10px;">
+              <a href="/privacy.html" target="_blank" rel="noopener noreferrer" style="min-height:44px; padding:8px 14px; border-radius:10px; border:1.5px solid #cbd5e1; background:#f8fafc; color:#0f172a; font-size:13px; font-weight:700; text-decoration:none; display:inline-flex; align-items:center; gap:6px;">
+                <i data-lucide="shield-check" class="lucide-xs" style="color:#059669;"></i> Chính sách Bảo mật
+              </a>
+              <a href="/terms.html" target="_blank" rel="noopener noreferrer" style="min-height:44px; padding:8px 14px; border-radius:10px; border:1.5px solid #cbd5e1; background:#f8fafc; color:#0f172a; font-size:13px; font-weight:700; text-decoration:none; display:inline-flex; align-items:center; gap:6px;">
+                <i data-lucide="file-text" class="lucide-xs" style="color:#059669;"></i> Điều khoản Sử dụng
+              </a>
+            </div>
+          </div>
+
+          <div class="ux u269-dg">
+            <div>
+              <b>Vùng nguy hiểm: Xóa tài khoản vĩnh viễn</b>
+              <span>Hành động này sẽ thu hồi quyền truy cập ngay lập tức và xóa dữ liệu cá nhân trong vòng 30 ngày.</span>
+            </div>
+            <button type="button" class="u269-dz" onclick="openDeleteAccountModal()">
+              <i data-lucide="trash-2" class="lucide-xs"></i> Yêu cầu Xóa Tài Khoản
+            </button>
+          </div>
+        </div>
+
+        <div class="modal-overlay" id="delete-account-modal" style="display:none" onclick="if(event.target===this)closeDeleteAccountModal()">
+          <div class="ux u269-md" role="alertdialog" aria-modal="true" aria-labelledby="del-acc-modal-title">
+            <h4 id="del-acc-modal-title">
+              <i data-lucide="alert-triangle" class="lucide-sm" style="color:#dc2626;"></i> Xác nhận Yêu cầu Xóa Tài Khoản
+            </h4>
+            <p>Thao tác này không thể hoàn tác. Tài khoản sẽ bị khóa ngay và dữ liệu cá nhân được xử lý xóa trong 30 ngày. Nhập từ xác nhận bên dưới và mật khẩu hiện tại để tiếp tục.</p>
+            <div class="u269-nm" aria-hidden="true"><span>X</span><span>O</span><span>A</span></div>
+            <div class="login-error" id="del-acc-error" style="display:none; margin-top:10px;">
+              <i data-lucide="alert-circle" class="lucide-sm"></i>
+              <span id="del-acc-error-text"></span>
+            </div>
+            <form onsubmit="submitDeleteAccountRequest(event)">
+              <input type="text" id="del-acc-confirm-word" class="u269-in" placeholder="Nhập XOA để xác nhận" autocomplete="off" spellcheck="false" oninput="syncDeleteAccountConfirm()">
+              <input type="password" id="del-acc-password" class="u269-in" placeholder="Nhập mật khẩu hiện tại" autocomplete="current-password" oninput="syncDeleteAccountConfirm()">
+              <div class="u269-bs">
+                <button type="button" class="u269-cx" onclick="closeDeleteAccountModal()">Hủy bỏ</button>
+                <button type="submit" class="u269-go" id="btn-confirm-delete-account" disabled>Xác nhận Xóa Tài Khoản</button>
+              </div>
+            </form>
+          </div>
+        </div>
+
         <div style="margin-top: 24px; padding: 20px; background:#ffffff; border: 1.5px solid #fecaca; border-radius: 16px; text-align: center; box-shadow: 0 4px 14px rgba(239,68,68,0.06);">
           <h4 style="margin:0 0 6px 0; color:#991b1b; font-size:14px; font-weight:800;"><i data-lucide="alert-triangle" class="lucide-sm"></i> Đăng xuất khỏi hệ thống</h4>
           <p style="margin:0 0 14px 0; color:#64748b; font-size:12.5px;">Bấm nút dưới đây để kết thúc phiên làm việc và đăng xuất tài khoản an toàn.</p>
-          <button onclick="logout()" style="width:100%; max-width:360px; background:linear-gradient(135deg, #ef4444, #dc2626); color:white; font-weight:800; font-size:14px; padding:12px 20px; border-radius:12px; border:none; box-shadow:0 4px 14px rgba(239,68,68,0.3); cursor:pointer; display:inline-flex; align-items:center; justify-content:center; gap:8px;">
+          <button onclick="logout()" style="width:100%; max-width:360px; min-height:44px; background:linear-gradient(135deg, #ef4444, #dc2626); color:white; font-weight:800; font-size:14px; padding:12px 20px; border-radius:12px; border:none; box-shadow:0 4px 14px rgba(239,68,68,0.3); cursor:pointer; display:inline-flex; align-items:center; justify-content:center; gap:8px;">
             <i data-lucide="log-out" class="lucide-sm"></i> Đăng xuất tài khoản ngay
           </button>
         </div>

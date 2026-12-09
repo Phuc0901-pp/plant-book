@@ -139,7 +139,7 @@ class ApiService {
           )
           .timeout(AppConcepts.defaultHttpTimeout);
 
-      final data = jsonDecode(response.body);
+      final data = jsonDecode(utf8.decode(response.bodyBytes));
       if (response.statusCode == 200) {
         if (data is Map && data['mfa_required'] == true) {
           return {
@@ -256,7 +256,7 @@ class ApiService {
         Uri.parse('$baseUrl/auth/check-phone?phone=${Uri.encodeComponent(phone)}'),
       ).timeout(const Duration(seconds: 10));
 
-      final data = jsonDecode(response.body);
+      final data = jsonDecode(utf8.decode(response.bodyBytes));
       return {
         'exists': data['exists'] == true,
         'message': data['message'] ?? 'Số điện thoại khả dụng.'
@@ -275,7 +275,7 @@ class ApiService {
         body: jsonEncode(body),
       ).timeout(const Duration(seconds: 15));
 
-      final data = jsonDecode(response.body);
+      final data = jsonDecode(utf8.decode(response.bodyBytes));
       if (response.statusCode == 201 || response.statusCode == 200) {
         return {'success': true, 'message': data['message'] ?? 'Đăng ký thành công!'};
       }
@@ -305,6 +305,50 @@ class ApiService {
         final prefs = await SharedPreferences.getInstance();
         await prefs.remove('pb_token');
       } catch (_) {}
+    }
+  }
+
+  Future<Map<String, dynamic>> requestAccountDeletion({
+    required String password,
+    required String confirmText,
+    String? reason,
+  }) async {
+    try {
+      final bodyJson = jsonEncode({
+        'password': password,
+        'confirm_text': confirmText,
+        'reason': reason,
+      });
+      final headers = await _getHeaders(
+        method: 'POST',
+        endpointPath: '/api/auth/delete-account',
+        bodyJson: bodyJson,
+      );
+      final response = await _httpClient
+          .post(
+            Uri.parse('$baseUrl/auth/delete-account'),
+            headers: headers,
+            body: bodyJson,
+          )
+          .timeout(AppConcepts.defaultHttpTimeout);
+      final data = jsonDecode(utf8.decode(response.bodyBytes));
+      if (response.statusCode == 200 || response.statusCode == 202) {
+        return {
+          'success': true,
+          'message': (data is Map ? data['message'] : null) ??
+              'Tài khoản đã được đánh dấu xóa theo quy định.',
+        };
+      }
+      return {
+        'success': false,
+        'message': (data is Map ? (data['error'] ?? data['message']) : null) ??
+            'Yêu cầu xóa tài khoản thất bại.',
+      };
+    } catch (e) {
+      return {
+        'success': false,
+        'message': 'Không thể kết nối đến máy chủ.',
+      };
     }
   }
 
@@ -636,7 +680,7 @@ class ApiService {
           'newPassword': newPassword,
         }),
       );
-      final data = jsonDecode(response.body);
+      final data = jsonDecode(utf8.decode(response.bodyBytes));
       if (response.statusCode == 200) {
         return {'success': true, 'message': data['message'] ?? 'Thành công'};
       }
@@ -807,7 +851,7 @@ class ApiService {
       ).timeout(const Duration(seconds: 5));
 
       if (response.statusCode == 200) {
-        final data = jsonDecode(response.body);
+        final data = jsonDecode(utf8.decode(response.bodyBytes));
         final token = data['token'] as String?;
         if (token != null && token.isNotEmpty) {
           _cachedMapboxToken = token;
@@ -903,7 +947,7 @@ class ApiService {
       final response = await http.Response.fromStream(streamedResponse);
 
       if (response.statusCode == 200 || response.statusCode == 201) {
-        final data = jsonDecode(response.body);
+        final data = jsonDecode(utf8.decode(response.bodyBytes));
         return data['url'] as String?;
       }
       return null;
@@ -1089,10 +1133,10 @@ class ApiService {
           .timeout(AppConcepts.aiChatTimeout);
 
       if (response.statusCode == 200) {
-        final data = jsonDecode(response.body);
+        final data = jsonDecode(utf8.decode(response.bodyBytes));
         return (data['reply'] ?? data['answer']) as String?;
       } else if (response.statusCode == 429) {
-        final data = jsonDecode(response.body);
+        final data = jsonDecode(utf8.decode(response.bodyBytes));
         return data['error'] ??
             '⏳ Thao tác quá nhanh! Giới hạn 50 yêu cầu/giây để bảo vệ hệ thống.';
       }
@@ -1294,7 +1338,7 @@ class ApiService {
       );
       final response = await http.get(url).timeout(const Duration(seconds: 5));
       if (response.statusCode == 200) {
-        final data = jsonDecode(response.body);
+        final data = jsonDecode(utf8.decode(response.bodyBytes));
         final daily = data['daily'] as Map<String, dynamic>?;
         if (daily != null) {
           final times = daily['time'] as List<dynamic>? ?? [];

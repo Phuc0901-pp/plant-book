@@ -59,7 +59,7 @@ function updateExportModalMatchSummary() {
   summaryEl.style.background = '#ecfdf5';
   summaryEl.style.borderColor = '#a7f3d0';
   summaryEl.style.color = '#065f46';
-  summaryEl.textContent = `Đã chọn ${checkedCats.length} hạng mục · Sẵn sàng xuất ${count} nhật ký đạt chuẩn VietGAP / GlobalG.A.P.`;
+  summaryEl.textContent = `Đã chọn ${checkedCats.length} hạng mục · Sẵn sàng xuất ${count} nhật ký hỗ trợ hồ sơ VietGAP / GlobalG.A.P.`;
   return count;
 }
 window.updateExportModalMatchSummary = updateExportModalMatchSummary;

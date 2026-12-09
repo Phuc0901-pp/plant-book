@@ -12,6 +12,8 @@ const { delCacheByPattern } = require('../config/redis');
 const { encodeUserId, decodeUserId } = require('../utils/cryptoId');
 const { generateCsrfToken, invalidateUserAuthCache } = require('../services/authSession.service');
 const { COOKIE_NAMES, CRYPTO_POLICY } = require('../constants/security.constants');
+const auth = require('../middleware/auth');
+const { logAudit } = require('../services/auditLogger');
 const {
   generateBase32Secret,
   verifyTotpCode,
@@ -288,8 +290,19 @@ router.post('/register', async (req, res) => {
       plant_type,
       plant_variety,
       plant_age,
-      farm_area
+      farm_area,
+      consent_accepted,
+      consent_version
     } = req.body;
+
+    if (
+      consent_accepted === false ||
+      String(consent_accepted).toLowerCase() === 'false' ||
+      consent_accepted === 0 ||
+      consent_accepted === null
+    ) {
+      return res.status(400).json({ error: 'Bạn cần đồng ý với Chính sách Bảo mật và Điều khoản Sử dụng để hoàn tất đăng ký.' });
+    }
 
     if (!phone || !phone.trim() || !password || !password.trim()) {
       return res.status(400).json({ error: 'Bước 1: Số điện thoại và mật khẩu là bắt buộc.' });
@@ -325,6 +338,21 @@ router.post('/register', async (req, res) => {
     );
 
     const newUser = userRes.rows[0];
+    const resolvedConsentVersion = String(consent_version || '2026-12-v1').trim().slice(0, 32) || '2026-12-v1';
+    if (consent_accepted === undefined || consent_accepted === true || String(consent_accepted).toLowerCase() === 'true') {
+      await pool.query(
+        'UPDATE users SET consent_accepted_at = NOW(), consent_version = $1 WHERE id = $2',
+        [resolvedConsentVersion, newUser.id]
+      ).catch(() => {});
+      logAudit({
+        actionType: 'LEGAL_CONSENT_ACCEPTED',
+        tableName: 'users',
+        recordId: newUser.id,
+        userId: newUser.id,
+        ipAddress: req.ip,
+        notes: 'version=' + resolvedConsentVersion
+      }).catch(() => {});
+    }
     try {
       const emailBidx = computeBlindIndex(email);
       const phoneBidx = computeBlindIndex(cleanPhone);
@@ -1201,6 +1229,69 @@ router.post('/revoke-all-sessions', require('../middleware/auth'), async (req, r
     });
   } catch (err) {
     res.status(500).json({ error: 'Lỗi thu hồi phiên đăng nhập: ' + err.message });
+  }
+});
+
+router.post('/delete-account', auth, async (req, res) => {
+  try {
+    const { password, confirm_text, reason } = req.body || {};
+    const cleanPassword = password !== undefined && password !== null ? String(password) : '';
+    const cleanConfirm = String(confirm_text || '').trim().toUpperCase();
+    if (!cleanPassword.trim() || cleanConfirm !== 'XOA') {
+      return res.status(400).json({ error: 'Vui lòng nhập mật khẩu hiện tại và xác nhận XOA để xóa tài khoản.' });
+    }
+    if (req.user && req.user.role === 'admin') {
+      return res.status(403).json({ error: 'Tài khoản Quản trị viên hệ thống không thể tự xóa trực tiếp.' });
+    }
+    const userRes = await pool.query(
+      'SELECT id, email, phone, password_hash, role FROM users WHERE id = $1 LIMIT 1',
+      [req.user.id]
+    );
+    if (!userRes || !userRes.rows || userRes.rows.length === 0) {
+      return res.status(404).json({ error: 'Không tìm thấy tài khoản.' });
+    }
+    const userRow = userRes.rows[0];
+    if (userRow.role === 'admin') {
+      return res.status(403).json({ error: 'Tài khoản Quản trị viên hệ thống không thể tự xóa trực tiếp.' });
+    }
+    const passOk = await bcrypt.compare(cleanPassword, userRow.password_hash);
+    if (!passOk) {
+      return res.status(401).json({ error: 'Mật khẩu hiện tại không chính xác.' });
+    }
+    const cleanReason = String(reason || '').trim().slice(0, 500) || null;
+    try {
+      await pool.query(
+        'UPDATE users SET approved = false, token_version = COALESCE(token_version, 1) + 1, deletion_requested_at = NOW(), deletion_reason = $1, updated_at = NOW() WHERE id = $2',
+        [cleanReason, req.user.id]
+      );
+    } catch (_) {
+      await pool.query(
+        'UPDATE users SET approved = false, token_version = COALESCE(token_version, 1) + 1, updated_at = NOW() WHERE id = $1',
+        [req.user.id]
+      );
+    }
+    await invalidateUserAuthCache(req.user.id).catch(() => {});
+    await pool.query('DELETE FROM user_push_subscriptions WHERE user_id = $1', [req.user.id]).catch(() => {});
+    await pool.query('DELETE FROM fcm_tokens WHERE user_id = $1', [req.user.id]).catch(() => {});
+    await delCacheByPattern('users_').catch(() => {});
+    if (typeof res.clearCookie === 'function') {
+      res.clearCookie(COOKIE_NAMES.ADMIN_SESSION, { path: '/' });
+      res.clearCookie(COOKIE_NAMES.CSRF_TOKEN, { path: '/' });
+    }
+    logAudit({
+      actionType: 'ACCOUNT_DELETION_REQUESTED',
+      tableName: 'users',
+      recordId: req.user.id,
+      userId: req.user.id,
+      ipAddress: req.ip,
+      notes: 'User requested account deletion'
+    }).catch(() => {});
+    return res.json({
+      success: true,
+      message: 'Yêu cầu xóa tài khoản đã được ghi nhận. Tài khoản đã bị vô hiệu hóa ngay lập tức và dữ liệu cá nhân sẽ được xóa hoàn tất sau 30 ngày.'
+    });
+  } catch (err) {
+    return res.status(500).json({ error: 'Lỗi yêu cầu xóa tài khoản: ' + err.message });
   }
 });
 

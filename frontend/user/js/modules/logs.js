@@ -1846,7 +1846,7 @@ export function exportLogsToCsv(logs, filename = 'NhatKyCanhTac.csv', meta = {})
     const isPhiViol = Boolean(log.is_phi_violation || d.is_phi_violation);
     const phiUntil = d.phi_until_date || log.phi_until_date || null;
     const logYmd = toLocalYmd(log.log_date || log.created_at);
-    const phiStatus = isPhiViol ? 'VI PHẠM PHI' : (phiUntil && logYmd && logYmd <= String(phiUntil).slice(0, 10) ? 'Đang cách ly PHI' : 'Đạt chuẩn PHI');
+    const phiStatus = isPhiViol ? 'VI PHẠM PHI' : (phiUntil && logYmd && logYmd <= String(phiUntil).slice(0, 10) ? 'Đang cách ly PHI' : 'An toàn PHI');
 
     const dateStr = log.log_date ? new Date(log.log_date).toLocaleDateString('vi-VN') : '';
 
@@ -2071,7 +2071,7 @@ function buildPrintableVietGapReportHtml(logs, meta = {}) {
         </td>
         <td style="text-align:center;">${esc(operatorName)}</td>
         <td style="text-align:center; font-weight:700; color:${(log.is_phi_violation || (log.details && log.details.is_phi_violation)) ? '#dc2626' : '#15803d'};">
-          ${(log.is_phi_violation || (log.details && log.details.is_phi_violation)) ? 'VI PHẠM PHI' : 'Đạt Chuẩn'}
+          ${(log.is_phi_violation || (log.details && log.details.is_phi_violation)) ? 'VI PHẠM PHI' : 'Hợp lệ'}
           ${log.record_hash ? `<div style="font-size:9px; color:#64748b; font-family:monospace;">#${esc(String(log.record_hash).slice(0, 10))}</div>` : ''}
         </td>
       </tr>

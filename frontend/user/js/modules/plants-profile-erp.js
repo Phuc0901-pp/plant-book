@@ -389,7 +389,7 @@ async function _loadErpPlantLogsAndCosts(plantId, plant) {
       const hFruits = parseFloat(details.fruit_count || 0) || 0;
       const hRev = parseFloat(details.price_per_tree || details.total_revenue || log.cost || 0) || 0;
       const hAvgPerFruit = hFruits > 0 ? (hRev > 0 ? Math.round(hRev / hFruits) : parseFloat(details.avg_price_per_fruit || 0) || 0) : 0;
-      const hQuality = details.quality || 'Loại A (Đạt chuẩn xuất khẩu)';
+      const hQuality = details.quality || 'Loại A (Phân loại xuất khẩu)';
 
       totalHarvestRev += hRev;
       totalHarvestFruits += hFruits;

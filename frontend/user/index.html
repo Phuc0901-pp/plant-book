@@ -107,6 +107,7 @@ window.onerror = function(message, source, lineno, colno, error) {
   <link rel="stylesheet" href="/user/css/plants-iot.css?v=v1.3.7-30e82e6d">
   <link rel="stylesheet" href="/assets/css/u417-collapsible-sidebar.css?v=v1.3.7-7efeb6c5">
   <link rel="stylesheet" href="/assets/css/u460-mascot-goo-menu.css?v=v1.3.7-f3871b83">
+  <link rel="stylesheet" href="/assets/css/lucian-legal-ui.css?v=v1.3.7-33cb224f">
 <style>
 .lucide {
     width: calc(1.15em + 4px) !important;
@@ -414,7 +415,15 @@ window.onerror = function(message, source, lineno, colno, error) {
 
       <div class="login-footer-note">
         <i data-lucide="shield-check" class="lucide-sm" style="color:#22c55e;"></i>
-        Bảo mật SSL/TLS &nbsp;·&nbsp; Phát triển & Sở hữu bởi <strong>TBSG Agtech © 2026</strong>
+        Bảo mật SSL/TLS &nbsp;·&nbsp; Phát triển &amp; Sở hữu bởi <strong>TBSG Agtech © 2026</strong>
+      </div>
+      <div style="display:flex; justify-content:center; align-items:center; flex-wrap:wrap; gap:12px; margin-top:10px;">
+        <a href="/privacy.html" target="_blank" rel="noopener noreferrer" style="display:inline-flex; align-items:center; gap:5px; min-height:44px; padding:6px 10px; font-size:12.5px; font-weight:700; color:#047857; text-decoration:underline;">
+          <i data-lucide="shield-check" class="lucide-xs"></i> Chính sách Bảo mật
+        </a>
+        <a href="/terms.html" target="_blank" rel="noopener noreferrer" style="display:inline-flex; align-items:center; gap:5px; min-height:44px; padding:6px 10px; font-size:12.5px; font-weight:700; color:#047857; text-decoration:underline;">
+          <i data-lucide="file-text" class="lucide-xs"></i> Điều khoản Sử dụng
+        </a>
       </div>
     </div>
 
@@ -559,14 +568,50 @@ window.onerror = function(message, source, lineno, colno, error) {
         <div style="background:#eff6ff; border:1.5px solid #93c5fd; color:#1e40af; padding:12px 14px; border-radius:10px; font-size:12px; line-height:1.5; font-weight:500;">
           <i data-lucide="info" class="lucide-sm"></i> <strong>Lưu ý:</strong> Ngay sau khi gửi yêu cầu, tài khoản của bạn sẽ được gửi tới Ban Quản trị. Admin sẽ kiểm tra và kích hoạt tài khoản cho bạn sớm nhất!
         </div>
+
+        <div class="ux u411" id="reg-consent-box">
+          <div class="u411-s">
+            <label class="u411-r u411-all">
+              <input type="checkbox" id="reg-consent-all">
+              <span class="u411-cb" aria-hidden="true">
+                <svg viewBox="0 0 24 24"><circle class="bg" cx="12" cy="12" r="11"/><path class="ck" d="M7.4 12.4l3.1 3.1 6.1-6.6"/><path class="dash" d="M8 12h8"/></svg>
+              </span>
+              <span>Đồng ý tất cả các điều khoản</span>
+            </label>
+            <div class="u411-row">
+              <label class="u411-r" data-req="1">
+                <input type="checkbox" id="reg-consent-privacy">
+                <span class="u411-cb" aria-hidden="true"><svg viewBox="0 0 20 20"><path class="ck" d="M4.6 10.4l3.6 3.6 7.2-7.8"/></svg></span>
+                <span class="u411-tag">Bắt buộc</span>
+                <span class="u411-nm">Chính sách Bảo mật (NĐ 13/2023)</span>
+              </label>
+              <a href="/privacy.html" target="_blank" rel="noopener noreferrer" class="u411-v" aria-label="Xem Chính sách Bảo mật" title="Xem Chính sách Bảo mật">
+                <i data-lucide="external-link" class="lucide-xs"></i>
+              </a>
+            </div>
+            <div class="u411-row">
+              <label class="u411-r" data-req="1">
+                <input type="checkbox" id="reg-consent-terms">
+                <span class="u411-cb" aria-hidden="true"><svg viewBox="0 0 20 20"><path class="ck" d="M4.6 10.4l3.6 3.6 7.2-7.8"/></svg></span>
+                <span class="u411-tag">Bắt buộc</span>
+                <span class="u411-nm">Điều khoản Sử dụng Dịch vụ</span>
+              </label>
+              <a href="/terms.html" target="_blank" rel="noopener noreferrer" class="u411-v" aria-label="Xem Điều khoản Sử dụng" title="Xem Điều khoản Sử dụng">
+                <i data-lucide="external-link" class="lucide-xs"></i>
+              </a>
+            </div>
+          </div>
+          <p class="u411-live" role="status"></p>
+        </div>
       </div>
 
     </div>
 
     <div class="modal-footer" style="padding:16px 20px; display:flex; justify-content:space-between; align-items:center; background:#f8fafc; border-top:1px solid #e2e8f0; flex-shrink:0;">
-      <button class="btn btn-secondary" id="reg-prev-btn" onclick="prevRegStep()" style="display:none; padding:10px 18px; font-weight:600; border-radius:10px;"><i data-lucide="arrow-left" class="lucide-sm"></i> Quay lại</button>
+      <button class="btn btn-secondary" id="reg-prev-btn" onclick="prevRegStep()" style="display:none; min-height:44px; padding:10px 18px; font-weight:600; border-radius:10px;"><i data-lucide="arrow-left" class="lucide-sm"></i> Quay lại</button>
       <div style="flex:1;"></div>
-      <button class="btn btn-primary" id="reg-next-btn" onclick="nextRegStep()" style="background:linear-gradient(135deg, #10b981, #047857); border:none; padding:12px 24px; font-size:14px; font-weight:700; border-radius:10px; box-shadow:0 4px 12px rgba(16,185,129,0.3);">Tiếp theo <i data-lucide="arrow-right" class="lucide-sm"></i></button>
+      <button class="btn btn-primary" id="reg-next-btn" onclick="nextRegStep()" style="min-height:44px; background:linear-gradient(135deg, #10b981, #047857); border:none; padding:12px 24px; font-size:14px; font-weight:700; border-radius:10px; box-shadow:0 4px 12px rgba(16,185,129,0.3);">Tiếp theo <i data-lucide="arrow-right" class="lucide-sm"></i></button>
+      <button class="btn btn-primary" id="reg-submit-btn" onclick="submitRegister()" disabled aria-disabled="true" style="display:none; min-height:44px; background:linear-gradient(135deg, #10b981, #047857); border:none; padding:12px 24px; font-size:14px; font-weight:700; border-radius:10px; box-shadow:0 4px 12px rgba(16,185,129,0.3);"><i data-lucide="send" class="lucide-sm"></i> Gửi yêu cầu đăng ký</button>
     </div>
   </div>
 </div>
@@ -2829,7 +2874,7 @@ window.onerror = function(message, source, lineno, colno, error) {
                   <div style="font-size:14px; font-weight:800; letter-spacing:0.5px;">VIETGAP COMPLIANCE SUITE</div>
                 </div>
                 <span style="position:absolute; top:12px; left:12px; background:rgba(5,150,105,0.92); color:white; font-size:11px; font-weight:800; padding:4px 10px; border-radius:20px; backdrop-filter:blur(4px);">
-                  <i data-lucide="award" class="lucide-sm"></i> Module VietGAP 100%
+                  <i data-lucide="award" class="lucide-sm"></i> Module Nhật ký Canh tác (Hỗ trợ hồ sơ VietGAP)
                 </span>
               </div>
               <div style="padding:18px; flex:1; display:flex; flex-direction:column; justify-content:space-between;">
@@ -2838,7 +2883,7 @@ window.onerror = function(message, source, lineno, colno, error) {
                     <i data-lucide="shield-alert" class="lucide-sm" style="color:#059669"></i> Quản Lý Vùng Trồng PUC &amp; Mã Lô Thu Hoạch
                   </h3>
                   <p style="font-size:13px; color:#475569; line-height:1.6; margin:0 0 14px 0;">
-                    Quản lý Mã số Vùng trồng (PUC Code), chuẩn hóa quy trình sử dụng vật tư và sinh Mã Lô Nông Sản truy xuất nguồn gốc đạt chuẩn VietGAP 100%.
+                    Quản lý Mã số Vùng trồng (PUC Code), chuẩn hóa quy trình sử dụng vật tư và sinh Mã Lô Nông Sản truy xuất nguồn gốc hỗ trợ lập hồ sơ VietGAP.
                   </p>
                 </div>
                 <div style="border-top:1px solid #f1f5f9; padding-top:12px; display:flex; align-items:center; justify-content:space-between; color:#059669; font-size:13px; font-weight:800;">
@@ -3021,7 +3066,7 @@ window.onerror = function(message, source, lineno, colno, error) {
                 </div>
                 <div style="background:#f8fafc; border:1.5px solid #e2e8f0; border-radius:12px; padding:14px;">
                   <div style="font-size:12px; font-weight:800; color:#d97706; margin-bottom:4px;"><i data-lucide="shield-check" class="lucide-xs"></i> BƯỚC 3: LƯU &amp; NIÊM PHONG SHA-256</div>
-                  <div style="font-size:13px; color:#334155; line-height:1.5;">Bấm <strong>Lưu nhật ký</strong>. Dữ liệu được niêm phong chuỗi băm <strong>ISO/IEC 27001 SHA-256</strong> và tự động trừ số lượng phân/thuốc trong kho!</div>
+                  <div style="font-size:13px; color:#334155; line-height:1.5;">Bấm <strong>Lưu nhật ký</strong>. Dữ liệu được niêm phong chuỗi băm <strong>SHA-256</strong> và tự động trừ số lượng phân/thuốc trong kho!</div>
                 </div>
               </div>
 
@@ -3333,7 +3378,7 @@ window.onerror = function(message, source, lineno, colno, error) {
               <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px; margin-bottom:16px; border-bottom:1px solid #f1f5f9; padding-bottom:14px;">
                 <h3 style="font-size:17px; color:#047857; margin:0; font-weight:800; display:flex; align-items:center; gap:10px;">
                   <span style="background:#059669; color:white; width:28px; height:28px; border-radius:50%; display:inline-flex; align-items:center; justify-content:center; font-size:14px; font-weight:800;">11</span>
-                  Hướng dẫn Sử dụng &amp; Tích hợp Live API Chuẩn Quốc tế (Gallagher 8.30, ISO/IEC 27001 &amp; Tín chỉ Carbon MRV)
+                  Hướng dẫn Sử dụng &amp; Tích hợp Live API Đồng bộ Dữ liệu (Tham chiếu RBAC &amp; MRV)
                 </h3>
                 <span style="background:#ecfdf5; color:#047857; font-size:12px; font-weight:800; padding:4px 12px; border-radius:20px; border:1px solid #a7f3d0;">
                   <i data-lucide="webhook" class="lucide-sm"></i> Live Real-time JSON API V2.0
@@ -3342,7 +3387,7 @@ window.onerror = function(message, source, lineno, colno, error) {
 
               <div style="background:#f0fdf4; border:1.5px dashed #059669; border-radius:14px; padding:16px; margin-bottom:20px;">
                 <div style="font-size:12.5px; font-weight:800; color:#065f46; margin-bottom:10px; display:flex; align-items:center; gap:8px;">
-                  <i data-lucide="network" class="lucide-sm"></i> SƠ ĐỒ KIẾN TRÚC ĐỒNG BỘ DỮ LIỆU THỜI GIAN THỰC CHUẨN QUỐC TẾ:
+                  <i data-lucide="network" class="lucide-sm"></i> SƠ ĐỒ KIẾN TRÚC ĐỒNG BỘ DỮ LIỆU THỜI GIAN THỰC THAM CHIẾU KỸ THUẬT:
                 </div>
                 <div style="display:flex; align-items:center; gap:6px; overflow-x:auto; padding:6px 2px; -webkit-overflow-scrolling:touch;">
                   <div style="background:#10b981; color:white; padding:8px 12px; border-radius:20px; font-size:11.5px; font-weight:800; white-space:nowrap;"><i data-lucide="webhook" class="lucide-sm"></i> LẤY LINK LIVE API</div>
@@ -3351,7 +3396,7 @@ window.onerror = function(message, source, lineno, colno, error) {
                   <i data-lucide="arrow-right" class="lucide-sm" style="color:#059669; font-size:12px;"></i>
                   <div style="background:#ffffff; border:1.5px solid #7c3aed; color:#6d28d9; padding:8px 12px; border-radius:10px; font-size:11.5px; font-weight:700; white-space:nowrap;"><i data-lucide="filter" class="lucide-sm"></i> Chọn khối (?fields=...)</div>
                   <i data-lucide="arrow-right" class="lucide-sm" style="color:#059669; font-size:12px;"></i>
-                  <div style="background:#ffffff; border:1.5px solid #d97706; color:#b45309; padding:8px 12px; border-radius:10px; font-size:11.5px; font-weight:700; white-space:nowrap;"><i data-lucide="lock" class="lucide-sm"></i> Chuỗi băm ISO 27001 SHA-256</div>
+                  <div style="background:#ffffff; border:1.5px solid #d97706; color:#b45309; padding:8px 12px; border-radius:10px; font-size:11.5px; font-weight:700; white-space:nowrap;"><i data-lucide="lock" class="lucide-sm"></i> Chuỗi băm SHA-256</div>
                   <i data-lucide="arrow-right" class="lucide-sm" style="color:#059669; font-size:12px;"></i>
                   <div style="background:#059669; color:white; padding:8px 12px; border-radius:20px; font-size:11.5px; font-weight:800; white-space:nowrap;"><i data-lucide="leaf" class="lucide-sm"></i> TÍN CHỈ CARBON (tCO2e)</div>
                 </div>
@@ -3872,10 +3917,64 @@ window.onerror = function(message, source, lineno, colno, error) {
           </div>
         </div>
 
+        <div style="margin-top: 24px; padding: 20px; background:#ffffff; border: 1.5px solid #cbd5e1; border-radius: 16px; box-shadow: 0 4px 14px rgba(15,23,42,0.04);">
+          <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px;">
+            <div style="display:flex; align-items:center; gap:10px;">
+              <div style="width:40px; height:40px; border-radius:11px; background:#ecfdf5; color:#059669; display:flex; align-items:center; justify-content:center; flex-shrink:0;">
+                <i data-lucide="scale" class="lucide-sm"></i>
+              </div>
+              <div>
+                <h4 style="margin:0 0 2px 0; color:#0f172a; font-size:14.5px; font-weight:800;">Pháp lý &amp; Quyền Riêng Tư</h4>
+                <p style="margin:0; color:#475569; font-size:12.5px;">Xem tài liệu bảo vệ dữ liệu cá nhân (NĐ 13/2023/NĐ-CP) hoặc yêu cầu xóa tài khoản.</p>
+              </div>
+            </div>
+            <div style="display:flex; flex-wrap:wrap; gap:10px;">
+              <a href="/privacy.html" target="_blank" rel="noopener noreferrer" style="min-height:44px; padding:8px 14px; border-radius:10px; border:1.5px solid #cbd5e1; background:#f8fafc; color:#0f172a; font-size:13px; font-weight:700; text-decoration:none; display:inline-flex; align-items:center; gap:6px;">
+                <i data-lucide="shield-check" class="lucide-xs" style="color:#059669;"></i> Chính sách Bảo mật
+              </a>
+              <a href="/terms.html" target="_blank" rel="noopener noreferrer" style="min-height:44px; padding:8px 14px; border-radius:10px; border:1.5px solid #cbd5e1; background:#f8fafc; color:#0f172a; font-size:13px; font-weight:700; text-decoration:none; display:inline-flex; align-items:center; gap:6px;">
+                <i data-lucide="file-text" class="lucide-xs" style="color:#059669;"></i> Điều khoản Sử dụng
+              </a>
+            </div>
+          </div>
+
+          <div class="ux u269-dg">
+            <div>
+              <b>Vùng nguy hiểm: Xóa tài khoản vĩnh viễn</b>
+              <span>Hành động này sẽ thu hồi quyền truy cập ngay lập tức và xóa dữ liệu cá nhân trong vòng 30 ngày.</span>
+            </div>
+            <button type="button" class="u269-dz" onclick="openDeleteAccountModal()">
+              <i data-lucide="trash-2" class="lucide-xs"></i> Yêu cầu Xóa Tài Khoản
+            </button>
+          </div>
+        </div>
+
+        <div class="modal-overlay" id="delete-account-modal" style="display:none" onclick="if(event.target===this)closeDeleteAccountModal()">
+          <div class="ux u269-md" role="alertdialog" aria-modal="true" aria-labelledby="del-acc-modal-title">
+            <h4 id="del-acc-modal-title">
+              <i data-lucide="alert-triangle" class="lucide-sm" style="color:#dc2626;"></i> Xác nhận Yêu cầu Xóa Tài Khoản
+            </h4>
+            <p>Thao tác này không thể hoàn tác. Tài khoản sẽ bị khóa ngay và dữ liệu cá nhân được xử lý xóa trong 30 ngày. Nhập từ xác nhận bên dưới và mật khẩu hiện tại để tiếp tục.</p>
+            <div class="u269-nm" aria-hidden="true"><span>X</span><span>O</span><span>A</span></div>
+            <div class="login-error" id="del-acc-error" style="display:none; margin-top:10px;">
+              <i data-lucide="alert-circle" class="lucide-sm"></i>
+              <span id="del-acc-error-text"></span>
+            </div>
+            <form onsubmit="submitDeleteAccountRequest(event)">
+              <input type="text" id="del-acc-confirm-word" class="u269-in" placeholder="Nhập XOA để xác nhận" autocomplete="off" spellcheck="false" oninput="syncDeleteAccountConfirm()">
+              <input type="password" id="del-acc-password" class="u269-in" placeholder="Nhập mật khẩu hiện tại" autocomplete="current-password" oninput="syncDeleteAccountConfirm()">
+              <div class="u269-bs">
+                <button type="button" class="u269-cx" onclick="closeDeleteAccountModal()">Hủy bỏ</button>
+                <button type="submit" class="u269-go" id="btn-confirm-delete-account" disabled>Xác nhận Xóa Tài Khoản</button>
+              </div>
+            </form>
+          </div>
+        </div>
+
         <div style="margin-top: 24px; padding: 20px; background:#ffffff; border: 1.5px solid #fecaca; border-radius: 16px; text-align: center; box-shadow: 0 4px 14px rgba(239,68,68,0.06);">
           <h4 style="margin:0 0 6px 0; color:#991b1b; font-size:14px; font-weight:800;"><i data-lucide="alert-triangle" class="lucide-sm"></i> Đăng xuất khỏi hệ thống</h4>
           <p style="margin:0 0 14px 0; color:#64748b; font-size:12.5px;">Bấm nút dưới đây để kết thúc phiên làm việc và đăng xuất tài khoản an toàn.</p>
-          <button onclick="logout()" style="width:100%; max-width:360px; background:linear-gradient(135deg, #ef4444, #dc2626); color:white; font-weight:800; font-size:14px; padding:12px 20px; border-radius:12px; border:none; box-shadow:0 4px 14px rgba(239,68,68,0.3); cursor:pointer; display:inline-flex; align-items:center; justify-content:center; gap:8px;">
+          <button onclick="logout()" style="width:100%; max-width:360px; min-height:44px; background:linear-gradient(135deg, #ef4444, #dc2626); color:white; font-weight:800; font-size:14px; padding:12px 20px; border-radius:12px; border:none; box-shadow:0 4px 14px rgba(239,68,68,0.3); cursor:pointer; display:inline-flex; align-items:center; justify-content:center; gap:8px;">
             <i data-lucide="log-out" class="lucide-sm"></i> Đăng xuất tài khoản ngay
           </button>
         </div>
@@ -5875,7 +5974,7 @@ window.onerror = function(message, source, lineno, colno, error) {
           <label style="font-size:11.5px; font-weight:800; color:#0f172a; text-transform:uppercase; letter-spacing:0.5px; display:flex; align-items:center; gap:6px;">
             <i data-lucide="shield" class="lucide-xs" style="color:#059669;"></i> 2. Vai trò Phân quyền (Role-Based Field Privilege)
           </label>
-          <span style="font-size:11px; font-weight:700; color:#059669; background:#ecfdf5; padding:2px 9px; border-radius:999px; border:1px solid #a7f3d0;">Chuẩn bảo mật ISO/IEC 27001</span>
+          <span style="font-size:11px; font-weight:700; color:#059669; background:#ecfdf5; padding:2px 9px; border-radius:999px; border:1px solid #a7f3d0;">Phân quyền bảo mật theo vai trò (RBAC)</span>
         </div>
 
         <div id="team-member-role-cards" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(195px, 1fr)); gap:10px; margin-bottom:10px;">
@@ -7018,9 +7117,10 @@ if ('serviceWorker' in navigator) {
 }
 </script>
 <script src="/user/js/core/lucian-route-loader.js?v=v1.3.7-44619c63"></script>
-<script type="module" src="/user/js/auth.js?v=v1.3.7-e6537bed"></script>
+<script src="/assets/js/lucian-legal-ui.js?v=v1.3.7-791716e2"></script>
+<script type="module" src="/user/js/auth.js?v=v1.3.7-35869c3a"></script>
 
-<script type="module" src="/user/js/app.js?v=v1.3.7-4f3c5f63"></script>
+<script type="module" src="/user/js/app.js?v=v1.3.7-776b35f4"></script>
 <script src="/user/js/router.js?v=v1.3.7-f337182b"></script>
 <script src="/assets/js/u417-collapsible-sidebar.js?v=v1.3.7-d48cef21"></script>
 <script src="/assets/js/u460-mascot-goo-menu.js?v=v1.3.7-0d641106"></script>

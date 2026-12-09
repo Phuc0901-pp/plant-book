@@ -4,6 +4,7 @@ import '../services/api_service.dart';
 import '../utils/theme.dart';
 import '../components/loading_indicator.dart';
 import 'login_page.dart';
+import 'legal_document_page.dart';
 import 'user/offline_manager_page.dart';
 
 class SettingsPage extends StatefulWidget {
@@ -116,6 +117,139 @@ class _SettingsPageState extends State<SettingsPage> {
         (route) => false,
       );
     }
+  }
+
+  Future<void> _handleDeleteAccount() async {
+    final confirmCtrl = TextEditingController();
+    final passCtrl = TextEditingController();
+    bool isDeleting = false;
+    String? dialogError;
+
+    await showDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      builder: (dialogCtx) => StatefulBuilder(
+        builder: (ctx, setDialogState) {
+          final canConfirm = !isDeleting &&
+              confirmCtrl.text.trim().toUpperCase() == 'XOA' &&
+              passCtrl.text.isNotEmpty;
+          return AlertDialog(
+            title: const Row(
+              children: [
+                Icon(Icons.warning_amber_rounded, color: AppTheme.red),
+                SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    'Yêu cầu Xóa Tài Khoản',
+                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                  ),
+                ),
+              ],
+            ),
+            content: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  const Text(
+                    'Hành động này sẽ vô hiệu hóa tài khoản và ẩn dữ liệu cá nhân theo Nghị định 13/2023/NĐ-CP. Nhập XOA và mật khẩu hiện tại để xác nhận.',
+                    style: TextStyle(fontSize: 12.5, color: AppTheme.textMuted),
+                  ),
+                  const SizedBox(height: 12),
+                  TextField(
+                    key: const Key('delete_confirm_input'),
+                    controller: confirmCtrl,
+                    onChanged: (_) => setDialogState(() {}),
+                    decoration: const InputDecoration(
+                      labelText: 'Nhập "XOA" để xác nhận',
+                      hintText: 'XOA',
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  TextField(
+                    key: const Key('delete_password_input'),
+                    controller: passCtrl,
+                    obscureText: true,
+                    onChanged: (_) => setDialogState(() {}),
+                    decoration: const InputDecoration(
+                      labelText: 'Mật khẩu hiện tại',
+                      hintText: 'Nhập mật khẩu',
+                    ),
+                  ),
+                  if (dialogError != null) ...[
+                    const SizedBox(height: 8),
+                    Text(
+                      dialogError!,
+                      style: const TextStyle(color: AppTheme.red, fontSize: 12),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+            actions: [
+              TextButton(
+                onPressed: isDeleting ? null : () => Navigator.pop(dialogCtx),
+                child: const Text('Hủy', style: TextStyle(color: AppTheme.textMuted)),
+              ),
+              ElevatedButton(
+                key: const Key('delete_account_confirm_btn'),
+                style: ElevatedButton.styleFrom(backgroundColor: AppTheme.red),
+                onPressed: canConfirm
+                    ? () async {
+                        setDialogState(() {
+                          isDeleting = true;
+                          dialogError = null;
+                        });
+                        final res = await _apiService.requestAccountDeletion(
+                          password: passCtrl.text,
+                          confirmText: confirmCtrl.text.trim().toUpperCase(),
+                        );
+                        if (!mounted) return;
+                        final msg = res['message']?.toString() ?? '';
+                        if (res['success'] == true) {
+                          if (dialogCtx.mounted) Navigator.pop(dialogCtx);
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              content: Text(msg.isEmpty ? 'Đã gửi yêu cầu xóa tài khoản.' : msg),
+                              backgroundColor: AppTheme.green,
+                            ),
+                          );
+                          await _apiService.logout();
+                          if (!mounted) return;
+                          Navigator.pushAndRemoveUntil(
+                            context,
+                            MaterialPageRoute(builder: (_) => const LoginPage()),
+                            (route) => false,
+                          );
+                        } else {
+                          setDialogState(() {
+                            isDeleting = false;
+                            dialogError = msg.isEmpty ? 'Xác nhận xóa tài khoản thất bại.' : msg;
+                          });
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              content: Text(dialogError!),
+                              backgroundColor: AppTheme.red,
+                            ),
+                          );
+                        }
+                      }
+                    : null,
+                child: isDeleting
+                    ? const SizedBox(
+                        width: 16,
+                        height: 16,
+                        child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2),
+                      )
+                    : const Text('Xác nhận Xóa'),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+    confirmCtrl.dispose();
+    passCtrl.dispose();
   }
 
   @override
@@ -273,6 +407,54 @@ class _SettingsPageState extends State<SettingsPage> {
                         ],
                       ),
                     ),
+                  ),
+                ),
+                const SizedBox(height: 24),
+
+                _sectionTitle('Pháp lý & Quyền riêng tư'),
+                Card(
+                  elevation: 0,
+                  color: Colors.white,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                    side: const BorderSide(color: AppTheme.grayBorder),
+                  ),
+                  child: Column(
+                    children: [
+                      ListTile(
+                        leading: const Icon(Icons.privacy_tip_outlined, color: AppTheme.green),
+                        title: const Text('Chính sách Bảo mật', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
+                        trailing: const Icon(Icons.chevron_right_rounded, color: Color(0xFF94A3B8)),
+                        onTap: () => Navigator.push(
+                          context,
+                          MaterialPageRoute(builder: (_) => const LegalDocumentPage(docType: LegalDocType.privacy)),
+                        ),
+                      ),
+                      const Divider(height: 1, color: AppTheme.grayBorder),
+                      ListTile(
+                        leading: const Icon(Icons.description_outlined, color: AppTheme.green),
+                        title: const Text('Điều khoản Sử dụng', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
+                        trailing: const Icon(Icons.chevron_right_rounded, color: Color(0xFF94A3B8)),
+                        onTap: () => Navigator.push(
+                          context,
+                          MaterialPageRoute(builder: (_) => const LegalDocumentPage(docType: LegalDocType.terms)),
+                        ),
+                      ),
+                      const Divider(height: 1, color: AppTheme.grayBorder),
+                      ListTile(
+                        leading: const Icon(Icons.delete_forever_rounded, color: AppTheme.red),
+                        title: const Text(
+                          'Yêu cầu Xóa Tài Khoản',
+                          style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: AppTheme.red),
+                        ),
+                        subtitle: const Text(
+                          'Xóa vĩnh viễn quyền truy cập theo NĐ 13/2023/NĐ-CP',
+                          style: TextStyle(fontSize: 12, color: AppTheme.textMuted),
+                        ),
+                        trailing: const Icon(Icons.chevron_right_rounded, color: AppTheme.red),
+                        onTap: _handleDeleteAccount,
+                      ),
+                    ],
                   ),
                 ),
                 const SizedBox(height: 24),

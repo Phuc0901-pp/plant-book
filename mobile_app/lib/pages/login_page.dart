@@ -3,7 +3,9 @@ import '../core/state/app_state_and_concepts.dart';
 import '../services/api_service.dart';
 import '../services/cache_service.dart';
 import '../utils/theme.dart';
+import '../widgets/legal_consent_box.dart';
 import 'dashboard_page.dart';
+import 'legal_document_page.dart';
 import 'admin/admin_dashboard_page.dart';
 
 class LoginPage extends StatefulWidget {
@@ -504,6 +506,51 @@ class _LoginPageState extends State<LoginPage> {
                         ),
                       ],
                     ),
+                    const SizedBox(height: 8),
+                    Wrap(
+                      alignment: WrapAlignment.center,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      spacing: 10,
+                      children: [
+                        GestureDetector(
+                          onTap: () => Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (_) => const LegalDocumentPage(docType: LegalDocType.privacy),
+                            ),
+                          ),
+                          child: const Text(
+                            'Chính sách Bảo mật',
+                            style: TextStyle(
+                              fontSize: 11.5,
+                              color: Color(0xFF6EE7B7),
+                              decoration: TextDecoration.underline,
+                              decorationColor: Color(0xFF6EE7B7),
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
+                        const Text('·', style: TextStyle(color: Colors.white54, fontSize: 12)),
+                        GestureDetector(
+                          onTap: () => Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (_) => const LegalDocumentPage(docType: LegalDocType.terms),
+                            ),
+                          ),
+                          child: const Text(
+                            'Điều khoản Sử dụng',
+                            style: TextStyle(
+                              fontSize: 11.5,
+                              color: Color(0xFF6EE7B7),
+                              decoration: TextDecoration.underline,
+                              decorationColor: Color(0xFF6EE7B7),
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
                   ],
                 ),
               ),
@@ -742,6 +789,8 @@ class _FarmerRegisterWizardDialogState extends State<_FarmerRegisterWizardDialog
   final _plantAgeController = TextEditingController();
   final _farmAreaController = TextEditingController();
   String _selectedGender = 'Nam';
+  bool _agreePrivacy = false;
+  bool _agreeTerms = false;
 
   bool _isSubmitting = false;
   String? _errorMsg;
@@ -776,6 +825,8 @@ class _FarmerRegisterWizardDialogState extends State<_FarmerRegisterWizardDialog
       'plant_variety': _plantVarietyController.text.trim(),
       'plant_age': _plantAgeController.text.trim(),
       'farm_area': _farmAreaController.text.trim(),
+      'consent_accepted': true,
+      'consent_version': '2026-12-v1',
     });
 
     if (!mounted) return;
@@ -907,6 +958,21 @@ class _FarmerRegisterWizardDialogState extends State<_FarmerRegisterWizardDialog
                 keyboardType: const TextInputType.numberWithOptions(decimal: true),
                 decoration: const InputDecoration(labelText: 'Diện tích canh tác (ha / sào)', hintText: '2.5 ha'),
               ),
+              const SizedBox(height: 12),
+              LegalConsentBox(
+                agreePrivacy: _agreePrivacy,
+                agreeTerms: _agreeTerms,
+                onChanged: (privacy, terms) => setState(() {
+                  _agreePrivacy = privacy;
+                  _agreeTerms = terms;
+                }),
+                onOpenDoc: (docType) => Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => LegalDocumentPage(docType: docType),
+                  ),
+                ),
+              ),
             ],
 
             const SizedBox(height: 20),
@@ -943,7 +1009,9 @@ class _FarmerRegisterWizardDialogState extends State<_FarmerRegisterWizardDialog
                   )
                 else
                   ElevatedButton(
-                    onPressed: _isSubmitting ? null : _submitRegister,
+                    onPressed: (_isSubmitting || !(_agreePrivacy && _agreeTerms))
+                        ? null
+                        : _submitRegister,
                     style: ElevatedButton.styleFrom(backgroundColor: AppTheme.green),
                     child: _isSubmitting
                         ? const SizedBox(height: 18, width: 18, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2))

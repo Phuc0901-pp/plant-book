@@ -48,7 +48,7 @@ async function run() {
       const r = await fetch('/api/auth/register', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ full_name: 'Playwright Farmer', password: passVal, phone: phoneVal })
+        body: JSON.stringify({ full_name: 'Playwright Farmer', password: passVal, phone: phoneVal, consent_accepted: true })
       });
       return { status: r.status, body: await r.json() };
     }, { passVal: password, phoneVal: phone });

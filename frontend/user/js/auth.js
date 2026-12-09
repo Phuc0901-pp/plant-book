@@ -269,9 +269,13 @@ function openRegisterModal() {
   if (document.getElementById('reg-plant-variety')) document.getElementById('reg-plant-variety').value = '';
   if (document.getElementById('reg-plant-age')) document.getElementById('reg-plant-age').value = '';
   if (document.getElementById('reg-farm-area')) document.getElementById('reg-farm-area').value = '';
+  if (document.getElementById('reg-consent-all')) { document.getElementById('reg-consent-all').checked = false; document.getElementById('reg-consent-all').indeterminate = false; }
+  if (document.getElementById('reg-consent-privacy')) document.getElementById('reg-consent-privacy').checked = false;
+  if (document.getElementById('reg-consent-terms')) document.getElementById('reg-consent-terms').checked = false;
 
   if (modal) {
     modal.style.display = 'flex';
+    if (typeof window.initLucianConsent === 'function') window.initLucianConsent(modal);
     if (typeof window.refreshIcons === 'function') window.refreshIcons();
   }
 }
@@ -316,12 +320,18 @@ function updateRegStepUI() {
 
   const prevBtn = document.getElementById('reg-prev-btn');
   const nextBtn = document.getElementById('reg-next-btn');
+  const submitBtn = document.getElementById('reg-submit-btn');
 
   if (prevBtn) prevBtn.style.display = currentRegStep > 1 ? 'inline-flex' : 'none';
   if (nextBtn) {
-    nextBtn.innerHTML = currentRegStep === 3
-      ? '<i data-lucide="send" class="lucide-sm"></i> Gửi yêu cầu đăng ký'
-      : 'Tiếp theo <i data-lucide="arrow-right" class="lucide-sm"></i>';
+    nextBtn.style.display = currentRegStep === 3 ? 'none' : 'inline-flex';
+    nextBtn.innerHTML = 'Tiếp theo <i data-lucide="arrow-right" class="lucide-sm"></i>';
+  }
+  if (submitBtn) {
+    submitBtn.style.display = currentRegStep === 3 ? 'inline-flex' : 'none';
+  }
+  if (currentRegStep === 3 && typeof window.initLucianConsent === 'function') {
+    window.initLucianConsent(document.getElementById('register-modal'));
   }
 
   const modalBody = document.querySelector('#register-modal .modal-body');
@@ -422,10 +432,18 @@ async function submitRegister() {
 
   const errEl = document.getElementById('reg-error');
   const errText = document.getElementById('reg-error-text');
-  const nextBtn = document.getElementById('reg-next-btn');
+  const submitBtn = document.getElementById('reg-submit-btn') || document.getElementById('reg-next-btn');
+
+  const consentPrivacy = document.getElementById('reg-consent-privacy')?.checked;
+  const consentTerms = document.getElementById('reg-consent-terms')?.checked;
+  if (!consentPrivacy || !consentTerms) {
+    if (errText) errText.textContent = 'Vui lòng đồng ý Chính sách Bảo mật và Điều khoản Sử dụng trước khi đăng ký.';
+    if (errEl) errEl.style.display = 'flex';
+    return;
+  }
 
   if (errEl) errEl.style.display = 'none';
-  if (nextBtn) { nextBtn.innerHTML = '<span class="spinner"></span> Đang gửi đăng ký...'; nextBtn.disabled = true; }
+  if (submitBtn) { submitBtn.innerHTML = '<span class="spinner"></span> Đang gửi đăng ký...'; submitBtn.disabled = true; }
 
   try {
     const res = await fetch(`${API}/auth/register`, {
@@ -440,7 +458,9 @@ async function submitRegister() {
         plant_type,
         plant_variety,
         plant_age,
-        farm_area
+        farm_area,
+        consent_accepted: true,
+        consent_version: '2026-12-v1'
       })
     });
 
@@ -458,7 +478,11 @@ async function submitRegister() {
       errEl.style.display = 'flex';
     }
   } finally {
-    if (nextBtn) { nextBtn.innerHTML = '<i data-lucide="send" class="lucide-sm"></i> Gửi yêu cầu đăng ký'; nextBtn.disabled = false; }
+    if (submitBtn) {
+      submitBtn.innerHTML = '<i data-lucide="send" class="lucide-sm"></i> Gửi yêu cầu đăng ký';
+      if (typeof window.initLucianConsent === 'function') window.initLucianConsent(document.getElementById('register-modal'));
+      if (typeof window.refreshIcons === 'function') window.refreshIcons();
+    }
   }
 }
 window.submitRegister = submitRegister;

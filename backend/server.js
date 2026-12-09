@@ -164,6 +164,9 @@ app.get('/favicon.ico', (req, res) => {
   res.sendFile(path.join(__dirname, '../frontend/assets/favicon.ico'));
 });
 
+app.get('/privacy', (_req, res) => res.sendFile(path.join(__dirname, '../frontend/public/privacy.html')));
+app.get('/terms', (_req, res) => res.sendFile(path.join(__dirname, '../frontend/public/terms.html')));
+
 app.use(require('./modules/gs1/gs1.resolver.routes'));
 
 app.use(['/user/img', '/img', '/usr-*/img', '/usr-*/*/img'], express.static(path.join(__dirname, '../frontend/user/img')));

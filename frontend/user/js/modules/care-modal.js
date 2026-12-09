@@ -1355,7 +1355,7 @@ function _buildDetailFields(logType, configs, supplies = []) {
 
         <div class="field">
           <label>Chất lượng nông sản / Độ đường (Brix)</label>
-          <input type="text" id="c-detail-harvest-quality" placeholder="Ví dụ: Loại A (Brix 18%), Hàng xuất khẩu..." value="Loại A (Đạt chuẩn xuất khẩu)">
+          <input type="text" id="c-detail-harvest-quality" placeholder="Ví dụ: Loại A (Brix 18%), Hàng xuất khẩu..." value="Loại A (Phân loại xuất khẩu)">
         </div>`;
     }
     case 'Bệnh cây':

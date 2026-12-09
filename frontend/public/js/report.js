@@ -543,7 +543,7 @@
       banner.style.background = '#ecfdf5';
       banner.style.borderColor = '#a7f3d0';
       banner.style.color = '#065f46';
-      banner.textContent = `Đã chọn ${cfg.checkedCats.length} hạng mục · Sẵn sàng xuất ${matched.length} nhật ký canh tác đạt chuẩn VietGAP / GlobalG.A.P.`;
+      banner.textContent = `Đã chọn ${cfg.checkedCats.length} hạng mục · Sẵn sàng xuất ${matched.length} nhật ký canh tác hỗ trợ hồ sơ VietGAP / GlobalG.A.P.`;
       return matched.length;
     }
     window.updateReportConfigMatchCount = updateReportConfigMatchCount;

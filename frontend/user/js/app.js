@@ -172,14 +172,14 @@ window.openFeatureDetailModal = function(type) {
       </div>
     `;
   } else if (type === 'vietgap') {
-    titleEl.innerHTML = '<i data-lucide="shield-check" class="lucide-sm" style="color:#6ee7b7"></i> Tiêu Chuẩn VietGAP & Truy Xuất Nguồn Gốc';
+    titleEl.innerHTML = '<i data-lucide="shield-check" class="lucide-sm" style="color:#6ee7b7"></i> Hỗ trợ Quy trình VietGAP & Truy Xuất Nguồn Gốc';
     imgEl.src = '/user/img/gis_contour_map.jpg';
     imgEl.style.objectFit = 'cover';
     headerEl.style.background = 'linear-gradient(135deg, #064e3b, #047857)';
     contentEl.innerHTML = `
-      <h4 style="margin:0 0 10px 0; font-size:16px; color:#0f172a; font-weight:800;">Bộ Tiêu Chuẩn VietGAP 100% & Truy Xuất Nguồn Gốc</h4>
+      <h4 style="margin:0 0 10px 0; font-size:16px; color:#0f172a; font-weight:800;">Hỗ trợ Quy trình VietGAP & Truy Xuất Nguồn Gốc</h4>
       <p style="margin-bottom:12px; color:#475569;">
-        Giải pháp phần mềm tự động hóa toàn bộ quy trình kiểm soát an toàn vệ sinh thực phẩm theo tiêu chuẩn VietGAP:
+        Hệ thống hỗ trợ ghi chép & lập hồ sơ quy trình VietGAP, phục vụ kiểm soát nhật ký canh tác và an toàn thực phẩm:
       </p>
       <ul style="margin:0 0 16px 0; padding-left:20px; color:#334155; line-height:1.7;">
         <li><strong>Kiểm soát Hoạt chất & Vật tư:</strong> Quản lý danh mục hoạt chất, nguồn gốc vật tư và liều lượng sử dụng chuẩn kỹ thuật.</li>
@@ -188,7 +188,7 @@ window.openFeatureDetailModal = function(type) {
         <li><strong>Ghi nhận Người & Dụng cụ:</strong> Đầy đủ thông tin người thực hiện và thiết bị phục vụ kiểm tra chứng nhận.</li>
       </ul>
       <div style="background:#ecfdf5; border-left:4px solid #059669; padding:10px 14px; font-size:13px; color:#065f46; border-radius:0 8px 8px 0; font-weight:600;">
-        <i data-lucide="lightbulb" class="lucide-xs" style="vertical-align:middle; margin-right:4px;"></i> Hỗ trợ hồ sơ số hóa 100% chuẩn bị cho các đợt đánh giá chứng nhận VietGAP / GlobalGAP.
+        <i data-lucide="lightbulb" class="lucide-xs" style="vertical-align:middle; margin-right:4px;"></i> Hỗ trợ tổng hợp hồ sơ số hóa chuẩn bị cho các đợt đánh giá chứng nhận VietGAP / GlobalGAP.
       </div>
     `;
   } else if (type === 'voice') {
