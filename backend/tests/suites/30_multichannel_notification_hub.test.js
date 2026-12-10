@@ -163,7 +163,11 @@ describe('Suite 30: Multi-Platform Notification Hub (Web, Admin, SW Push & Flutt
     const manifestXml = fs.readFileSync(path.join(rootDir, 'mobile_app/android/app/src/main/AndroidManifest.xml'), 'utf8');
     const pubspecYaml = fs.readFileSync(path.join(rootDir, 'mobile_app/pubspec.yaml'), 'utf8');
     const wsDart = fs.readFileSync(path.join(rootDir, 'mobile_app/lib/services/websocket_service.dart'), 'utf8');
-    const apiDart = fs.readFileSync(path.join(rootDir, 'mobile_app/lib/services/api_service.dart'), 'utf8');
+    const apiDir = path.join(rootDir, 'mobile_app/lib/services/api');
+    const apiDart = [
+      fs.readFileSync(path.join(rootDir, 'mobile_app/lib/services/api_service.dart'), 'utf8'),
+      ...(fs.existsSync(apiDir) ? fs.readdirSync(apiDir).filter(f => f.endsWith('.dart')).map(f => fs.readFileSync(path.join(apiDir, f), 'utf8')) : [])
+    ].join('\n');
     const notifDart = fs.readFileSync(path.join(rootDir, 'mobile_app/lib/services/notification_service.dart'), 'utf8');
     const conceptsDart = fs.readFileSync(path.join(rootDir, 'mobile_app/lib/core/state/app_state_and_concepts.dart'), 'utf8');
     const notifCombined = notifDart + '\n' + conceptsDart;

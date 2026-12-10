@@ -16,133 +16,14 @@ const _selectedLogIds = new Set();
 const dayOfWeekArr = ['Chủ Nhật', 'Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy'];
 const DAY_OF_WEEK_ARR = dayOfWeekArr;
 
-const LEGACY_LABOR_ALIASES = ['Nhân công', 'Cắt lá', 'Cắt tỉa', 'Cắt cành', 'Tỉa cành/lá', 'Tỉa hoa', 'Tỉa quả', 'Tỉa quả/hoa', 'Thụ phấn', 'Làm cỏ'];
+const LEGACY_LABOR_ALIASES = (window.PBLogsHash && window.PBLogsHash.LEGACY_LABOR_ALIASES) || ['Nhân công', 'Cắt lá', 'Cắt tỉa', 'Cắt cành', 'Tỉa cành/lá', 'Tỉa hoa', 'Tỉa quả', 'Tỉa quả/hoa', 'Thụ phấn', 'Làm cỏ'];
 
-function isFruitAuditLog(logOrType) {
-  if (!logOrType) return false;
-  const lt = typeof logOrType === 'string' ? logOrType : (logOrType.log_type || '');
-  const norm = String(lt).trim().toLowerCase();
-  if (norm === 'kiểm toán quả' || norm === 'kiểm đếm quả' || norm === 'fruit_audit' || norm === 'fruit audit' || norm.startsWith('kiểm toán quả')) {
-    return true;
-  }
-  if (typeof logOrType === 'object' && logOrType.details && (logOrType.details.audit_stage || logOrType.details.fruit_stage) && norm !== 'thu hoạch') {
-    return true;
-  }
-  return false;
-}
-
-function toLocalYmd(dVal) {
-  if (!dVal) return '';
-  const s = String(dVal).trim();
-  if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
-  if (/^\d{4}-\d{2}-\d{2}T00:00:00(\.000)?Z$/i.test(s)) return s.slice(0, 10);
-  const d = new Date(dVal);
-  if (isNaN(d.getTime())) return s.slice(0, 10);
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-}
-
-function matchesUserLogCategory(selectedList, logOrType) {
-  if (!selectedList || selectedList.length === 0) return true;
-  const logType = typeof logOrType === 'string' ? logOrType : (logOrType?.log_type || '');
-  if (selectedList.includes(logType)) return true;
-  if (selectedList.includes('Kiểm toán quả') && isFruitAuditLog(logOrType)) return true;
-  if (selectedList.includes('Nhân công') && LEGACY_LABOR_ALIASES.includes(logType)) return true;
-  return false;
-}
-
-function _fmtViShortDateLog(dVal) {
-  if (!dVal) return '';
-  const s = String(dVal).slice(0, 10);
-  const p = s.split('-');
-  if (p.length === 3) return `${p[2]}/${p[1]}/${p[0]}`;
-  const d = new Date(dVal);
-  return !isNaN(d) ? d.toLocaleDateString('vi-VN') : s;
-}
-
-export function enrichLogsWithFruitAuditChain(logs) {
-  if (!Array.isArray(logs) || logs.length === 0) return logs || [];
-  const byPlant = new Map();
-  logs.forEach((l) => {
-    if (!l || (l.log_type !== 'Kiểm toán quả' && l.log_type !== 'Thu hoạch')) return;
-    const pKey = String(l.plant_id || 0);
-    if (!byPlant.has(pKey)) byPlant.set(pKey, []);
-    byPlant.get(pKey).push(l);
-  });
-
-  byPlant.forEach((pLogs) => {
-    pLogs.sort((a, b) => {
-      const dA = a.log_date ? new Date(a.log_date).toISOString().slice(0, 10) : '';
-      const dB = b.log_date ? new Date(b.log_date).toISOString().slice(0, 10) : '';
-      if (dA !== dB) return dA.localeCompare(dB);
-      const tA = (a.details?.audit_time || a.details?.time || a.created_at || '');
-      const tB = (b.details?.audit_time || b.details?.time || b.created_at || '');
-      if (tA !== tB) return String(tA).localeCompare(String(tB));
-      return (a.id || 0) - (b.id || 0);
-    });
-
-    let lastAudit = null;
-    for (const l of pLogs) {
-      if (!l.details || typeof l.details !== 'object') l.details = {};
-      const d = l.details;
-      const dDateIso = l.log_date ? new Date(l.log_date).toISOString().slice(0, 10) : '';
-
-      if (l.log_type === 'Kiểm toán quả') {
-        const currStage = d.audit_stage || 'Đậu quả';
-        const currCount = parseInt(d.fruit_count ?? d.amount, 10);
-        if (!isNaN(currCount)) {
-          if (lastAudit) {
-            const delta = currCount - lastAudit.count;
-            const pct = lastAudit.count > 0 ? Number(((delta / lastAudit.count) * 100).toFixed(1)) : 0;
-            const deltaLabel = delta < 0
-              ? `Suy giảm ${Math.abs(delta)} quả (${pct}%)`
-              : (delta > 0 ? `Tăng ${delta} quả (+${pct}%)` : 'Giữ nguyên số quả (0%)');
-            d.prev_stage = lastAudit.stage;
-            d.prev_fruit_count = lastAudit.count;
-            d.prev_log_date = lastAudit.dateIso;
-            d.delta_count = delta;
-            d.delta_pct = pct;
-            d.comparison_text = `${lastAudit.stage} (${_fmtViShortDateLog(lastAudit.dateIso)}): ${lastAudit.count} quả → ${currStage} (${_fmtViShortDateLog(dDateIso)}): ${currCount} quả (${deltaLabel})`;
-          } else {
-            d.comparison_text = d.comparison_text || `Khởi tạo mốc ${currStage} (${_fmtViShortDateLog(dDateIso)}): ${currCount} quả`;
-          }
-          lastAudit = { stage: currStage, count: currCount, dateIso: dDateIso };
-        }
-      } else if (l.log_type === 'Thu hoạch') {
-        const hCount = parseInt(d.fruit_count, 10);
-        if (lastAudit && !isNaN(hCount) && hCount > 0) {
-          const delta = hCount - lastAudit.count;
-          const pct = lastAudit.count > 0 ? Number(((delta / lastAudit.count) * 100).toFixed(1)) : 0;
-          const deltaLabel = delta < 0
-            ? `Suy giảm ${Math.abs(delta)} quả (${pct}%)`
-            : (delta > 0 ? `Tăng ${delta} quả (+${pct}%)` : 'Khớp 100% số quả (0%)');
-          d.prev_audit_stage = lastAudit.stage;
-          d.prev_audit_count = lastAudit.count;
-          d.prev_audit_date = lastAudit.dateIso;
-          d.harvest_delta_count = delta;
-          d.harvest_delta_pct = pct;
-          d.harvest_comparison_text = `So với Kiểm toán ${lastAudit.stage} (${_fmtViShortDateLog(lastAudit.dateIso)}: ${lastAudit.count} quả): Thu hoạch ${hCount} quả (${deltaLabel})`;
-        }
-      }
-    }
-  });
-  return logs;
-}
-
-function _buildFruitDeltaBadgeHtml(details, isHarvest = false) {
-  if (!details) return '';
-  const text = isHarvest ? details.harvest_comparison_text : details.comparison_text;
-  if (!text) return '';
-  const delta = isHarvest ? details.harvest_delta_count : details.delta_count;
-  let bg = '#f0fdfa';
-  let color = '#0f766e';
-  let border = '#99f6e4';
-  if (typeof delta === 'number') {
-    if (delta < 0) { bg = '#fef2f2'; color = '#dc2626'; border = '#fecaca'; }
-    else if (delta > 0) { bg = '#f0fdf4'; color = '#059669'; border = '#bbf7d0'; }
-    else { bg = '#eff6ff'; color = '#0284c7'; border = '#bfdbfe'; }
-  }
-  return `<div style="margin-top:4px; display:inline-flex; align-items:center; gap:5px; padding:3px 9px; border-radius:8px; font-size:11.5px; font-weight:700; background:${bg}; color:${color}; border:1px solid ${border};"><i data-lucide="git-compare" class="lucide-xs"></i> ${esc(text)}</div>`;
-}
+function isFruitAuditLog(logOrType) { return window.PBLogsHash.isFruitAuditLog(logOrType); }
+function toLocalYmd(dVal) { return window.PBLogsHash.toLocalYmd(dVal); }
+function matchesUserLogCategory(selectedList, logOrType) { return window.PBLogsHash.matchesUserLogCategory(selectedList, logOrType); }
+function _fmtViShortDateLog(dVal) { return window.PBLogsHash.fmtViShortDateLog(dVal); }
+export function enrichLogsWithFruitAuditChain(logs) { return window.PBLogsHash.enrichLogsWithFruitAuditChain(logs); }
+function _buildFruitDeltaBadgeHtml(details, isHarvest = false) { return window.PBLogsHash.buildFruitDeltaBadgeHtml(details, isHarvest, esc); }
 
 export function setLogsCache(logs) {
   _logsCache = enrichLogsWithFruitAuditChain(logs || []);

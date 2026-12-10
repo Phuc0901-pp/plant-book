@@ -106,6 +106,20 @@ class RbacPolicy {
     return resolveSubRole(user).toUpperCase();
   }
 
+  static bool isSubAccountUser(Map<String, dynamic>? user) {
+    if (user == null) return false;
+    final String rawRole =
+        (user['role'] ?? '').toString().trim().toLowerCase();
+    if (rawRole == AppConcepts.roleAdmin ||
+        rawRole == AppConcepts.roleSuperAdmin) {
+      return false;
+    }
+    if (user['parent_user_id'] != null || user['parentUserId'] != null) {
+      return true;
+    }
+    return resolveSubRole(user) != subRoleFarmOwner;
+  }
+
   static String formatCurrencyWithPolicy(
     num? amount,
     Map<String, dynamic>? user, {

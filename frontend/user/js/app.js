@@ -483,6 +483,9 @@ window.onMascotClick        = onMascotClick;
 window.setMascotState       = setMascotState;
 window.updateOfflineSyncBadge = updateOfflineSyncBadge;
 window.triggerOfflineSync   = triggerOfflineSync;
+if (typeof window.installLazyModalHooks === 'function') {
+  window.installLazyModalHooks();
+}
 
 try {
   initWeatherClockWidget();

@@ -13,9 +13,17 @@ describe('Suite 53: Mobile Admin Webapp Parity (Supply Images, IoT Modules, Medi
     expect(costsSrc.includes('s.id as supply_id')).toBe(true);
   });
 
+  function readMobileApiBundle() {
+    const apiDir = path.join(mobileDir, 'lib/services/api');
+    return [
+      fs.readFileSync(path.join(mobileDir, 'lib/services/api_service.dart'), 'utf8'),
+      ...(fs.existsSync(apiDir) ? fs.readdirSync(apiDir).filter(f => f.endsWith('.dart')).map(f => fs.readFileSync(path.join(apiDir, f), 'utf8')) : [])
+    ].join('\n');
+  }
+
   it('53.2 [MEDIA-REAL-API] AdminMediaPage removes fake Unsplash URLs and loads /api/plants/media/all via ApiService', () => {
     const mediaDart = fs.readFileSync(path.join(mobileDir, 'lib/pages/admin/admin_media_page.dart'), 'utf8');
-    const apiDart = fs.readFileSync(path.join(mobileDir, 'lib/services/api_service.dart'), 'utf8');
+    const apiDart = readMobileApiBundle();
     expect(mediaDart.includes('unsplash.com')).toBe(false);
     expect(mediaDart.includes('fetchAllPlantMedia')).toBe(true);
     expect(apiDart.includes('/plants/media/all')).toBe(true);
@@ -32,7 +40,7 @@ describe('Suite 53: Mobile Admin Webapp Parity (Supply Images, IoT Modules, Medi
     const drawerDart = fs.readFileSync(path.join(mobileDir, 'lib/components/admin_drawer.dart'), 'utf8');
     const deviceDart = fs.readFileSync(path.join(mobileDir, 'lib/pages/admin/admin_device_page.dart'), 'utf8');
     const userDart = fs.readFileSync(path.join(mobileDir, 'lib/pages/admin/admin_user_page.dart'), 'utf8');
-    const apiDart = fs.readFileSync(path.join(mobileDir, 'lib/services/api_service.dart'), 'utf8');
+    const apiDart = readMobileApiBundle();
 
     expect(drawerDart.includes('Gắn thiết bị IoT')).toBe(true);
     expect(deviceDart.includes('Gắn thiết bị IoT')).toBe(true);

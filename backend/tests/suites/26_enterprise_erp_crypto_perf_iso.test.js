@@ -344,7 +344,11 @@ describe('Suite 26: Enterprise Agri-ERP, Zero-Trust Crypto, WMS, PHI, IoT & Ops 
   it('26.4 [SEC-11] Flutter NTAG213 HMAC guard, NDEF URI 0x01..0x04, SecureStorage & Frontend XSS/single-flight refresh', async () => {
     const cryptoDart = fs.readFileSync(path.join(rootDir, 'mobile_app/lib/core/security/crypto_security_service.dart'), 'utf8');
     const scannerDart = fs.readFileSync(path.join(rootDir, 'mobile_app/lib/components/qr_nfc_scanner.dart'), 'utf8');
-    const apiDart = fs.readFileSync(path.join(rootDir, 'mobile_app/lib/services/api_service.dart'), 'utf8');
+    const apiDir = path.join(rootDir, 'mobile_app/lib/services/api');
+    const apiDart = [
+      fs.readFileSync(path.join(rootDir, 'mobile_app/lib/services/api_service.dart'), 'utf8'),
+      ...(fs.existsSync(apiDir) ? fs.readdirSync(apiDir).filter(f => f.endsWith('.dart')).map(f => fs.readFileSync(path.join(apiDir, f), 'utf8')) : [])
+    ].join('\n');
 
     expect(cryptoDart.includes('isHex16')).toBe(false);
     expect(cryptoDart.includes('constantTimeEquals(cleanSig, expectedSig)')).toBe(true);

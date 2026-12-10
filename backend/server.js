@@ -128,6 +128,7 @@ const app = express();
 const trustProxyHops = process.env.TRUST_PROXY_HOPS !== undefined ? Number(process.env.TRUST_PROXY_HOPS) : 1;
 app.set('trust proxy', Number.isFinite(trustProxyHops) ? trustProxyHops : 1);
 const PORT = process.env.PORT || 3000;
+const RUN_MODE = (process.env.RUN_MODE || 'all').toLowerCase();
 
 try {
   const { buildAll } = require('./scripts/build-html');
@@ -528,6 +529,11 @@ async function gracefulShutdown(signal) {
     }
   } catch (_) {}
 
+  try {
+    const { stopPiiAnonymizerWorker } = require('./modules/legal/piiAnonymizer.worker');
+    stopPiiAnonymizerWorker();
+  } catch (_) {}
+
   if (activeWss) {
     try {
       for (const client of activeWss.clients) {
@@ -661,7 +667,7 @@ async function start() {
         console.error('[Database Warning] ⚠️ Lỗi khởi tạo DB/Storage:', dbErr.message);
       }
 
-      if (process.env.NODE_ENV !== 'test') {
+      if (RUN_MODE !== 'api' && process.env.NODE_ENV !== 'test') {
         try {
           const iotPullService = require('./services/iotPullService');
           if (iotPullService && typeof iotPullService.startPullScheduler === 'function') {
@@ -670,45 +676,52 @@ async function start() {
         } catch (schedErr) {
           console.warn('[IoT Pull Scheduler Warning]', schedErr.message);
         }
-      }
 
-      try {
-        sessionTimer = setInterval(async () => {
-          try {
-            const res = await pool.query(`
-              UPDATE users
-              SET is_online = false
-              WHERE is_online = true
-                AND last_active_at < NOW() - INTERVAL '30 minutes'
-              RETURNING id, email
-            `);
-            if (res.rows.length > 0) {
-              console.log(`[Session Manager] 🧹 Đã thu hồi phiên ${res.rows.length} tài khoản không hoạt động:`, res.rows.map(r => r.email).join(', '));
-              for (const u of res.rows) {
-                await pool.query(`
-                  INSERT INTO user_activities (user_id, activity_type, description)
-                  VALUES ($1, 'Đăng xuất', 'Hệ thống tự động đăng xuất do không hoạt động (quá 30 phút)')
-                `, [u.id]);
+        try {
+          sessionTimer = setInterval(async () => {
+            try {
+              const res = await pool.query(`
+                UPDATE users
+                SET is_online = false
+                WHERE is_online = true
+                  AND last_active_at < NOW() - INTERVAL '30 minutes'
+                RETURNING id, email
+              `);
+              if (res.rows.length > 0) {
+                console.log(`[Session Manager] 🧹 Đã thu hồi phiên ${res.rows.length} tài khoản không hoạt động:`, res.rows.map(r => r.email).join(', '));
+                for (const u of res.rows) {
+                  await pool.query(`
+                    INSERT INTO user_activities (user_id, activity_type, description)
+                    VALUES ($1, 'Đăng xuất', 'Hệ thống tự động đăng xuất do không hoạt động (quá 30 phút)')
+                  `, [u.id]);
 
-                if (global.broadcastWS) {
-                  global.broadcastWS('user_status_changed', { id: u.id, is_online: false, last_active_at: new Date() });
+                  if (global.broadcastWS) {
+                    global.broadcastWS('user_status_changed', { id: u.id, is_online: false, last_active_at: new Date() });
+                  }
                 }
               }
+            } catch (err) {
+              console.error('[Session Error] ⚠️ Lỗi dọn dẹp tài khoản không hoạt động:', err.message);
             }
-          } catch (err) {
-            console.error('[Session Error] ⚠️ Lỗi dọn dẹp tài khoản không hoạt động:', err.message);
-          }
-        }, 30 * 60 * 1000);
-        if (typeof sessionTimer.unref === 'function') sessionTimer.unref();
-      } catch (poolErr) {
-        console.error('[Session Timer Warning] ⚠️ Lỗi khởi tạo bộ hẹn giờ:', poolErr.message);
-      }
+          }, 30 * 60 * 1000);
+          if (typeof sessionTimer.unref === 'function') sessionTimer.unref();
+        } catch (poolErr) {
+          console.error('[Session Timer Warning] ⚠️ Lỗi khởi tạo bộ hẹn giờ:', poolErr.message);
+        }
 
-      try {
-        const { startOutboxWorker } = require('./modules/gs1/vnuid.outbox.worker');
-        startOutboxWorker({ pool, intervalMs: 30000 });
-      } catch (gs1Err) {
-        console.warn('[VNUID Worker Warning]:', gs1Err.message);
+        try {
+          const { startOutboxWorker } = require('./modules/gs1/vnuid.outbox.worker');
+          startOutboxWorker({ pool, intervalMs: 30000 });
+        } catch (gs1Err) {
+          console.warn('[VNUID Worker Warning]:', gs1Err.message);
+        }
+
+        try {
+          const { startPiiAnonymizerWorker } = require('./modules/legal/piiAnonymizer.worker');
+          startPiiAnonymizerWorker({ pool, intervalMs: 24 * 60 * 60 * 1000 });
+        } catch (piiErr) {
+          console.warn('[PII Anonymizer Worker Warning]:', piiErr.message);
+        }
       }
 
       const appUrl = process.env.RENDER_EXTERNAL_URL || process.env.APP_URL;
@@ -749,6 +762,7 @@ if (require.main === module) {
 
 module.exports = {
   app,
+  RUN_MODE,
   start,
   gracefulShutdown,
   extractWsTokenFromReq,

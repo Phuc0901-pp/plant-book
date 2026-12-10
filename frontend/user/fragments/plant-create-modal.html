@@ -1,0 +1,547 @@
+<div class="modal-overlay" id="user-create-plant-modal" style="display:none" onclick="if(event.target===this)closeUserCreatePlantModal()">
+  <div class="modal" style="background:#ffffff; border-radius:18px; width:94%; max-width:960px; max-height:92vh; overflow:hidden; display:flex; flex-direction:column; box-shadow:0 25px 60px -15px rgba(0,0,0,0.35); border:1px solid #cbd5e1; position:relative; z-index:20001;">
+
+    <div class="modal-header" style="background:linear-gradient(135deg, #064e3b 0%, #047857 100%); color:#ffffff; padding:16px 22px; border-bottom:1px solid rgba(255,255,255,0.12); display:flex; justify-content:space-between; align-items:center; flex-shrink:0;">
+      <div style="display:flex; align-items:center; gap:12px;">
+        <div style="width:42px; height:42px; border-radius:12px; background:rgba(255,255,255,0.15); backdrop-filter:blur(6px); -webkit-backdrop-filter:blur(6px); display:flex; align-items:center; justify-content:center; font-size:20px; color:#a7f3d0; border:1px solid rgba(255,255,255,0.25); box-shadow:0 4px 12px rgba(0,0,0,0.1); flex-shrink:0;">
+          <i data-lucide="sprout" class="lucide-sm"></i>
+        </div>
+        <div>
+          <h2 style="margin:0; font-size:17.5px; font-weight:800; color:#ffffff; letter-spacing:-0.2px; display:inline-flex; align-items:center; gap:8px;">
+            Thêm Cây Trồng Mới
+          </h2>
+          <div style="font-size:11.5px; color:#d1fae5; margin-top:2px; display:flex; align-items:center; gap:6px;">
+            <i data-lucide="satellite" class="lucide-xs" style="opacity:0.85;"></i>
+            <span>Hồ sơ cây trồng chuẩn VietGAP &amp; Định vị tọa độ vệ tinh GIS</span>
+          </div>
+        </div>
+      </div>
+      <button class="modal-close" onclick="closeUserCreatePlantModal()" aria-label="Đóng" title="Đóng cửa sổ">
+        <i data-lucide="x"></i>
+      </button>
+    </div>
+
+    <div class="modal-body" style="padding:18px 22px; overflow-y:auto; background:#f8fafc; flex:1; min-height:0;">
+
+      <div id="user-plant-create-mode-wrap" style="margin-bottom:14px; padding:10px 14px; background:#ffffff; border:1.5px solid #cbd5e1; border-radius:12px; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px; box-shadow:0 2px 6px rgba(0,0,0,0.02);">
+        <div style="font-size:12.5px; font-weight:800; color:#1e293b; display:flex; align-items:center; gap:6px;">
+          <i data-lucide="sliders" class="lucide-sm" style="color:#059669;"></i> Chế độ khởi tạo:
+        </div>
+        <div style="display:flex; gap:8px;">
+          <label id="user-label-mode-single" style="display:inline-flex; align-items:center; gap:6px; font-size:12px; font-weight:700; color:#065f46; cursor:pointer; background:#ecfdf5; padding:6px 12px; border-radius:8px; border:1.5px solid #34d399; transition:all 0.15s;">
+            <input type="radio" name="user-plant-mode" value="single" checked onchange="toggleUserPlantCreateMode('single')" style="accent-color:#059669;">
+            Tạo 1 cây đơn lẻ
+          </label>
+          <label id="user-label-mode-range" style="display:inline-flex; align-items:center; gap:6px; font-size:12px; font-weight:700; color:#334155; cursor:pointer; background:#ffffff; padding:6px 12px; border-radius:8px; border:1.5px solid #cbd5e1; transition:all 0.15s;">
+            <input type="radio" name="user-plant-mode" value="range" onchange="toggleUserPlantCreateMode('range')" style="accent-color:#059669;">
+            Tạo dải cây hàng loạt (XX → XY)
+          </label>
+        </div>
+      </div>
+
+      <div id="user-basic-info-card" class="card" style="background:#ffffff; border:1px solid #e2e8f0; border-radius:14px; padding:16px; margin-bottom:14px; box-shadow:0 2px 8px rgba(0,0,0,0.02);">
+        <div style="font-size:13px; font-weight:800; color:#0f172a; margin-bottom:12px; display:flex; align-items:center; justify-content:space-between; border-bottom:1px solid #f1f5f9; padding-bottom:8px;">
+          <div style="display:flex; align-items:center; gap:6px;">
+            <i data-lucide="tag" class="lucide-sm" style="color:#059669;"></i> Thông tin cơ bản &amp; Định danh cây
+          </div>
+          <span style="font-size:11px; color:#059669; font-weight:700; background:#ecfdf5; border:1px solid #a7f3d0; padding:2px 8px; border-radius:6px;">
+            Chuẩn VietGAP
+          </span>
+        </div>
+
+        <div style="margin-bottom:12px;">
+          <label style="font-size:12px; font-weight:700; color:#334155; margin-bottom:5px; display:block;">Thuộc Trang trại *</label>
+          <select id="user-plant-farm-id" onchange="onUserPlantFarmChange()" style="border:1.5px solid #cbd5e1; border-radius:8px; padding:8px 12px; font-size:13px; font-weight:600; width:100%; box-sizing:border-box; background:#ffffff; outline:none;">
+          </select>
+        </div>
+
+        <div id="user-wrap-single-code" style="display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:12px;">
+          <div>
+            <label style="font-size:12px; font-weight:700; color:#334155; margin-bottom:5px; display:block;">Mã số cây (ID trong vườn)</label>
+            <input type="text" id="user-plant-tree-code" placeholder="VD: 01, S-05, Cây 12 (để trống tự sinh)" style="border:1.5px solid #cbd5e1; border-radius:8px; padding:8px 12px; font-size:13px; font-weight:600; width:100%; box-sizing:border-box; outline:none;">
+          </div>
+          <div>
+            <label style="font-size:12px; font-weight:700; color:#334155; margin-bottom:5px; display:block;">Gán Thẻ NFC (Tùy chọn)</label>
+            <div style="display:flex; gap:6px;">
+              <select id="user-plant-nfc-select" onchange="onUserPlantNfcSelectChange()" style="flex:1; border:1.5px solid #cbd5e1; border-radius:8px; padding:8px 10px; font-size:12px; font-weight:600; background:#ffffff; outline:none;">
+                <option value="">— Chọn từ kho thẻ chưa gán —</option>
+              </select>
+              <input type="text" id="user-plant-nfc-uid" placeholder="Hoặc nhập UID" style="flex:1; border:1.5px solid #cbd5e1; border-radius:8px; padding:8px 10px; font-size:12px; font-weight:600; outline:none; text-transform:uppercase;">
+            </div>
+          </div>
+        </div>
+
+        <div id="user-wrap-range-code" style="display:none; background:#ecfdf5; border:1.5px solid #a7f3d0; border-radius:12px; padding:12px 14px; margin-bottom:12px;">
+          <div style="font-size:12.5px; font-weight:800; color:#065f46; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:6px; margin-bottom:8px;">
+            <div style="display:flex; align-items:center; gap:6px;">
+              <i data-lucide="layers" class="lucide-sm"></i> Tạo dải số hàng loạt các cây:
+            </div>
+            <label style="font-size:11.5px; font-weight:700; color:#047857; display:inline-flex; align-items:center; gap:5px; cursor:pointer;">
+              <input type="checkbox" id="user-plant-range-pad-zeros" checked onchange="updateUserRangePreview()" style="accent-color:#059669;">
+              Giữ số chữ số 0 đầu (VD: 01, 02...)
+            </label>
+          </div>
+          <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(130px, 1fr)); gap:10px; margin-bottom:8px;">
+            <div>
+              <label style="font-size:11px; font-weight:800; color:#047857; display:block; margin-bottom:3px;">Tiền tố mã cây (Tùy chọn)</label>
+              <input type="text" id="user-plant-range-prefix" placeholder="VD: SR- hoặc Cây-" oninput="updateUserRangePreview()" style="width:100%; padding:7px 10px; border:1.5px solid #6ee7b7; border-radius:8px; font-size:12.5px; font-weight:700; background:#fff; outline:none; box-sizing:border-box;">
+            </div>
+            <div>
+              <label style="font-size:11px; font-weight:800; color:#047857; display:block; margin-bottom:3px;">Từ số thứ tự (XX) *</label>
+              <input type="number" id="user-plant-range-start" placeholder="VD: 1 hoặc 01" min="1" max="9999" oninput="updateUserRangePreview()" style="width:100%; padding:7px 10px; border:1.5px solid #6ee7b7; border-radius:8px; font-size:12.5px; font-weight:700; background:#fff; outline:none; box-sizing:border-box;">
+            </div>
+            <div>
+              <label style="font-size:11px; font-weight:800; color:#047857; display:block; margin-bottom:3px;">Đến số thứ tự (XY) *</label>
+              <input type="number" id="user-plant-range-end" placeholder="VD: 50" min="1" max="9999" oninput="updateUserRangePreview()" style="width:100%; padding:7px 10px; border:1.5px solid #6ee7b7; border-radius:8px; font-size:12.5px; font-weight:700; background:#fff; outline:none; box-sizing:border-box;">
+            </div>
+          </div>
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; padding-top:6px; border-top:1px dashed #a7f3d0;">
+            <div style="font-size:12px; font-weight:700; color:#065f46; display:inline-flex; align-items:center; gap:4px;" id="user-plant-range-preview-text">
+              <i data-lucide="info" class="lucide-xs"></i> Nhập số bắt đầu và số kết thúc để xem trước danh sách cây.
+            </div>
+            <button type="button" class="btn btn-sm" onclick="generateUserPlantMatrix()" style="background:#047857; color:#fff; font-weight:800; font-size:12px; border:none; padding:5px 12px; border-radius:6px; cursor:pointer; display:inline-flex; align-items:center; gap:5px; box-shadow:0 2px 6px rgba(4,120,87,0.25);">
+              <i data-lucide="table" class="lucide-xs"></i> <span>Tạo Bảng Ma Trận Lô, GPS &amp; Nông Học</span>
+            </button>
+          </div>
+        </div>
+
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px;">
+          <div>
+            <label style="font-size:12px; font-weight:700; color:#334155; margin-bottom:5px; display:block;">Loại cây trồng *</label>
+            <input type="text" id="user-plant-type" list="user-plant-type-suggestions" placeholder="VD: Sầu riêng, Bưởi, Cà phê..." style="border:1.5px solid #cbd5e1; border-radius:8px; padding:8px 12px; font-size:13px; font-weight:600; width:100%; box-sizing:border-box; outline:none; background:#ffffff;">
+            <datalist id="user-plant-type-suggestions">
+              <option value="Sầu riêng">
+              <option value="Bưởi">
+              <option value="Cam">
+              <option value="Cà phê">
+              <option value="Mít">
+              <option value="Bơ">
+              <option value="Hồ tiêu">
+              <option value="Cao su">
+              <option value="Chôm chôm">
+              <option value="Măng cụt">
+              <option value="Xoài">
+              <option value="Chuối">
+              <option value="Thanh long">
+              <option value="Dừa">
+              <option value="Chanh">
+              <option value="Nhãn">
+              <option value="Vải">
+              <option value="Ổi">
+            </datalist>
+          </div>
+          <div>
+            <label style="font-size:12px; font-weight:700; color:#334155; margin-bottom:5px; display:block;">Giống cây</label>
+            <input type="text" id="user-plant-variety" placeholder="VD: Dona, Ri6, Musang King, Da xanh..." style="border:1.5px solid #cbd5e1; border-radius:8px; padding:8px 12px; font-size:13px; font-weight:600; width:100%; box-sizing:border-box; outline:none;">
+          </div>
+        </div>
+      </div>
+
+      <div id="user-single-agronomy-card" class="card" style="background:#ffffff; border:1px solid #e2e8f0; border-radius:14px; padding:16px; margin-bottom:14px; box-shadow:0 2px 8px rgba(0,0,0,0.02);">
+        <div style="font-size:13px; font-weight:800; color:#0f172a; margin-bottom:12px; display:flex; align-items:center; justify-content:space-between; border-bottom:1px solid #f1f5f9; padding-bottom:8px;">
+          <div style="display:flex; align-items:center; gap:6px;">
+            <i data-lucide="heart-pulse" class="lucide-sm" style="color:#059669;"></i> Thông tin Nông học &amp; Tiền sử sinh trưởng cây
+          </div>
+          <span style="font-size:11px; color:#047857; font-weight:700; background:#ecfdf5; border:1px solid #a7f3d0; padding:2px 8px; border-radius:6px;">
+            1 Cây đơn lẻ
+          </span>
+        </div>
+
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:12px;">
+          <div>
+            <label style="font-size:12px; font-weight:700; color:#334155; margin-bottom:5px; display:flex; align-items:center; gap:5px;">
+              <i data-lucide="calendar" class="lucide-xs" style="color:#059669;"></i> Ngày trồng (dd/mm/yyyy)
+            </label>
+            <input type="date" id="user-plant-planting-date" onchange="onUserPlantingDateChange()" style="border:1.5px solid #cbd5e1; border-radius:8px; padding:8px 12px; font-size:13px; font-weight:600; width:100%; box-sizing:border-box; outline:none; background:#ffffff;">
+          </div>
+          <div>
+            <label style="font-size:12px; font-weight:700; color:#334155; margin-bottom:5px; display:flex; align-items:center; gap:5px;">
+              <i data-lucide="hourglass" class="lucide-xs" style="color:#059669;"></i> Tuổi cây / Thời gian sinh trưởng
+            </label>
+            <input type="text" id="user-plant-age" placeholder="VD: 2 năm 4 tháng, 36 tháng..." style="border:1.5px solid #cbd5e1; border-radius:8px; padding:8px 12px; font-size:13px; font-weight:600; width:100%; box-sizing:border-box; outline:none;">
+          </div>
+        </div>
+
+        <div style="margin-bottom:12px;">
+          <label style="font-size:12px; font-weight:700; color:#334155; margin-bottom:5px; display:flex; align-items:center; gap:5px;">
+            <i data-lucide="heart-pulse" class="lucide-xs" style="color:#059669;"></i> Tình trạng sức khỏe ban đầu
+          </label>
+          <select id="user-plant-health" style="border:1.5px solid #cbd5e1; border-radius:8px; padding:8px 12px; font-size:13px; font-weight:700; width:100%; box-sizing:border-box; background:#ffffff; outline:none;">
+            <option value="Tốt">Tốt</option>
+            <option value="Bình thường">Bình thường</option>
+            <option value="Cần chú ý">Cần chú ý</option>
+            <option value="Bệnh">Bệnh</option>
+          </select>
+        </div>
+
+        <div style="margin-bottom:14px; padding:12px; background:#f8fafc; border:1px dashed #cbd5e1; border-radius:10px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+            <label style="font-size:12px; font-weight:700; color:#334155; display:flex; align-items:center; gap:5px; margin:0;">
+              <i data-lucide="trending-up" class="lucide-xs" style="color:#059669;"></i> Năng suất ban đầu (Sản lượng vụ trước khi dùng App)
+            </label>
+            <span style="font-size:10.5px; font-weight:700; color:#64748b; background:#e2e8f0; padding:1px 7px; border-radius:4px;">Tùy chọn</span>
+          </div>
+          <input type="text" id="user-plant-initial-yield" placeholder="VD: 80 kg/cây/năm, 150 trái/cây, 25 tấn/ha..." style="border:1.5px solid #cbd5e1; border-radius:8px; padding:8px 12px; font-size:12.5px; font-weight:600; width:100%; box-sizing:border-box; outline:none; background:#ffffff;">
+          <div style="font-size:11px; color:#64748b; margin-top:4px;">
+            Dùng làm mốc đối chứng để đo lường độ tăng trưởng năng suất sau khi ứng dụng quy trình VietGAP.
+          </div>
+        </div>
+
+        <div style="padding:12px; background:#f8fafc; border:1px dashed #cbd5e1; border-radius:10px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+            <label style="font-size:12px; font-weight:700; color:#334155; display:flex; align-items:center; gap:5px; margin:0;">
+              <i data-lucide="shield-alert" class="lucide-xs" style="color:#059669;"></i> Các bệnh / Vấn đề trước đây của cây
+            </label>
+            <span style="font-size:10.5px; font-weight:700; color:#64748b; background:#e2e8f0; padding:1px 7px; border-radius:4px;">Tùy chọn</span>
+          </div>
+          <div style="font-size:11.5px; color:#64748b; margin-bottom:8px;">
+            Nhấp chọn các khối bệnh cây đã từng gặp trước khi sử dụng ứng dụng (chọn nhiều mục):
+          </div>
+
+          <div class="past-disease-chips-wrap" id="past-disease-chips-container">
+            <button type="button" class="past-disease-chip" onclick="togglePastDiseaseChip(this, 'Rệp sáp / Rệp muội')">
+              <i data-lucide="bug" class="lucide-xs"></i>
+              <span>Rệp sáp / Rệp muội</span>
+              <i data-lucide="check" class="lucide-xs chip-check-icon"></i>
+            </button>
+            <button type="button" class="past-disease-chip" onclick="togglePastDiseaseChip(this, 'Nứt thân xì mủ')">
+              <i data-lucide="activity" class="lucide-xs"></i>
+              <span>Nứt thân xì mủ (Phytophthora)</span>
+              <i data-lucide="check" class="lucide-xs chip-check-icon"></i>
+            </button>
+            <button type="button" class="past-disease-chip" onclick="togglePastDiseaseChip(this, 'Vàng lá thối rễ')">
+              <i data-lucide="alert-triangle" class="lucide-xs"></i>
+              <span>Vàng lá thối rễ</span>
+              <i data-lucide="check" class="lucide-xs chip-check-icon"></i>
+            </button>
+            <button type="button" class="past-disease-chip" onclick="togglePastDiseaseChip(this, 'Cháy lá / Chết đọt')">
+              <i data-lucide="flame" class="lucide-xs"></i>
+              <span>Cháy lá / Chết đọt</span>
+              <i data-lucide="check" class="lucide-xs chip-check-icon"></i>
+            </button>
+            <button type="button" class="past-disease-chip" onclick="togglePastDiseaseChip(this, 'Đốm rong / Tảo đỏ')">
+              <i data-lucide="sun" class="lucide-xs"></i>
+              <span>Đốm rong / Tảo đỏ</span>
+              <i data-lucide="check" class="lucide-xs chip-check-icon"></i>
+            </button>
+            <button type="button" class="past-disease-chip" onclick="togglePastDiseaseChip(this, 'Thán thư')">
+              <i data-lucide="biohazard" class="lucide-xs"></i>
+              <span>Thán thư (Colletotrichum)</span>
+              <i data-lucide="check" class="lucide-xs chip-check-icon"></i>
+            </button>
+            <button type="button" class="past-disease-chip" onclick="togglePastDiseaseChip(this, 'Bọ trĩ / Nhện đỏ')">
+              <i data-lucide="shield-alert" class="lucide-xs"></i>
+              <span>Bọ trĩ / Nhện đỏ</span>
+              <i data-lucide="check" class="lucide-xs chip-check-icon"></i>
+            </button>
+            <button type="button" class="past-disease-chip" onclick="togglePastDiseaseChip(this, 'Sâu đục thân / Trái')">
+              <i data-lucide="crosshair" class="lucide-xs"></i>
+              <span>Sâu đục thân / Trái</span>
+              <i data-lucide="check" class="lucide-xs chip-check-icon"></i>
+            </button>
+            <button type="button" class="past-disease-chip" onclick="togglePastDiseaseChip(this, 'Chưa từng nhiễm bệnh')">
+              <i data-lucide="shield-check" class="lucide-xs"></i>
+              <span>Chưa từng nhiễm bệnh (Cây khỏe)</span>
+              <i data-lucide="check" class="lucide-xs chip-check-icon"></i>
+            </button>
+            <button type="button" class="past-disease-chip" onclick="togglePastDiseaseChip(this, 'Bệnh khác')">
+              <i data-lucide="plus-circle" class="lucide-xs"></i>
+              <span>Bệnh khác...</span>
+              <i data-lucide="check" class="lucide-xs chip-check-icon"></i>
+            </button>
+          </div>
+
+          <div id="user-plant-custom-disease-wrap" style="display:none; margin-top:10px;">
+            <input type="text" id="user-plant-custom-past-disease" placeholder="Nhập tên bệnh khác hoặc ghi chú tiền sử bệnh..." style="border:1.5px solid #cbd5e1; border-radius:8px; padding:7px 12px; font-size:12px; font-weight:600; width:100%; box-sizing:border-box; outline:none; background:#ffffff;">
+          </div>
+        </div>
+      </div>
+
+      <div id="user-single-photo-card" class="card" style="background:#ffffff; border:1px solid #e2e8f0; border-radius:14px; padding:16px; margin-bottom:14px; box-shadow:0 2px 8px rgba(0,0,0,0.02);">
+        <div style="font-size:13px; font-weight:800; color:#0f172a; margin-bottom:12px; display:flex; align-items:center; justify-content:space-between; border-bottom:1px solid #f1f5f9; padding-bottom:8px;">
+          <div style="display:flex; align-items:center; gap:6px;">
+            <i data-lucide="camera" class="lucide-sm" style="color:#059669;"></i> Ảnh hiện trường &amp; Giai đoạn sinh trưởng khởi tạo
+          </div>
+          <span style="font-size:11px; color:#047857; font-weight:700; background:#ecfdf5; border:1px solid #a7f3d0; padding:2px 8px; border-radius:6px;">
+            Lưu trữ lịch sử (Append-Only)
+          </span>
+        </div>
+
+        <div style="display:flex; gap:14px; align-items:center; flex-wrap:wrap;">
+          <div id="user-single-photo-preview-wrap" style="width:78px; height:78px; border-radius:12px; border:2px dashed #cbd5e1; background:#f8fafc; display:flex; align-items:center; justify-content:center; overflow:hidden; position:relative; flex-shrink:0;">
+            <img id="user-single-photo-preview" src="" alt="Xem trước ảnh cây" style="width:100%; height:100%; object-fit:cover; display:none;">
+            <div id="user-single-photo-placeholder" style="text-align:center; color:#94a3b8; font-size:10.5px; padding:4px;">
+              <i data-lucide="image-plus" class="lucide-sm" style="color:#94a3b8; margin-bottom:2px; display:block; margin:0 auto 2px auto;"></i>
+              <div>Chưa có ảnh</div>
+            </div>
+          </div>
+
+          <div style="flex:1; min-width:220px;">
+            <div style="display:flex; gap:8px; align-items:center; margin-bottom:8px; flex-wrap:wrap;">
+              <input type="file" id="user-single-photo-file" accept="image/*" style="display:none;" onchange="onSinglePlantPhotoSelected(this)">
+              <button type="button" class="btn btn-secondary btn-sm" onclick="document.getElementById('user-single-photo-file').click()" style="background:#ecfdf5; border:1.5px solid #a7f3d0; color:#047857; font-weight:700; font-size:12px; padding:6px 12px; border-radius:8px; display:inline-flex; align-items:center; gap:6px; cursor:pointer;">
+                <i data-lucide="camera" class="lucide-xs"></i> <span>Chụp / Chọn ảnh hiện trường</span>
+              </button>
+              <button type="button" id="user-single-photo-remove-btn" class="btn btn-xs" onclick="removeSinglePlantPhoto()" style="display:none; background:#fee2e2; border:1px solid #fecaca; color:#ef4444; border-radius:6px; padding:5px 8px; font-weight:700; cursor:pointer; align-items:center; gap:4px;">
+                <i data-lucide="trash-2" class="lucide-xs"></i> <span>Xóa</span>
+              </button>
+            </div>
+
+            <div style="display:flex; align-items:center; gap:8px; margin-bottom:4px;">
+              <label style="font-size:11.5px; font-weight:700; color:#475569; white-space:nowrap; display:flex; align-items:center; gap:4px;">
+                <i data-lucide="sprout" class="lucide-xs" style="color:#059669;"></i> Giai đoạn:
+              </label>
+              <select id="user-single-photo-growth-stage" style="flex:1; border:1.5px solid #cbd5e1; border-radius:6px; padding:5px 8px; font-size:11.5px; font-weight:600; background:#ffffff; outline:none;">
+                <option value="Xuống giống / Cây con">Xuống giống / Cây con</option>
+                <option value="Phát triển dinh dưỡng / Cơi đọt">Phát triển dinh dưỡng / Cơi đọt</option>
+                <option value="Phân hóa mầm hoa / Ra hoa">Phân hóa mầm hoa / Ra hoa</option>
+                <option value="Đậu trái non">Đậu trái non</option>
+                <option value="Nuôi trái / Phát triển quả">Nuôi trái / Phát triển quả</option>
+                <option value="Giai đoạn thu hoạch">Giai đoạn thu hoạch</option>
+                <option value="Phục hồi sau thu hoạch">Phục hồi sau thu hoạch</option>
+              </select>
+            </div>
+
+            <div style="font-size:11px; color:#64748b; margin-top:4px; display:flex; align-items:center; gap:4px;">
+              <i data-lucide="info" class="lucide-xs" style="color:#059669;"></i>
+              <span>Nếu để trống, hệ thống sẽ tự động hiển thị hình ảnh minh họa chuẩn theo giống cây trồng.</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div id="user-single-gps-card" class="card" style="background:#ffffff; border:1px solid #e2e8f0; border-radius:14px; padding:16px; margin-bottom:14px; box-shadow:0 2px 8px rgba(0,0,0,0.02);">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; border-bottom:1px solid #f1f5f9; padding-bottom:8px; flex-wrap:wrap; gap:8px;">
+          <div style="font-size:13px; font-weight:800; color:#0f172a; display:flex; align-items:center; gap:6px;">
+            <i data-lucide="map-pin" class="lucide-sm" style="color:#059669;"></i> Vị trí &amp; Tọa độ GPS
+          </div>
+          <button type="button" class="btn btn-secondary btn-sm" onclick="getUserPlantGPS()" style="font-size:11.5px; font-weight:700; padding:4px 10px; border-radius:8px; background:#ecfdf5; border:1.5px solid #a7f3d0; color:#047857; display:inline-flex; align-items:center; gap:5px; cursor:pointer;">
+            <i data-lucide="crosshair" class="lucide-sm"></i> <span>Lấy GPS Thực Địa</span>
+          </button>
+        </div>
+
+        <div style="display:grid; grid-template-columns:1.5fr 1fr; gap:12px; margin-bottom:10px;">
+          <div>
+            <label style="font-size:12px; font-weight:700; color:#334155; margin-bottom:5px; display:block;">Lô trồng (VD: A1 hoặc Lô A1)</label>
+            <input type="text" id="user-plant-plot" placeholder="VD: A1, B2, Lô 01..." oninput="onUserSinglePlotChange()" style="border:1.5px solid #cbd5e1; border-radius:8px; padding:8px 12px; font-size:13px; font-weight:600; width:100%; box-sizing:border-box; outline:none; background:#fff;">
+          </div>
+          <div>
+            <label style="font-size:12px; font-weight:700; color:#334155; margin-bottom:5px; display:block;">Hàng số (1 - 99)</label>
+            <input type="number" id="user-plant-row" placeholder="1 - 99" min="1" max="99" value="1" oninput="onUserSinglePlotChange()" style="border:1.5px solid #cbd5e1; border-radius:8px; padding:8px 12px; font-size:13px; font-weight:600; width:100%; box-sizing:border-box; outline:none; background:#fff;">
+          </div>
+        </div>
+        <input type="hidden" id="user-plant-location" value="">
+
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px;">
+          <div>
+            <label style="font-size:12px; font-weight:700; color:#334155; margin-bottom:5px; display:block;">Vĩ độ (Latitude)</label>
+            <input type="number" step="any" id="user-plant-lat" placeholder="VD: 10.762622" style="border:1.5px solid #cbd5e1; border-radius:8px; padding:8px 12px; font-size:13px; font-weight:600; width:100%; box-sizing:border-box; outline:none;">
+          </div>
+          <div>
+            <label style="font-size:12px; font-weight:700; color:#334155; margin-bottom:5px; display:block;">Kinh độ (Longitude)</label>
+            <input type="number" step="any" id="user-plant-lng" placeholder="VD: 106.682341" style="border:1.5px solid #cbd5e1; border-radius:8px; padding:8px 12px; font-size:13px; font-weight:600; width:100%; box-sizing:border-box; outline:none;">
+          </div>
+        </div>
+      </div>
+
+      <div id="user-plant-matrix-card" class="card" style="display:none; background:#ffffff; border:1.5px solid #10b981; border-radius:14px; padding:16px; margin-bottom:14px; box-shadow:0 4px 14px rgba(16,185,129,0.08);">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; border-bottom:1px solid #e2e8f0; padding-bottom:8px; flex-wrap:wrap; gap:8px;">
+          <div>
+            <div style="font-size:14px; font-weight:800; color:#064e3b; display:flex; align-items:center; gap:6px;">
+              <i data-lucide="layout-grid" class="lucide-sm" style="color:#059669;"></i> Ma Trận Lô Trồng, Tọa Độ GPS &amp; Thông Số Nông Học Từng Cây
+            </div>
+            <div style="font-size:11.5px; color:#64748b; margin-top:2px;">
+              Tùy biến Lô, Hàng, GPS, Ảnh hiện trường, Ngày trồng, Tuổi cây, Sức khỏe, Năng suất và Tiền sử bệnh riêng cho từng cây trong lô.
+            </div>
+          </div>
+          <span id="user-matrix-count-badge" style="font-size:12px; font-weight:800; background:#ecfdf5; color:#047857; border:1px solid #a7f3d0; padding:3px 10px; border-radius:20px;">
+            0 cây trong ma trận
+          </span>
+        </div>
+
+        <div style="background:#f8fafc; border:1px solid #cbd5e1; border-radius:12px; padding:12px 14px; margin-bottom:12px;">
+          <div style="font-size:12px; font-weight:800; color:#0f172a; margin-bottom:8px; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:6px;">
+            <div style="display:flex; align-items:center; gap:6px;">
+              <i data-lucide="sliders" class="lucide-xs" style="color:#059669;"></i>
+              <span>Thiết lập nhanh &amp; Áp dụng hàng loạt cho cả Lô cây:</span>
+            </div>
+            <div style="display:flex; gap:6px; align-items:center;">
+              <button type="button" class="btn btn-secondary btn-xs" onclick="applyBulkGpsToMatrix()" style="background:#ecfdf5; border:1px solid #a7f3d0; color:#047857; border-radius:6px; padding:4px 8px; font-size:11px; font-weight:700; cursor:pointer; display:inline-flex; align-items:center; gap:4px;">
+                <i data-lucide="crosshair" class="lucide-xs"></i> <span>Điền GPS hiện tại</span>
+              </button>
+              <button type="button" class="btn btn-xs" onclick="addCustomMatrixRow()" style="background:#059669; color:#fff; border:none; border-radius:6px; padding:4px 9px; font-size:11px; font-weight:700; cursor:pointer; display:inline-flex; align-items:center; gap:4px;">
+                <i data-lucide="plus" class="lucide-xs"></i> <span>+ Thêm 1 cây</span>
+              </button>
+            </div>
+          </div>
+
+          <div style="display:flex; align-items:center; gap:8px; margin-bottom:10px; flex-wrap:wrap;">
+            <input type="text" id="user-matrix-bulk-plot" placeholder="Nhập Lô chung (VD: A1 hoặc Lô A1)..." style="flex:1; min-width:200px; border:1.5px solid #cbd5e1; border-radius:6px; padding:6px 10px; font-size:12px; font-weight:600; outline:none; background:#fff;">
+            <button type="button" class="btn btn-sm" onclick="applyBulkPlotToMatrix()" style="background:#0284c7; color:#fff; border:none; border-radius:6px; padding:6px 12px; font-size:11.5px; font-weight:700; cursor:pointer; white-space:nowrap; display:inline-flex; align-items:center; gap:4px;">
+              <i data-lucide="layers" class="lucide-xs"></i> <span>Áp dụng Lô &amp; Tự động tăng Hàng (1-99)</span>
+            </button>
+          </div>
+
+          <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px; margin-bottom:10px; padding:8px 12px; background:#ffffff; border:1px dashed #6ee7b7; border-radius:8px;">
+            <div style="display:flex; align-items:center; gap:6px; font-size:11.5px; font-weight:700; color:#047857;">
+              <i data-lucide="camera" class="lucide-xs"></i> <span>Ảnh hiện trường đồng bộ cho cả Lô:</span>
+            </div>
+            <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+              <select id="user-matrix-bulk-growth-stage" style="border:1px solid #cbd5e1; border-radius:6px; padding:4px 8px; font-size:11px; font-weight:600; background:#fff; outline:none;">
+                <option value="Xuống giống / Cây con">Giai đoạn: Xuống giống / Cây con</option>
+                <option value="Phát triển dinh dưỡng / Cơi đọt">Giai đoạn: Phát triển / Cơi đọt</option>
+                <option value="Phân hóa mầm hoa / Ra hoa">Giai đoạn: Phân hóa mầm hoa</option>
+                <option value="Đậu trái non">Giai đoạn: Đậu trái non</option>
+                <option value="Nuôi trái / Phát triển quả">Giai đoạn: Nuôi trái</option>
+                <option value="Giai đoạn thu hoạch">Giai đoạn: Thu hoạch</option>
+              </select>
+              <input type="file" id="user-matrix-bulk-photo-file" accept="image/*" style="display:none;" onchange="onMatrixBulkPhotoSelected(this)">
+              <button type="button" class="btn btn-secondary btn-xs" onclick="document.getElementById('user-matrix-bulk-photo-file').click()" style="background:#ecfdf5; border:1px solid #a7f3d0; color:#047857; border-radius:6px; padding:4px 10px; font-size:11px; font-weight:700; cursor:pointer; display:inline-flex; align-items:center; gap:4px;">
+                <i data-lucide="image-plus" class="lucide-xs"></i> <span>Chọn ảnh áp dụng cả Lô</span>
+              </button>
+              <span id="user-matrix-bulk-photo-name" style="font-size:11px; color:#059669; font-weight:600; max-width:140px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;"></span>
+            </div>
+          </div>
+
+          <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(160px, 1fr)); gap:8px; margin-bottom:10px;">
+            <div>
+              <label style="font-size:11px; font-weight:700; color:#475569; display:block; margin-bottom:2px;">Ngày trồng chung</label>
+              <input type="date" id="user-batch-planting-date" onchange="onUserBatchPlantingDateChange()" style="width:100%; padding:5px 8px; border:1px solid #cbd5e1; border-radius:6px; font-size:12px; outline:none; background:#fff; box-sizing:border-box;">
+            </div>
+            <div>
+              <label style="font-size:11px; font-weight:700; color:#475569; display:block; margin-bottom:2px;">Tuổi cây chung</label>
+              <input type="text" id="user-batch-plant-age" placeholder="VD: 2 năm 4 tháng..." style="width:100%; padding:5px 8px; border:1px solid #cbd5e1; border-radius:6px; font-size:12px; outline:none; background:#fff; box-sizing:border-box;">
+            </div>
+            <div>
+              <label style="font-size:11px; font-weight:700; color:#475569; display:block; margin-bottom:2px;">Sức khỏe ban đầu</label>
+              <select id="user-batch-health" style="width:100%; padding:5px 8px; border:1px solid #cbd5e1; border-radius:6px; font-size:12px; font-weight:700; outline:none; background:#fff; box-sizing:border-box;">
+                <option value="Tốt">Tốt</option>
+                <option value="Bình thường">Bình thường</option>
+                <option value="Cần chú ý">Cần chú ý</option>
+                <option value="Bệnh">Bệnh</option>
+              </select>
+            </div>
+            <div>
+              <label style="font-size:11px; font-weight:700; color:#475569; display:block; margin-bottom:2px;">Năng suất vụ trước</label>
+              <input type="text" id="user-batch-initial-yield" placeholder="VD: 80 kg/cây/năm" style="width:100%; padding:5px 8px; border:1px solid #cbd5e1; border-radius:6px; font-size:12px; outline:none; background:#fff; box-sizing:border-box;">
+            </div>
+          </div>
+
+          <div style="margin-bottom:8px;">
+            <label style="font-size:11px; font-weight:700; color:#475569; display:block; margin-bottom:4px;">Tiền sử bệnh chung của Lô:</label>
+            <div class="past-disease-chips-wrap" id="batch-past-disease-chips-container">
+              <button type="button" class="past-disease-chip" onclick="togglePastDiseaseChip(this, 'Rệp sáp / Rệp muội')">
+                <i data-lucide="bug" class="lucide-xs"></i>
+                <span>Rệp sáp / Rệp muội</span>
+                <i data-lucide="check" class="lucide-xs chip-check-icon"></i>
+              </button>
+              <button type="button" class="past-disease-chip" onclick="togglePastDiseaseChip(this, 'Nứt thân xì mủ')">
+                <i data-lucide="activity" class="lucide-xs"></i>
+                <span>Nứt thân xì mủ (Phytophthora)</span>
+                <i data-lucide="check" class="lucide-xs chip-check-icon"></i>
+              </button>
+              <button type="button" class="past-disease-chip" onclick="togglePastDiseaseChip(this, 'Vàng lá thối rễ')">
+                <i data-lucide="alert-triangle" class="lucide-xs"></i>
+                <span>Vàng lá thối rễ</span>
+                <i data-lucide="check" class="lucide-xs chip-check-icon"></i>
+              </button>
+              <button type="button" class="past-disease-chip" onclick="togglePastDiseaseChip(this, 'Cháy lá / Chết đọt')">
+                <i data-lucide="flame" class="lucide-xs"></i>
+                <span>Cháy lá / Chết đọt</span>
+                <i data-lucide="check" class="lucide-xs chip-check-icon"></i>
+              </button>
+              <button type="button" class="past-disease-chip" onclick="togglePastDiseaseChip(this, 'Đốm rong / Tảo đỏ')">
+                <i data-lucide="sun" class="lucide-xs"></i>
+                <span>Đốm rong / Tảo đỏ</span>
+                <i data-lucide="check" class="lucide-xs chip-check-icon"></i>
+              </button>
+              <button type="button" class="past-disease-chip" onclick="togglePastDiseaseChip(this, 'Thán thư')">
+                <i data-lucide="biohazard" class="lucide-xs"></i>
+                <span>Thán thư (Colletotrichum)</span>
+                <i data-lucide="check" class="lucide-xs chip-check-icon"></i>
+              </button>
+              <button type="button" class="past-disease-chip" onclick="togglePastDiseaseChip(this, 'Bọ trĩ / Nhện đỏ')">
+                <i data-lucide="shield-alert" class="lucide-xs"></i>
+                <span>Bọ trĩ / Nhện đỏ</span>
+                <i data-lucide="check" class="lucide-xs chip-check-icon"></i>
+              </button>
+              <button type="button" class="past-disease-chip" onclick="togglePastDiseaseChip(this, 'Sâu đục thân / Trái')">
+                <i data-lucide="crosshair" class="lucide-xs"></i>
+                <span>Sâu đục thân / Trái</span>
+                <i data-lucide="check" class="lucide-xs chip-check-icon"></i>
+              </button>
+              <button type="button" class="past-disease-chip" onclick="togglePastDiseaseChip(this, 'Chưa từng nhiễm bệnh')">
+                <i data-lucide="shield-check" class="lucide-xs"></i>
+                <span>Cây khỏe</span>
+                <i data-lucide="check" class="lucide-xs chip-check-icon"></i>
+              </button>
+              <button type="button" class="past-disease-chip" onclick="togglePastDiseaseChip(this, 'Bệnh khác')">
+                <i data-lucide="plus-circle" class="lucide-xs"></i>
+                <span>Bệnh khác...</span>
+                <i data-lucide="check" class="lucide-xs chip-check-icon"></i>
+              </button>
+            </div>
+            <div id="user-batch-custom-disease-wrap" style="display:none; margin-top:8px;">
+              <input type="text" id="user-batch-custom-past-disease" placeholder="Nhập tên bệnh khác hoặc ghi chú tiền sử bệnh cho lô..." style="border:1.5px solid #cbd5e1; border-radius:8px; padding:6px 10px; font-size:11.5px; font-weight:600; width:100%; box-sizing:border-box; outline:none; background:#ffffff;">
+            </div>
+          </div>
+
+          <div style="text-align:right; border-top:1px dashed #cbd5e1; padding-top:8px;">
+            <button type="button" class="btn btn-sm" onclick="applyBulkAgronomyToMatrix()" style="background:#047857; color:#fff; border:none; border-radius:6px; padding:6px 14px; font-size:12px; font-weight:800; cursor:pointer; display:inline-flex; align-items:center; gap:5px; box-shadow:0 2px 6px rgba(4,120,87,0.25);">
+              <i data-lucide="sparkles" class="lucide-xs"></i> <span>Áp dụng thông số nông học</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="matrix-table-wrap" style="max-height:360px; overflow-x:auto; overflow-y:auto; border:1px solid #cbd5e1; border-radius:10px; background:#ffffff;">
+          <table class="matrix-table" style="width:100%; min-width:1250px; border-collapse:collapse; font-size:12px; text-align:left;">
+            <thead style="position:sticky; top:0; background:#f1f5f9; z-index:2; border-bottom:1.5px solid #cbd5e1;">
+              <tr>
+                <th style="padding:7px 6px; width:34px; text-align:center; color:#475569; font-weight:700;">#</th>
+                <th style="padding:7px 6px; width:105px; color:#475569; font-weight:700;">Mã số cây</th>
+                <th style="padding:7px 6px; width:100px; text-align:center; color:#475569; font-weight:700;">Ảnh cây</th>
+                <th style="padding:7px 6px; width:115px; color:#475569; font-weight:700;">Lô trồng</th>
+                <th style="padding:7px 6px; width:80px; color:#475569; font-weight:700;">Hàng (1-99)</th>
+                <th style="padding:7px 6px; width:95px; color:#475569; font-weight:700;">Vĩ độ (Lat)</th>
+                <th style="padding:7px 6px; width:95px; color:#475569; font-weight:700;">Kinh độ (Lng)</th>
+                <th style="padding:7px 6px; width:125px; color:#475569; font-weight:700;">Ngày trồng</th>
+                <th style="padding:7px 6px; width:105px; color:#475569; font-weight:700;">Tuổi cây</th>
+                <th style="padding:7px 6px; width:110px; color:#475569; font-weight:700;">Sức khỏe</th>
+                <th style="padding:7px 6px; width:105px; color:#475569; font-weight:700;">Năng suất</th>
+                <th style="padding:7px 6px; width:130px; color:#475569; font-weight:700;">Tiền sử bệnh</th>
+                <th style="padding:7px 6px; width:44px; text-align:center; color:#ef4444; font-weight:700;">Xóa</th>
+              </tr>
+            </thead>
+            <tbody id="user-plant-matrix-tbody">
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card" style="background:#ffffff; border:1px solid #e2e8f0; border-radius:14px; padding:14px 16px; margin-bottom:0; box-shadow:0 2px 8px rgba(0,0,0,0.02);">
+        <label style="font-size:12px; font-weight:700; color:#334155; margin-bottom:5px; display:block;">Chế độ truy cập công khai</label>
+        <select id="user-plant-is-public" style="border:1.5px solid #cbd5e1; border-radius:8px; padding:8px 12px; font-size:12.5px; font-weight:600; width:100%; box-sizing:border-box; background:#ffffff; outline:none;">
+          <option value="true">Công khai (Mọi người có thể quét mã NFC/QR hoặc xem qua link)</option>
+          <option value="false">Riêng tư (Chỉ chủ vườn và quản trị viên xem được)</option>
+        </select>
+      </div>
+
+    </div>
+
+    <div class="modal-footer" style="padding:14px 22px; border-top:1px solid #e2e8f0; display:flex; justify-content:space-between; align-items:center; background:#ffffff; flex-shrink:0;">
+      <div style="font-size:12px; color:#64748b; display:flex; align-items:center; gap:6px;">
+        <i data-lucide="shield-check" class="lucide-sm" style="color:#059669;"></i> <span>Sổ Nông Nhàn · Tân Bảo Agtech</span>
+      </div>
+      <div style="display:flex; gap:10px; align-items:center;">
+        <button type="button" class="btn btn-secondary" onclick="closeUserCreatePlantModal()" style="font-weight:700; font-size:13px; padding:8px 16px; border-radius:10px; background:#f1f5f9; border:1px solid #cbd5e1; color:#475569;">
+          Hủy
+        </button>
+        <button type="button" class="btn btn-primary" id="btn-submit-user-create-plant" onclick="submitUserCreatePlant()" style="font-weight:800; font-size:13px; padding:9px 24px; border-radius:10px; background:linear-gradient(135deg, #10b981, #047857); border:none; box-shadow:0 4px 14px rgba(16,185,129,0.3); color:#ffffff; cursor:pointer; display:inline-flex; align-items:center; gap:8px;">
+          <i data-lucide="plus-circle" class="lucide-sm"></i>
+          <span id="user-plant-save-btn-text">Lưu Cây Trồng</span>
+        </button>
+      </div>
+    </div>
+
+  </div>
+</div>

@@ -1,0 +1,86 @@
+services:
+  postgres:
+    image: postgis/postgis:16-3.4-alpine@sha256:681931a625df344215e9b8998bf34daf146b6a395ceacee4439eb9c85869239f
+    container_name: plantbook-postgres-vn
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-plant_book}
+      POSTGRES_USER: ${POSTGRES_USER:-plantbook}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-plantbook} -d ${POSTGRES_DB:-plant_book}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - plantbook-vn
+
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: plantbook-api-vn
+    restart: unless-stopped
+    mem_limit: 1024m
+    ports:
+      - "127.0.0.1:${API_PORT:-10000}:10000"
+    environment:
+      NODE_ENV: production
+      RUN_MODE: api
+      PORT: 10000
+      TZ: Asia/Ho_Chi_Minh
+      AUTO_MIGRATE: ${AUTO_MIGRATE:-true}
+      DATABASE_URL: postgres://${POSTGRES_USER:-plantbook}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-plant_book}?sslmode=disable
+      JWT_SECRET: ${JWT_SECRET:?JWT_SECRET is required}
+      NFC_HMAC_SECRET: ${NFC_HMAC_SECRET:?NFC_HMAC_SECRET is required}
+      MASTER_KEY_RING: ${MASTER_KEY_RING:?MASTER_KEY_RING is required}
+      BLIND_INDEX_PEPPER: ${BLIND_INDEX_PEPPER:?BLIND_INDEX_PEPPER is required}
+      AI_DATA_ENCRYPTION_KEY: ${AI_DATA_ENCRYPTION_KEY:?AI_DATA_ENCRYPTION_KEY is required}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-admin@tanbaocorp.vn}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:?ADMIN_PASSWORD is required}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:10000/api/health | grep -q 'ok' || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+    networks:
+      - plantbook-vn
+
+  worker:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: plantbook-worker-vn
+    restart: unless-stopped
+    mem_limit: 512m
+    command: ["node", "worker.js"]
+    environment:
+      NODE_ENV: production
+      RUN_MODE: worker
+      TZ: Asia/Ho_Chi_Minh
+      AUTO_MIGRATE: "false"
+      DATABASE_URL: postgres://${POSTGRES_USER:-plantbook}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-plant_book}?sslmode=disable
+      JWT_SECRET: ${JWT_SECRET:?JWT_SECRET is required}
+      NFC_HMAC_SECRET: ${NFC_HMAC_SECRET:?NFC_HMAC_SECRET is required}
+      MASTER_KEY_RING: ${MASTER_KEY_RING:?MASTER_KEY_RING is required}
+      BLIND_INDEX_PEPPER: ${BLIND_INDEX_PEPPER:?BLIND_INDEX_PEPPER is required}
+      AI_DATA_ENCRYPTION_KEY: ${AI_DATA_ENCRYPTION_KEY:?AI_DATA_ENCRYPTION_KEY is required}
+      IOT_PULL_INTERVAL_SEC: ${IOT_PULL_INTERVAL_SEC:-300}
+      VNUID_SYNC_WORKER_ENABLED: ${VNUID_SYNC_WORKER_ENABLED:-false}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - plantbook-vn
+
+volumes:
+  pg_data:
+
+networks:
+  plantbook-vn:
+    driver: bridge

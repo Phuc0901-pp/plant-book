@@ -5,6 +5,8 @@
   "main": "server.js",
   "scripts": {
     "start": "node --dns-result-order=ipv4first server.js",
+    "start:api": "node --dns-result-order=ipv4first -e \"process.env.RUN_MODE='api';require('./server').start()\"",
+    "start:worker": "node worker.js",
     "dev": "nodemon server.js",
     "migrate:up": "node db/migrate.js up",
     "migrate:status": "node db/migrate.js status",
@@ -17,7 +19,8 @@
     "test:e2e": "node tests/e2e/sub-gateway.e2e.js",
     "test:e2e:pg": "node tests/e2e/postgres-integration.e2e.js",
     "test:e2e:browser": "node tests/e2e/playwright-portals.e2e.js",
-    "test:e2e:iot": "node tests/e2e_iot/run-e2e-iot.js"
+    "test:e2e:iot": "node tests/e2e_iot/run-e2e-iot.js",
+    "test:load": "k6 run tests/load/k6-core-and-iot.js"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.49.1",

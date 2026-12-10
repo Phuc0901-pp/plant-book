@@ -62,14 +62,12 @@ let usageLogPageSize = 20;
 let cachedUsageLogs = [];
 
 function formatVND(amount) {
+  let redacted = false;
   try {
     const rbac = getCurrentUserRbac();
-    if (window._isFinanceRedactedForCurrentUser || (rbac && rbac.isFinanceRedacted)) {
-      return 'Đã bảo mật (Redacted)';
-    }
+    redacted = Boolean(window._isFinanceRedactedForCurrentUser || (rbac && rbac.isFinanceRedacted));
   } catch (_) {}
-  const val = parseFloat(amount) || 0;
-  return new Intl.NumberFormat('vi-VN').format(Math.round(val)) + ' VNĐ';
+  return window.PBSuppliesFmt.formatVND(amount, redacted);
 }
 
 export function applySuppliesRoleArchitecture() {
@@ -224,47 +222,15 @@ export function applySuppliesRoleArchitecture() {
 window.applySuppliesRoleArchitecture = applySuppliesRoleArchitecture;
 
 function getCategoryBadge(category) {
-  switch (category) {
-    case 'Bón phân':
-      return `<span class="badge-cat-fertilizer"><i data-lucide="flask-conical" class="lucide-sm"></i> Bón phân</span>`;
-    case 'Tiền nước':
-      return `<span class="badge-cat-water"><i data-lucide="droplet" class="lucide-sm"></i> Tiền nước</span>`;
-    case 'Phun thuốc':
-      return `<span class="badge-cat-pesticide"><i data-lucide="shield-alert" class="lucide-sm"></i> Phun thuốc</span>`;
-    case 'Nhân công':
-      return `<span class="badge-cat-labor"><i data-lucide="user-cog" class="lucide-sm"></i> Nhân công</span>`;
-    default:
-      return `<span class="badge-gray">${category}</span>`;
-  }
+  return window.PBSuppliesFmt.getCategoryBadge(category);
 }
 
 export function normalizeSupplyCategory(cat, name = '') {
-  const text = `${cat || ''} ${name || ''}`.toLowerCase();
-  if (/thuốc|bvtv|trừ\s*sâu|trừ\s*bệnh|trị\s*nấm|diệt|anvil|score|amistar|ridomil|tilt|antracol|mancozeb|nativo|pes|fungi|hoạt chất|phun|kháng\s*sinh|rầy|sâu/i.test(text)) {
-    return 'Phun thuốc';
-  }
-  if (/nước|tưới|thủy lợi/i.test(text) && !/phân|thuốc/i.test(text)) {
-    return 'Tiền nước';
-  }
-  if (/nhân\s*công|tiền\s*công|lao\s*động|công\s*nhân/i.test(text)) {
-    return 'Nhân công';
-  }
-  return 'Bón phân';
+  return window.PBSuppliesFmt.normalizeSupplyCategory(cat, name);
 }
 
 export function normalizePackageUnit(rawUnit) {
-  if (!rawUnit) return 'kg';
-  const u = rawUnit.toString().toLowerCase().trim();
-  if (['chai', 'lọ', 'bình', 'ống'].includes(u)) return 'chai';
-  if (['gói', 'bịch', 'túi'].includes(u)) return 'gói';
-  if (['can', 'thùng'].includes(u)) return 'can';
-  if (['lít', 'lit', 'l'].includes(u)) return 'lít';
-  if (['ml', 'mililit', 'cc'].includes(u)) return 'ml';
-  if (['g', 'gam', 'gram'].includes(u)) return 'g';
-  if (['kg', 'kí', 'ký', 'bao'].includes(u)) return 'kg';
-  if (['m3', 'm³', 'khối'].includes(u)) return 'm3';
-  if (['ngày công', 'công'].includes(u)) return 'ngày công';
-  return 'khác';
+  return window.PBSuppliesFmt.normalizePackageUnit(rawUnit);
 }
 
 export function autoCalculateSupplyUnits() {
@@ -828,16 +794,7 @@ window.updateSuppliesProfitCockpit = updateSuppliesProfitCockpit;
 window.renderSuppliesCockpitKpi = updateSuppliesProfitCockpit;
 
 function formatSupplyRealtimeVi(rawVal) {
-  if (!rawVal) return 'Vừa cập nhật';
-  const d = new Date(rawVal);
-  if (isNaN(d.getTime())) return String(rawVal);
-  const hh = String(d.getHours()).padStart(2, '0');
-  const mi = String(d.getMinutes()).padStart(2, '0');
-  const ss = String(d.getSeconds()).padStart(2, '0');
-  const dd = String(d.getDate()).padStart(2, '0');
-  const mm = String(d.getMonth() + 1).padStart(2, '0');
-  const yyyy = d.getFullYear();
-  return `${hh}:${mi}:${ss} ${dd}/${mm}/${yyyy}`;
+  return window.PBSuppliesFmt.formatSupplyRealtimeVi(rawVal);
 }
 
 export function renderSuppliesTable(supplies) {
@@ -1605,10 +1562,7 @@ export function switchSuppliesMonitorSubTab(mode) {
 window.switchSuppliesMonitorSubTab = switchSuppliesMonitorSubTab;
 
 function toIsoDateStr(date) {
-  const d = new Date(date);
-  const month = String(d.getMonth() + 1).padStart(2, '0');
-  const day = String(d.getDate()).padStart(2, '0');
-  return `${d.getFullYear()}-${month}-${day}`;
+  return window.PBSuppliesFmt.toIsoDateStr(date);
 }
 
 export function switchSupplyPeriod(period) {

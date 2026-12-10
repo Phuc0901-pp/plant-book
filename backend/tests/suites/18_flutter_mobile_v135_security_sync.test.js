@@ -51,7 +51,11 @@ describe('Suite 18: Flutter Mobile App v1.3.5+19 Security, Cryptography & Web Pa
   test('18.4 AES-256 Encrypted Hive Vault & 2-Phase Atomic Offline Batch Sync implemented', () => {
     const cacheDart = readDartFile('services/cache_service.dart');
     const syncDart = readDartFile('services/offline_sync_service.dart');
-    const apiDart = readDartFile('services/api_service.dart');
+    const apiDir = path.join(MOBILE_LIB_ROOT, 'services/api');
+    const apiDart = [
+      readDartFile('services/api_service.dart'),
+      ...(fs.existsSync(apiDir) ? fs.readdirSync(apiDir).filter(f => f.endsWith('.dart')).map(f => fs.readFileSync(path.join(apiDir, f), 'utf8')) : [])
+    ].join('\n');
 
     assert.ok(cacheDart.includes('HiveAesCipher'), 'AES-256 Hive encryption missing');
     assert.ok(cacheDart.includes('pending_field_mutations'), 'pending_field_mutations box missing');

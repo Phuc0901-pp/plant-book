@@ -842,7 +842,11 @@ async function runTier2(ctx) {
   });
 
   await runCase('T2-F13-3', 'Mobile api_service.dart handles null/error HTTP responses safely', ['m5'], async () => {
-    const api = fs.readFileSync(dartApiPath, 'utf8');
+    const apiDir = path.join(mobileRoot, 'lib/services/api');
+    const api = [
+      fs.readFileSync(dartApiPath, 'utf8'),
+      ...(fs.existsSync(apiDir) ? fs.readdirSync(apiDir).filter(f => f.endsWith('.dart')).map(f => fs.readFileSync(path.join(apiDir, f), 'utf8')) : [])
+    ].join('\n');
     assert.ok(api.includes('fetchFarmIoTData'));
     assert.ok(api.includes('statusCode'));
   });
@@ -884,7 +888,9 @@ async function runTier2(ctx) {
   });
 
   await runCase('T2-F14-5', 'Mobile api_service.dart and app_localizations.dart have zero Dart comments', ['m5'], async () => {
-    const scan = scanZeroComments([dartApiPath, dartLocPath]);
+    const apiDir = path.join(mobileRoot, 'lib/services/api');
+    const apiParts = fs.existsSync(apiDir) ? fs.readdirSync(apiDir).filter(f => f.endsWith('.dart')).map(f => path.join(apiDir, f)) : [];
+    const scan = scanZeroComments([dartApiPath, ...apiParts, dartLocPath]);
     assert.ok(scan.ok, `Dart comments: ${JSON.stringify(scan.violations)}`);
   });
 

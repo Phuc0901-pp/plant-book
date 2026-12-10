@@ -963,7 +963,11 @@ async function runTier1(ctx) {
   });
 
   await runCase('T1-F13-2', 'Mobile api_service.dart calls /farms/{id}/iot-data', ['m5'], async () => {
-    const api = fs.readFileSync(dartApiPath, 'utf8');
+    const apiDir = path.join(mobileRoot, 'lib/services/api');
+    const api = [
+      fs.readFileSync(dartApiPath, 'utf8'),
+      ...(fs.existsSync(apiDir) ? fs.readdirSync(apiDir).filter(f => f.endsWith('.dart')).map(f => fs.readFileSync(path.join(apiDir, f), 'utf8')) : [])
+    ].join('\n');
     assert.ok(api.includes('/iot-data'));
   });
 

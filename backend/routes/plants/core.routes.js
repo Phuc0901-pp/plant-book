@@ -1159,8 +1159,8 @@ router.post('/', auth, async (req, res) => {
        RETURNING *`,
       [slug, schema_id || null, plant_type, plant_variety || '', planting_date || null, plant_age || '', health_status || 'Tốt',
        location, finalPlotCode, finalRowNum, JSON.stringify(plantData), is_public !== false, farm_id || null,
-       latitude !== undefined && latitude !== '' ? parseFloat(latitude) : null,
-       longitude !== undefined && longitude !== '' ? parseFloat(longitude) : null,
+       latitude !== undefined && latitude !== null && latitude !== '' && Number.isFinite(Number(latitude)) ? parseFloat(latitude) : null,
+       longitude !== undefined && longitude !== null && longitude !== '' && Number.isFinite(Number(longitude)) ? parseFloat(longitude) : null,
        req.user.id, finalTreeCode, cleanNfcUid]
     );
 

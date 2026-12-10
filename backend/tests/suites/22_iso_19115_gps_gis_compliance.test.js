@@ -86,7 +86,11 @@ describe('Suite 22: ISO 19111 / ISO 19115 / RFC 7946 GPS & GIS Compliance', () =
     const plantsJs = [path.join(path.join(rootDir, 'backend/routes'), 'plants.js'), ...fs.readdirSync(path.join(path.join(rootDir, 'backend/routes'), 'plants')).map(f => path.join(path.join(rootDir, 'backend/routes'), 'plants', f))].map(p => fs.readFileSync(p, 'utf8')).join('\n');
     const farmsJs = fs.readFileSync(path.join(rootDir, 'backend/routes/farms.js'), 'utf8');
     const migrationSql = fs.readFileSync(path.join(rootDir, 'backend/db/migrations/011_iso_19115_gps_gis_hardening.sql'), 'utf8');
-    const apiDart = fs.readFileSync(path.join(rootDir, 'mobile_app/lib/services/api_service.dart'), 'utf8');
+    const apiDir = path.join(rootDir, 'mobile_app/lib/services/api');
+    const apiDart = [
+      fs.readFileSync(path.join(rootDir, 'mobile_app/lib/services/api_service.dart'), 'utf8'),
+      ...(fs.existsSync(apiDir) ? fs.readdirSync(apiDir).filter(f => f.endsWith('.dart')).map(f => fs.readFileSync(path.join(apiDir, f), 'utf8')) : [])
+    ].join('\n');
 
     expect(plantsJs.includes('normalizeGpsPayload')).toBe(true);
     expect(plantsJs.includes('gps_srid')).toBe(true);

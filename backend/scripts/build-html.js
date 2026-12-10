@@ -4,6 +4,19 @@ const crypto = require('crypto');
 
 const FRONTEND_DIR = path.join(__dirname, '../../frontend');
 const CONFIG_PATH = path.join(__dirname, '../../config/app.config.json');
+const USER_LAZY_MODALS = [
+  'plant-create-modal.html',
+  'plant-profile-modal.html',
+  'notification-rule-modal.html',
+  'field-tagging-modal.html',
+  'farm-modals.html',
+  'reorder-gps-modal.html',
+  'pro-modal.html'
+];
+
+function stripHtmlComments(html) {
+  return String(html || '').replace(/<!--[\s\S]*?-->/g, '');
+}
 
 function loadAppConfig() {
   try {
@@ -150,6 +163,24 @@ function buildAdminHtml(config, hashCache = new Map()) {
   console.log(`[build-html] Built admin/index.html (${assembled.length} bytes, ${assembled.split('\n').length} lines) in ${elapsed}ms`);
 }
 
+function buildUserFragments(config, hashCache = new Map()) {
+  const outDir = path.join(FRONTEND_DIR, 'user/fragments');
+  fs.mkdirSync(outDir, { recursive: true });
+  const built = [];
+  for (const name of USER_LAZY_MODALS) {
+    const srcPath = path.join(FRONTEND_DIR, 'user/src/modals', name);
+    if (!fs.existsSync(srcPath)) continue;
+    let html = fs.readFileSync(srcPath, 'utf8');
+    html = applyPlaceholders(html, config);
+    html = injectContentHashes(html, config, FRONTEND_DIR, hashCache);
+    html = stripHtmlComments(html);
+    html = normalizeHtmlOutput(html);
+    fs.writeFileSync(path.join(outDir, name), html, 'utf8');
+    built.push(name);
+  }
+  return built;
+}
+
 function buildUserHtml(config, hashCache = new Map()) {
   const templatePath = path.join(FRONTEND_DIR, 'user/src/index.template.html');
   const outputPath = path.join(FRONTEND_DIR, 'user/index.html');
@@ -163,10 +194,12 @@ function buildUserHtml(config, hashCache = new Map()) {
   let assembled = resolveIncludes(templatePath);
   assembled = applyPlaceholders(assembled, config);
   assembled = injectContentHashes(assembled, config, FRONTEND_DIR, hashCache);
+  assembled = stripHtmlComments(assembled);
   assembled = normalizeHtmlOutput(assembled);
   fs.writeFileSync(outputPath, assembled, 'utf8');
+  const fragments = buildUserFragments(config, hashCache);
   const elapsed = Date.now() - startTime;
-  console.log(`[build-html] Built user/index.html (${assembled.length} bytes, ${assembled.split('\n').length} lines) in ${elapsed}ms`);
+  console.log(`[build-html] Built user/index.html (${assembled.length} bytes, ${assembled.split('\n').length} lines) + ${fragments.length} fragments in ${elapsed}ms`);
 }
 
 function hashPublicHtmlFiles(config, hashCache = new Map()) {
@@ -201,6 +234,9 @@ module.exports = {
   buildAll,
   buildAdminHtml,
   buildUserHtml,
+  buildUserFragments,
+  USER_LAZY_MODALS,
+  stripHtmlComments,
   hashPublicHtmlFiles,
   resolveIncludes,
   loadAppConfig,

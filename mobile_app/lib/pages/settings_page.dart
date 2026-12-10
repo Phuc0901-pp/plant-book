@@ -3,6 +3,8 @@ import '../core/constants/app_constants.dart';
 import '../services/api_service.dart';
 import '../utils/theme.dart';
 import '../components/loading_indicator.dart';
+import '../core/security/rbac_policy.dart';
+import 'alert_rules_page.dart';
 import 'login_page.dart';
 import 'legal_document_page.dart';
 import 'user/offline_manager_page.dart';
@@ -302,16 +304,36 @@ class _SettingsPageState extends State<SettingsPage> {
                     borderRadius: BorderRadius.circular(12),
                     side: const BorderSide(color: AppTheme.grayBorder),
                   ),
-                  child: SwitchListTile(
-                    value: _notificationsEnabled,
-                    activeColor: AppTheme.green,
-                    title: const Text('Nhận cảnh báo canh tác', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
-                    subtitle: const Text('Nhắc nhở chậm tưới nước, bón phân, sâu bệnh hại...', style: TextStyle(fontSize: 12)),
-                    onChanged: (val) {
-                      setState(() {
-                        _notificationsEnabled = val;
-                      });
-                    },
+                  child: Column(
+                    children: [
+                      SwitchListTile(
+                        value: _notificationsEnabled,
+                        activeColor: AppTheme.green,
+                        title: const Text('Nhận cảnh báo canh tác', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
+                        subtitle: const Text('Nhắc nhở chậm tưới nước, bón phân, sâu bệnh hại...', style: TextStyle(fontSize: 12)),
+                        onChanged: (val) {
+                          setState(() {
+                            _notificationsEnabled = val;
+                          });
+                        },
+                      ),
+                      if (!RbacPolicy.isSubAccountUser(_userProfile)) ...[
+                        const Divider(height: 1, color: AppTheme.grayBorder),
+                        ListTile(
+                          key: const Key('settings_alert_rules_tile'),
+                          leading: const Icon(Icons.tune_rounded, color: AppTheme.green),
+                          title: const Text('Cấu hình Ngưỡng Cảnh báo IoT', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
+                          subtitle: const Text('Thiết lập ngưỡng cảm biến theo từng vườn sở hữu', style: TextStyle(fontSize: 12, color: AppTheme.textMuted)),
+                          trailing: const Icon(Icons.chevron_right_rounded, color: Color(0xFF94A3B8)),
+                          onTap: () => Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (_) => AlertRulesPage(initialUserProfile: _userProfile),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ],
                   ),
                 ),
                 const SizedBox(height: 24),

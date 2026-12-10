@@ -41,37 +41,7 @@ function _populateFarmFilter(farms) {
 }
 
 export function renderUserFarmsList(farms) {
-  const container = document.getElementById('user-farms-container');
-  const noFarmNotice = document.getElementById('no-farm-notice');
-
-  if (!farms || !farms.length) {
-    if (container) {
-      container.innerHTML = '<div class="empty-state" style="padding:16px"><i data-lucide="crosshair" class="lucide-sm" style="color:var(--green)"></i><p>Bạn chưa khởi tạo trang trại nào. Mở tab <strong>Trang trại</strong> để tự định vị GPS và khởi tạo ngay!</p></div>';
-    }
-    if (noFarmNotice) {
-      noFarmNotice.style.display = 'block';
-    }
-    return;
-  }
-
-  if (noFarmNotice) {
-    noFarmNotice.style.display = 'none';
-  }
-
-  if (container) {
-    container.innerHTML = farms.map(f => `
-      <div style="padding:12px;background:var(--gray-50);border:1px solid var(--gray-200);border-radius:8px;">
-        <h4 style="font-size:13px;font-weight:700;color:var(--green-dark);margin-bottom:4px;display:flex;align-items:center;gap:6px;"><i data-lucide="home" class="lucide-xs"></i> ${esc(f.name)}</h4>
-        <div style="font-size:11px;color:var(--text-muted);display:flex;gap:12px;flex-wrap:wrap;">
-          <span><i data-lucide="ruler" class="lucide-sm"></i> ${f.area ? Math.round(parseFloat(f.area)).toLocaleString('vi-VN') : 0} m²</span>
-          <span><i data-lucide="sprout" class="lucide-sm"></i> ${f.plant_count || 0} cây</span>
-        </div>
-      </div>
-    `).join('');
-  }
-  if (window.lucide && typeof window.lucide.createIcons === 'function') {
-    window.lucide.createIcons();
-  }
+  return window.PBPlantsCard.renderUserFarmsList(farms, esc);
 }
 
 export function openSelfInitFarmModal() {
@@ -183,18 +153,7 @@ export async function submitSelfInitFarm() {
 }
 
 export function sortPlantsByHealthThenId(plants) {
-  if (!Array.isArray(plants)) return [];
-  return [...plants].sort((a, b) => {
-    const isDiseaseA = a.health_status && a.health_status !== 'Bình thường' && a.health_status !== 'Tốt';
-    const isDiseaseB = b.health_status && b.health_status !== 'Bình thường' && b.health_status !== 'Tốt';
-
-    if (isDiseaseA && !isDiseaseB) return -1;
-    if (!isDiseaseA && isDiseaseB) return 1;
-
-    const codeA = parseInt(a.tree_code || a.id) || a.id;
-    const codeB = parseInt(b.tree_code || b.id) || b.id;
-    return codeA - codeB;
-  });
+  return window.PBPlantsFilter.sortPlantsByHealthThenId(plants);
 }
 
 export function renderUserPlantsSummaryTable(plants) {
@@ -551,35 +510,10 @@ window.locateNearbyPlantsFromGPS = locateNearbyPlantsFromGPS;
 export function filterUserPlants() {
   const query  = (document.getElementById('user-plant-search')?.value || '').trim().toLowerCase();
   const farmId = document.getElementById('user-plant-filter-farm')?.value || '';
-
-  let filtered = _gpsNearbyPlants ? [..._gpsNearbyPlants] : [..._plantsCache];
-
-  if (farmId) {
-    filtered = filtered.filter(p => String(p.farm_id) === farmId);
-  }
-
-  if (!_gpsNearbyPlants && _activeRangeFilter && _activeRangeFilter !== 'all') {
-    const parts = _activeRangeFilter.split('-');
-    if (parts.length === 2) {
-      const min = parseInt(parts[0], 10);
-      const max = parseInt(parts[1], 10);
-      filtered = filtered.filter(p => {
-        const rawCode = String(p.tree_code || p.id || '').replace(/\D/g, '');
-        const num = parseInt(rawCode, 10);
-        if (!isNaN(num)) {
-          return num >= min && num <= max;
-        }
-        return false;
-      });
-    }
-  }
-
-  if (query) {
-    filtered = filtered.filter(p =>
-      [p.tree_code, String(p.id), p.plant_type, p.plant_variety, p.location]
-        .some(v => (v || '').toLowerCase().includes(query))
-    );
-  }
+  const filtered = window.PBPlantsFilter.filterPlantsList(
+    _gpsNearbyPlants ? _gpsNearbyPlants : _plantsCache,
+    { farmId, rangeFilter: _activeRangeFilter, query, useGpsNearby: Boolean(_gpsNearbyPlants) }
+  );
 
   const countFullEl = document.getElementById('user-plant-count-full');
   if (countFullEl) countFullEl.textContent = filtered.length;
@@ -690,7 +624,7 @@ export function openFarmDetailView(farmId, updateHash = true) {
     }
 
     const zoomToFarm = () => {
-      const targetMap = userMap || window.userMap;
+      const targetMap = (typeof userMap !== 'undefined' ? userMap : null) || window.userMap;
       if (!targetMap) return;
       try { targetMap.resize(); } catch (_) {}
 
@@ -747,135 +681,7 @@ export function closeFarmDetailView(updateHash = true) {
 window.closeFarmDetailView = closeFarmDetailView;
 
 export function renderUserFarmsGrid(farms) {
-  const gridContainer = document.getElementById('user-farms-grid');
-
-  function formatSmartArea(val) {
-    const num = parseFloat(val);
-    if (!num || isNaN(num) || num <= 0) return '0 m²';
-    if (num >= 10000) {
-      const ha = num / 10000;
-      const haFormatted = ha.toLocaleString('vi-VN', {
-        minimumFractionDigits: (ha % 1 === 0) ? 0 : (ha < 10 ? 2 : 1),
-        maximumFractionDigits: 2
-      });
-      return `${haFormatted} ha`;
-    }
-    return `${Math.round(num).toLocaleString('vi-VN')} m²`;
-  }
-  window.formatSmartArea = formatSmartArea;
-
-  if (!farms || !farms.length) {
-    if (gridContainer) {
-      gridContainer.innerHTML = `
-        <div onclick="openSelfInitFarmModal()" class="user-farm-card-create">
-          <div class="user-farm-create-icon">
-            <i data-lucide="plus" class="lucide-md"></i>
-          </div>
-          <div style="font-size:16px; font-weight:800; color:#047857; margin-bottom:4px;">+ Khởi tạo Trang trại mới (GPS)</div>
-          <div style="font-size:13px; color:#166534; font-weight:500;">Bấm vào đây để lấy tọa độ thực tế từ GPS thiết bị</div>
-        </div>
-      `;
-      if (window.lucide && typeof window.lucide.createIcons === 'function') window.lucide.createIcons();
-    }
-    return;
-  }
-
-  if (gridContainer) {
-    let html = farms.map(f => {
-      const totalPlants = f.plant_count || f.total_plants || 0;
-      const rawAreaFormatted = f.area ? Math.round(parseFloat(f.area)).toLocaleString('vi-VN') + ' m²' : '0 m²';
-      const smartArea = formatSmartArea(f.area);
-      const desc = f.description ? esc(f.description) : 'Chưa cập nhật địa chỉ thực địa';
-      const isCustomDesc = !!f.description;
-
-      return `
-        <div class="user-farm-card" onclick="openFarmDetailView(${f.id})">
-          <div>
-            <!-- Header Row -->
-            <div class="user-farm-card-head">
-              <div class="user-farm-card-title-group">
-                <div class="user-farm-card-icon">
-                  <i data-lucide="home" class="lucide-md"></i>
-                </div>
-                <div class="user-farm-card-title-wrap">
-                  <h4 class="user-farm-card-name" title="${esc(f.name)}">${esc(f.name)}</h4>
-                  <div class="user-farm-card-type-tag">
-                    <i data-lucide="satellite" class="lucide-xs"></i>
-                    <span>Trang trại số GIS</span>
-                  </div>
-                </div>
-              </div>
-              <span class="user-farm-card-owner-badge">Trang trại của tôi</span>
-            </div>
-
-            <!-- Location / Address Row -->
-            <div class="user-farm-card-location" title="${desc}">
-              <i data-lucide="map-pin" class="lucide-xs" style="color:#10b981; flex-shrink:0;"></i>
-              <span style="${!isCustomDesc ? 'font-style:italic; opacity:0.8;' : ''}">${desc}</span>
-            </div>
-
-            <!-- Metrics 2-column Grid -->
-            <div class="user-farm-card-metrics">
-              <div class="user-farm-metric-item">
-                <div class="user-farm-metric-label">
-                  <i data-lucide="sprout" class="lucide-xs" style="color:#059669;"></i> Tổng Cây
-                </div>
-                <div class="user-farm-metric-val plants">${totalPlants.toLocaleString('vi-VN')} <span style="font-size:12px; font-weight:600; color:#64748b;">cây</span></div>
-              </div>
-              <div class="user-farm-metric-item">
-                <div class="user-farm-metric-label">
-                  <i data-lucide="maximize" class="lucide-xs" style="color:#0284c7;"></i> Diện Tích
-                </div>
-                <div class="user-farm-metric-val area" title="Tổng diện tích: ${rawAreaFormatted}">${smartArea}</div>
-              </div>
-            </div>
-
-            <!-- Certifications & PUC Badges -->
-            <div class="user-farm-card-certs">
-              ${f.vietgap_cert_number
-                ? `<span class="user-farm-cert-tag vietgap-active" title="Mã chứng nhận VietGAP"><i data-lucide="shield-check" class="lucide-xs"></i> VietGAP: ${esc(f.vietgap_cert_number)}</span>`
-                : `<span class="user-farm-cert-tag muted"><i data-lucide="shield" class="lucide-xs"></i> VietGAP: Chưa cấp</span>`}
-              ${f.puc_code
-                ? `<span class="user-farm-cert-tag puc-active" title="Mã số vùng trồng PUC"><i data-lucide="globe" class="lucide-xs"></i> PUC: ${esc(f.puc_code)}</span>`
-                : `<span class="user-farm-cert-tag muted"><i data-lucide="globe" class="lucide-xs"></i> PUC: Chưa cấp</span>`}
-            </div>
-          </div>
-
-          <!-- Actions Bar (Fixed to bottom) -->
-          <div class="user-farm-card-actions">
-            <button type="button" onclick="openFarmDetailView(${f.id})" class="user-farm-btn-main" title="Mở buồng điều khiển bản đồ GIS và quản lý cây trồng">
-              <i data-lucide="map" class="lucide-sm"></i> <span>Xem Bản đồ & Chi tiết</span>
-            </button>
-            <button type="button" onclick="event.stopPropagation(); openEditFarmModal(${f.id})" class="user-farm-btn-sub" title="Chỉnh sửa thông tin trang trại">
-              <i data-lucide="edit-3" class="lucide-sm" style="color:#059669;"></i> <span>Sửa</span>
-            </button>
-            <button type="button" onclick="event.stopPropagation(); deleteUserFarm(${f.id}, '${esc(f.name)}')" class="user-farm-btn-delete" title="Xóa hoặc ẩn trang trại này">
-              <i data-lucide="trash-2" class="lucide-sm"></i> <span>Xóa</span>
-            </button>
-          </div>
-        </div>
-      `;
-    }).join('');
-
-    const user = window.currentUser || {};
-    const isNormal = user.role !== 'admin' && user.account_tier !== 'pro';
-    if (!isNormal || farms.length === 0) {
-      html += `
-        <div onclick="openSelfInitFarmModal()" class="user-farm-card-create">
-          <div class="user-farm-create-icon">
-            <i data-lucide="plus" class="lucide-md"></i>
-          </div>
-          <div style="font-size:15px; font-weight:800; color:#047857; margin-bottom:4px;">+ Khởi tạo Trang trại mới (GPS)</div>
-          <div style="font-size:12.5px; color:#166534; font-weight:500;">Bấm để định vị GPS thêm trang trại</div>
-        </div>
-      `;
-    }
-
-    gridContainer.innerHTML = html;
-    if (window.lucide && typeof window.lucide.createIcons === 'function') {
-      window.lucide.createIcons();
-    }
-  }
+  return window.PBPlantsCard.renderUserFarmsGrid(farms, esc);
 }
 
 export function selectUserFarm(farmId) {
@@ -1984,38 +1790,7 @@ export function onMatrixBulkPhotoSelected(input) {
 window.onMatrixBulkPhotoSelected = onMatrixBulkPhotoSelected;
 
 export function calculatePlantAge(plantingDateStr) {
-  if (!plantingDateStr) return '';
-  const plantingDate = new Date(plantingDateStr);
-  if (isNaN(plantingDate.getTime())) return '';
-
-  const today = new Date();
-  if (plantingDate > today) return 'Mới ươm (Chưa đến ngày trồng)';
-
-  let years = today.getFullYear() - plantingDate.getFullYear();
-  let months = today.getMonth() - plantingDate.getMonth();
-  let days = today.getDate() - plantingDate.getDate();
-
-  if (days < 0) {
-    months -= 1;
-    const prevMonth = new Date(today.getFullYear(), today.getMonth(), 0);
-    days += prevMonth.getDate();
-  }
-
-  if (months < 0) {
-    years -= 1;
-    months += 12;
-  }
-
-  const parts = [];
-  if (years > 0) parts.push(`${years} năm`);
-  if (months > 0) parts.push(`${months} tháng`);
-  if (years === 0 && months === 0) {
-    parts.push(`${days} ngày`);
-  } else if (years === 0 && days > 0 && months < 3) {
-    parts.push(`${days} ngày`);
-  }
-
-  return parts.join(' ') || '0 ngày';
+  return window.PBPlantsFilter.calculatePlantAge(plantingDateStr);
 }
 window.calculatePlantAge = calculatePlantAge;
 
@@ -2058,29 +1833,12 @@ export function autoCalcMatrixAge(idx) {
 window.autoCalcMatrixAge = autoCalcMatrixAge;
 
 export function normalizePlotName(val) {
-  if (!val || typeof val !== 'string') return '';
-  const trimmed = val.trim();
-  if (!trimmed) return '';
-  if (/^l[ôo]\s+/i.test(trimmed)) {
-    return 'Lô ' + trimmed.replace(/^l[ôo]\s+/i, '').trim();
-  }
-  return 'Lô ' + trimmed;
+  return window.PBPlantsFilter.normalizePlotName(val);
 }
 window.normalizePlotName = normalizePlotName;
 
 export function autoSequenceRowsInPlot(matrix) {
-  if (!Array.isArray(matrix)) return;
-  const plotCounters = {};
-  matrix.forEach(item => {
-    const plot = item.plot_code ? normalizePlotName(item.plot_code) : (item.location ? normalizePlotName(item.location) : '');
-    if (plot) {
-      item.plot_code = plot;
-      if (!plotCounters[plot]) plotCounters[plot] = 1;
-      item.row_number = Math.min(plotCounters[plot], 99);
-      plotCounters[plot]++;
-      item.location = `${plot} - Hàng ${item.row_number}`;
-    }
-  });
+  return window.PBPlantsFilter.autoSequenceRowsInPlot(matrix);
 }
 window.autoSequenceRowsInPlot = autoSequenceRowsInPlot;
 
