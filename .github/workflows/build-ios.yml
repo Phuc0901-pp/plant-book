@@ -120,7 +120,7 @@ jobs:
           path: build_ios.log
 
       - name: Publish GitHub Release Assets
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         if: success()
         with:
           tag_name: v1.3.7
