@@ -1,7 +1,7 @@
 let devicesCache = [];
 let iotMasterOnline = true;
 let currentSoilDepth = 10;
-let iotCurrentTab = 'weather';
+let iotCurrentTab = 'devices';
 let weatherChartInstance = null;
 let _cachedWeatherFarmId = null;
 let _cachedWeatherData = null;
@@ -40,33 +40,6 @@ function getWindDirectionVietnamese(deg) {
   return directions[index];
 }
 
-const soilDepthData = {
-  10: {
-    ph: 6.5, phStatus: 'Đất hơi chua (Tối ưu sầu riêng)', phColor: '#10b981',
-    temp: 25.8, tempStatus: 'Thích hợp phát triển rễ tơ', tempColor: '#10b981',
-    humidity: 48, humStatus: 'Mức trung bình (Cần bổ sung tưới)', humColor: '#f59e0b',
-    ec: 1.1, ecStatus: 'Dinh dưỡng đất hài hòa (1.1 mS/cm)', ecColor: '#10b981',
-    npk: 'N: 130 | P: 40 | K: 200 (mg/kg)', npkColor: '#3b82f6',
-    salinity: 0.12, salStatus: 'Không nhiễm mặn (0.12 ‰)', salColor: '#10b981'
-  },
-  20: {
-    ph: 6.6, phStatus: 'Đất trung tính - Tốt cho rễ chính', phColor: '#10b981',
-    temp: 25.2, tempStatus: 'Nhiệt độ ổn định tầng giữa', tempColor: '#10b981',
-    humidity: 50, humStatus: 'Độ ẩm 50% (Khuyến nghị nâng lên 60%)', humColor: '#f59e0b',
-    ec: 1.3, ecStatus: 'Mức dinh dưỡng lý tưởng (1.3 mS/cm)', ecColor: '#10b981',
-    npk: 'N: 145 | P: 48 | K: 215 (mg/kg)', npkColor: '#3b82f6',
-    salinity: 0.15, salStatus: 'Không nhiễm mặn (0.15 ‰)', salColor: '#10b981'
-  },
-  30: {
-    ph: 6.8, phStatus: 'Đất ổn định tầng sâu', phColor: '#10b981',
-    temp: 24.5, tempStatus: 'Mát mẻ, bảo vệ củ rễ', tempColor: '#10b981',
-    humidity: 58, humStatus: 'Độ ẩm tốt tầng sâu (58%)', humColor: '#10b981',
-    ec: 1.5, ecStatus: 'Tích tụ dinh dưỡng dồi dào', ecColor: '#10b981',
-    npk: 'N: 160 | P: 52 | K: 230 (mg/kg)', npkColor: '#3b82f6',
-    salinity: 0.18, salStatus: 'An toàn (0.18 ‰)', salColor: '#10b981'
-  }
-};
-
 let _weatherAutoRefreshTimer = null;
 let _lastWeatherFetchTimestamp = 0;
 
@@ -91,11 +64,12 @@ function setupWeatherAutoRefresh() {
 }
 
 async function initDevicesPage() {
-  renderSoilMetrics(currentSoilDepth);
+  switchIotTab(iotCurrentTab || 'devices');
   setupWeatherAutoRefresh();
   await Promise.all([
     fetchDeviceWeatherTelemetry(),
-    loadDevices()
+    loadDevices(),
+    window.PBAdminDevicesSsot ? window.PBAdminDevicesSsot.loadUnifiedIotInventory(false) : Promise.resolve()
   ]);
 }
 
@@ -924,113 +898,38 @@ function switchSoilDepth(depth) {
   renderSoilMetrics(depth);
 }
 
-function renderSoilMetrics(depth) {
+async function renderSoilMetrics(depth) {
   const grid = document.getElementById('soil-metrics-grid');
   if (!grid) return;
+  const farmVal = document.getElementById('db-iot-filter-farm')?.value || 'all';
+  const realSoil = window.PBAdminDevicesSsot ? await window.PBAdminDevicesSsot.getRealSoilMetricsForFarm(farmVal) : null;
+  const depthKey = `${depth}cm`;
+  const layer = realSoil && (realSoil[depthKey] || realSoil[String(depth)] || realSoil) ? (realSoil[depthKey] || realSoil[String(depth)] || realSoil) : null;
 
-  const data = soilDepthData[depth] || soilDepthData[10];
-
-  grid.innerHTML = `
-    <!-- Card 1: Soil pH -->
-    <div style="background:#ffffff; border:1.5px solid #e2e8f0; border-radius:14px; padding:16px; display:flex; flex-direction:column; justify-content:space-between; box-shadow:0 2px 8px rgba(0,0,0,0.02);">
-      <div>
-        <div style="font-size:11px; font-weight:700; color:#64748b; text-transform:uppercase; display:flex; align-items:center; gap:5px;">
-          <i data-lucide="flask-conical" class="lucide-sm" style="color:#059669;"></i> Độ pH Đất (${depth} cm)
-        </div>
-        <div style="font-size:26px; font-weight:900; color:#0f172a; margin-top:4px;">${data.ph}</div>
-        <div style="font-size:12px; font-weight:700; color:${data.phColor}; margin-top:2px;">${data.phStatus}</div>
-      </div>
-      <div style="text-align:right; margin-top:12px;">
-        <div style="width:42px; height:42px; background:#ecfdf5; border-radius:50%; display:inline-flex; align-items:center; justify-content:center; color:#10b981; font-size:18px;">
-          <i data-lucide="flask-conical" class="lucide-sm"></i>
-        </div>
-      </div>
-    </div>
-
-    <!-- Card 2: Soil Temp -->
-    <div style="background:#ffffff; border:1.5px solid #e2e8f0; border-radius:14px; padding:16px; display:flex; flex-direction:column; justify-content:space-between; box-shadow:0 2px 8px rgba(0,0,0,0.02);">
-      <div>
-        <div style="font-size:11px; font-weight:700; color:#64748b; text-transform:uppercase; display:flex; align-items:center; gap:5px;">
-          <i data-lucide="thermometer" class="lucide-sm" style="color:#ea580c;"></i> Nhiệt độ đất (${depth} cm)
-        </div>
-        <div style="font-size:26px; font-weight:900; color:#0f172a; margin-top:4px;">${data.temp} <small style="font-size:14px; color:#64748b;">°C</small></div>
-        <div style="font-size:12px; font-weight:700; color:${data.tempColor}; margin-top:2px;">${data.tempStatus}</div>
-      </div>
-      <div style="text-align:right; margin-top:12px;">
-        <div style="width:42px; height:42px; background:#fff7ed; border-radius:50%; display:inline-flex; align-items:center; justify-content:center; color:#ea580c; font-size:18px;">
-          <i data-lucide="thermometer" class="lucide-sm"></i>
-        </div>
-      </div>
-    </div>
-
-    <!-- Card 3: Soil Moisture -->
-    <div style="background:#ffffff; border:1.5px solid #e2e8f0; border-radius:14px; padding:16px; display:flex; flex-direction:column; justify-content:space-between; box-shadow:0 2px 8px rgba(0,0,0,0.02);">
-      <div>
-        <div style="font-size:11px; font-weight:700; color:#64748b; text-transform:uppercase; display:flex; align-items:center; gap:5px;">
-          <i data-lucide="droplet" class="lucide-sm" style="color:#0284c7;"></i> Độ ẩm đất (${depth} cm)
-        </div>
-        <div style="font-size:26px; font-weight:900; color:#0f172a; margin-top:4px;">${data.humidity}%</div>
-        <div style="font-size:12px; font-weight:700; color:${data.humColor}; margin-top:2px;">${data.humStatus}</div>
-      </div>
-      <div style="text-align:right; margin-top:12px;">
-        <div style="width:42px; height:42px; background:#f0f9ff; border-radius:50%; display:inline-flex; align-items:center; justify-content:center; color:#0284c7; font-size:18px;">
-          <i data-lucide="droplet" class="lucide-sm"></i>
-        </div>
-      </div>
-    </div>
-
-    <!-- Card 4: Electrical Conductivity (EC) -->
-    <div style="background:#ffffff; border:1.5px solid #e2e8f0; border-radius:14px; padding:16px; display:flex; flex-direction:column; justify-content:space-between; box-shadow:0 2px 8px rgba(0,0,0,0.02);">
-      <div>
-        <div style="font-size:11px; font-weight:700; color:#64748b; text-transform:uppercase; display:flex; align-items:center; gap:5px;">
-          <i data-lucide="zap" class="lucide-sm" style="color:#d97706;"></i> Độ dẫn điện EC (${depth} cm)
-        </div>
-        <div style="font-size:26px; font-weight:900; color:#0f172a; margin-top:4px;">${data.ec} <small style="font-size:13px; color:#64748b;">mS/cm</small></div>
-        <div style="font-size:12px; font-weight:700; color:${data.ecColor}; margin-top:2px;">${data.ecStatus}</div>
-      </div>
-      <div style="text-align:right; margin-top:12px;">
-        <div style="width:42px; height:42px; background:#fef3c7; border-radius:50%; display:inline-flex; align-items:center; justify-content:center; color:#d97706; font-size:18px;">
-          <i data-lucide="zap" class="lucide-sm"></i>
-        </div>
-      </div>
-    </div>
-
-    <!-- Card 5: NPK Content -->
-    <div style="background:#ffffff; border:1.5px solid #e2e8f0; border-radius:14px; padding:16px; display:flex; flex-direction:column; justify-content:space-between; box-shadow:0 2px 8px rgba(0,0,0,0.02);">
-      <div>
-        <div style="font-size:11px; font-weight:700; color:#64748b; text-transform:uppercase; display:flex; align-items:center; gap:5px;">
-          <i data-lucide="sprout" class="lucide-sm" style="color:#3b82f6;"></i> Dinh dưỡng NPK (${depth} cm)
-        </div>
-        <div style="font-size:16px; font-weight:900; color:#0f172a; margin-top:6px;">${data.npk}</div>
-        <div style="font-size:12px; font-weight:700; color:${data.npkColor}; margin-top:4px;">Hàm lượng Đạm-Lân-Kali dồi dào</div>
-      </div>
-      <div style="text-align:right; margin-top:12px;">
-        <div style="width:42px; height:42px; background:#eff6ff; border-radius:50%; display:inline-flex; align-items:center; justify-content:center; color:#3b82f6; font-size:18px;">
-          <i data-lucide="sprout" class="lucide-sm"></i>
-        </div>
-      </div>
-    </div>
-
-    <!-- Card 6: Salinity -->
-    <div style="background:#ffffff; border:1.5px solid #e2e8f0; border-radius:14px; padding:16px; display:flex; flex-direction:column; justify-content:space-between; box-shadow:0 2px 8px rgba(0,0,0,0.02);">
-      <div>
-        <div style="font-size:11px; font-weight:700; color:#64748b; text-transform:uppercase; display:flex; align-items:center; gap:5px;">
-          <i data-lucide="sparkles" class="lucide-sm" style="color:#64748b;"></i> Độ mặn của đất (${depth} cm)
-        </div>
-        <div style="font-size:26px; font-weight:900; color:#0f172a; margin-top:4px;">${data.salinity} <small style="font-size:13px; color:#64748b;">‰</small></div>
-        <div style="font-size:12px; font-weight:700; color:${data.salColor}; margin-top:2px;">${data.salStatus}</div>
-      </div>
-      <div style="text-align:right; margin-top:12px;">
-        <div style="width:42px; height:42px; background:#f1f5f9; border-radius:50%; display:inline-flex; align-items:center; justify-content:center; color:#64748b; font-size:18px;">
-          <i data-lucide="sparkles" class="lucide-sm"></i>
-        </div>
-      </div>
-    </div>
-  `;
-
-  if (window.lucide && typeof window.lucide.createIcons === 'function') {
-    window.lucide.createIcons();
+  if (!layer || typeof layer !== 'object' || Object.keys(layer).length === 0) {
+    grid.innerHTML = `<div style="grid-column:1 / -1;background:#f8fafc;border:1.5px dashed #cbd5e1;border-radius:14px;padding:28px;text-align:center;">
+      <div style="font-size:14px;font-weight:800;color:#0f172a;margin-bottom:6px;">Chưa có dữ liệu cảm biến đất thực tế (${depth} cm)</div>
+      <div style="font-size:12.5px;color:#64748b;margin-bottom:14px;">Chọn một trang trại cụ thể ở bộ lọc trên hoặc gắn cảm biến đất trong mục <strong>Tích hợp Module</strong>.</div>
+      <button type="button" class="btn btn-primary btn-sm" onclick="showPage('iot-modules')" style="min-height:40px;padding:8px 16px;background:#15803d;color:#fff;border:none;border-radius:8px;font-weight:700;cursor:pointer;">Mở Tích hợp Module</button>
+    </div>`;
+    return;
   }
+
+  const fmtVal = (v, suffix) => (v !== undefined && v !== null && v !== '') ? `${esc(String(v))}${suffix || ''}` : '--';
+  const cards = [
+    ['flask-conical', '#059669', `Độ pH Đất (${depth} cm)`, fmtVal(layer.ph ?? layer.soil_ph, '')],
+    ['thermometer', '#ea580c', `Nhiệt độ đất (${depth} cm)`, fmtVal(layer.temp ?? layer.soil_temp, ' °C')],
+    ['droplet', '#0284c7', `Độ ẩm đất (${depth} cm)`, fmtVal(layer.humidity ?? layer.moisture ?? layer.soil_moisture, '%')],
+    ['zap', '#d97706', `Độ dẫn điện EC (${depth} cm)`, fmtVal(layer.ec ?? layer.soil_ec, ' mS/cm')],
+    ['sprout', '#3b82f6', `Dinh dưỡng NPK (${depth} cm)`, fmtVal(layer.npk ?? layer.soil_npk, '')],
+    ['sparkles', '#64748b', `Độ mặn (${depth} cm)`, fmtVal(layer.salinity ?? layer.soil_salinity, ' ‰')]
+  ];
+  grid.innerHTML = cards.map(([ic, color, label, val]) => `
+    <div style="background:#ffffff;border:1.5px solid #e2e8f0;border-radius:14px;padding:16px;display:flex;flex-direction:column;justify-content:space-between;">
+      <div style="font-size:11px;font-weight:700;color:#64748b;text-transform:uppercase;display:flex;align-items:center;gap:5px;"><i data-lucide="${ic}" class="lucide-sm" style="color:${color};"></i> ${label}</div>
+      <div style="font-size:24px;font-weight:900;color:#0f172a;margin-top:8px;">${val}</div>
+    </div>`).join('');
+  if (window.lucide && typeof window.lucide.createIcons === 'function') window.lucide.createIcons();
 }
 
 function renderWeatherHourlyChart(hourlyData = null) {
@@ -1250,11 +1149,13 @@ function filterDbDevices() {
   });
 
   renderDevices(filtered);
-  updateIotKpis(filtered);
+  if (window.PBAdminDevicesSsot) window.PBAdminDevicesSsot.renderUnifiedIotPanel();
+  else updateIotKpis(filtered);
 
   if (farmVal !== _cachedWeatherFarmId) {
     _cachedWeatherFarmId = farmVal;
     fetchDeviceWeatherTelemetry(farmVal);
+    if (iotCurrentTab === 'soil') renderSoilMetrics(currentSoilDepth);
   }
 }
 

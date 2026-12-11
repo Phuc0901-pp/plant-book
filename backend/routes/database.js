@@ -7,12 +7,12 @@ const { delCacheByPattern } = require('../config/redis');
 const { resolveSslConfig, isPrivateHost, extractHost, maskConnectionString } = require('../config/dbSsl');
 
 const ALLOWED_TABLES = [
-  'users', 'farms', 'plants', 'nfc_tags_inventory', 'nfc_inventory', 'farm_iot_sensors',
+  'users', 'farms', 'plants', 'nfc_tags_inventory', 'nfc_inventory', 'farm_iot_sensors', 'farm_iot_modules',
   'supplies', 'supply_usages', 'plant_logs', 'fixed_assets', 'costs', 'saved_reports',
   'user_notifications', 'data_audit_logs', 'devices', 'plant_schemas', 'crop_schemas', 'user_activities'
 ];
 
-const FORBIDDEN_MUTATION_COLUMNS = new Set(['id', 'password_hash', 'token_version', 'record_hash', 'prev_log_hash', 'is_locked']);
+const FORBIDDEN_MUTATION_COLUMNS = new Set(['id', 'password_hash', 'token_version', 'record_hash', 'prev_log_hash', 'is_locked', 'auth_config_enc']);
 
 function sanitizeTableName(name) {
   if (!ALLOWED_TABLES.includes(name)) {

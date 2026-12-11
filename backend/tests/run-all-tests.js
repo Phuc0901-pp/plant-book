@@ -67,6 +67,7 @@ require('./suites/63_pii_anonymization_and_worker_isolation.test');
 require('./suites/64_web_lazy_modals_and_modules.test');
 require('./suites/65_ws_pubsub_and_scale_readiness.test');
 require('./suites/66_owasp_asvs_security_regression.test');
+require('./suites/67_iot_devices_ssot_unification.test');
 
 async function main() {
   try {

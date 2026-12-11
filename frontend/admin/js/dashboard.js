@@ -13,37 +13,37 @@ function updateDashboardClock() {
   el.innerHTML = `<span style="color:#0f172a; font-weight:800; font-size:13.5px;">${hours}:${minutes}</span><span style="color:#059669; font-weight:800; font-size:13.5px;">:${seconds}</span> <span style="font-size:11.5px; color:#64748b; font-weight:600; margin-left:6px;">· ${dayName}, ${dateStr}</span>`;
 }
 
+function computeDashboardIncidentStats(plants, devices, modulesRes) {
+  const iotMods = Array.isArray(modulesRes) ? modulesRes : (Array.isArray(modulesRes?.modules) ? modulesRes.modules : []);
+  const offlineMods = iotMods.filter(m => m && (m.is_active === false || ['error', 'failed'].includes(String(m.last_pull_status || '').toLowerCase())));
+  const unpulledMods = iotMods.filter(m => m && m.is_active !== false && !m.last_pulled_at);
+  const sickPlants = (plants || []).filter(p => ['Bệnh', 'Cần chú ý'].includes(p.health_status));
+  const brokenDevices = (devices || []).filter(d => ['hỏng', 'mất kết nối', 'offline', 'lỗi'].includes((d.status || '').toLowerCase()));
+  const maintenanceDevices = (devices || []).filter(d => {
+    const st = (d.status || '').toLowerCase();
+    const battery = parseInt(d.battery_level, 10);
+    return st === 'bảo trì' || st === 'cần bảo trì' || st === 'pin yếu' || (!isNaN(battery) && battery <= 20);
+  });
+  const calibrationDevices = (devices || []).filter(d => ['hiệu chỉnh', 'cần hiệu chỉnh', 'chưa hiệu chuẩn'].includes((d.status || '').toLowerCase()));
+  const offlineTotal = brokenDevices.length + offlineMods.length;
+  const maintTotal = maintenanceDevices.length + unpulledMods.length;
+  const totalIncidents = sickPlants.length + offlineTotal + maintTotal + calibrationDevices.length;
+  const set = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+  set('stat-sick-plants', `${sickPlants.length} cây`);
+  set('stat-broken-devices', `${offlineTotal} thiết bị`);
+  set('stat-maintenance-devices', `${maintTotal} thiết bị`);
+  set('stat-calibration-devices', `${calibrationDevices.length} cảm biến`);
+  set('stat-total-incidents', `${totalIncidents} sự cố cần theo dõi`);
+}
+
 async function updateDashboardMetricsOnly() {
   try {
-    const [plants, devices] = await Promise.all([
+    const [plants, devices, modulesRes] = await Promise.all([
       api('/plants'),
-      api('/devices')
+      api('/devices'),
+      api('/admin/iot-modules').catch(() => ({ modules: [] }))
     ]);
-    const sickPlants = (plants || []).filter(p => ['Bệnh', 'Cần chú ý'].includes(p.health_status));
-    const brokenDevices = (devices || []).filter(d => {
-      const st = (d.status || '').toLowerCase();
-      return st === 'hỏng' || st === 'mất kết nối' || st === 'offline' || st === 'lỗi';
-    });
-    const maintenanceDevices = (devices || []).filter(d => {
-      const st = (d.status || '').toLowerCase();
-      const battery = parseInt(d.battery_level);
-      return st === 'bảo trì' || st === 'cần bảo trì' || st === 'pin yếu' || (!isNaN(battery) && battery <= 20);
-    });
-    const calibrationDevices = (devices || []).filter(d => {
-      const st = (d.status || '').toLowerCase();
-      return st === 'hiệu chỉnh' || st === 'cần hiệu chỉnh' || st === 'chưa hiệu chuẩn';
-    });
-    const totalIncidents = sickPlants.length + brokenDevices.length + maintenanceDevices.length + calibrationDevices.length;
-    const elSick = document.getElementById('stat-sick-plants');
-    const elBroken = document.getElementById('stat-broken-devices');
-    const elMaint = document.getElementById('stat-maintenance-devices');
-    const elCalib = document.getElementById('stat-calibration-devices');
-    const elTotalInc = document.getElementById('stat-total-incidents');
-    if (elSick) elSick.textContent = `${sickPlants.length} cây`;
-    if (elBroken) elBroken.textContent = `${brokenDevices.length} thiết bị`;
-    if (elMaint) elMaint.textContent = `${maintenanceDevices.length} thiết bị`;
-    if (elCalib) elCalib.textContent = `${calibrationDevices.length} cảm biến`;
-    if (elTotalInc) elTotalInc.textContent = `${totalIncidents} sự cố cần theo dõi`;
+    computeDashboardIncidentStats(plants, devices, modulesRes);
   } catch (_) {}
 }
 window.updateDashboardMetricsOnly = updateDashboardMetricsOnly;
@@ -59,13 +59,14 @@ async function loadDashboard() {
       window.loadExecutiveBiAnalytics();
     }
 
-    const [plants, schemas, farms, recentLogs, users, devices] = await Promise.all([
+    const [plants, schemas, farms, recentLogs, users, devices, modulesRes] = await Promise.all([
       api('/plants'),
       api('/schemas'),
       api('/farms'),
       api('/plants/logs/recent'),
       api('/users'),
-      api('/devices')
+      api('/devices'),
+      api('/admin/iot-modules').catch(() => ({ modules: [] }))
     ]);
     allPlants = plants || [];
     allFarms = farms || [];
@@ -109,37 +110,7 @@ async function loadDashboard() {
       document.getElementById('stat-regions-sub').textContent = detectedRegions.slice(0, 3).join(', ') + (detectedRegions.length > 3 ? '...' : '');
     }
 
-    const sickPlants = (plants || []).filter(p => ['Bệnh', 'Cần chú ý'].includes(p.health_status));
-
-    const brokenDevices = (devices || []).filter(d => {
-      const st = (d.status || '').toLowerCase();
-      return st === 'hỏng' || st === 'mất kết nối' || st === 'offline' || st === 'lỗi';
-    });
-
-    const maintenanceDevices = (devices || []).filter(d => {
-      const st = (d.status || '').toLowerCase();
-      const battery = parseInt(d.battery_level);
-      return st === 'bảo trì' || st === 'cần bảo trì' || st === 'pin yếu' || (!isNaN(battery) && battery <= 20);
-    });
-
-    const calibrationDevices = (devices || []).filter(d => {
-      const st = (d.status || '').toLowerCase();
-      return st === 'hiệu chỉnh' || st === 'cần hiệu chỉnh' || st === 'chưa hiệu chuẩn';
-    });
-
-    const totalIncidents = sickPlants.length + brokenDevices.length + maintenanceDevices.length + calibrationDevices.length;
-
-    const elSick = document.getElementById('stat-sick-plants');
-    const elBroken = document.getElementById('stat-broken-devices');
-    const elMaint = document.getElementById('stat-maintenance-devices');
-    const elCalib = document.getElementById('stat-calibration-devices');
-    const elTotalInc = document.getElementById('stat-total-incidents');
-
-    if (elSick) elSick.textContent = `${sickPlants.length} cây`;
-    if (elBroken) elBroken.textContent = `${brokenDevices.length} thiết bị`;
-    if (elMaint) elMaint.textContent = `${maintenanceDevices.length} thiết bị`;
-    if (elCalib) elCalib.textContent = `${calibrationDevices.length} cảm biến`;
-    if (elTotalInc) elTotalInc.textContent = `${totalIncidents} sự cố cần theo dõi`;
+    computeDashboardIncidentStats(plants, devices, modulesRes);
 
     if (typeof initGisPage === 'function') {
       initGisPage();

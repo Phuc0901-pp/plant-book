@@ -90,22 +90,22 @@
           </div>
 
           <div class="card" style="margin-bottom:20px; overflow:hidden; border-radius:12px; border:1px solid #e2e8f0;">
-            <div class="tabs" style="padding:0 20px; border-bottom:1px solid #e2e8f0; background:#f8fafc; display:flex; gap:10px; overflow-x:auto;">
-              <div class="tab active" id="iot-tab-weather" onclick="switchIotTab('weather')" style="padding:12px 16px; font-weight:700; font-size:13px; display:inline-flex; align-items:center; gap:6px;">
+            <div class="tabs u039-tabs" style="padding:0 20px; border-bottom:1px solid #e2e8f0; background:#f8fafc; display:flex; gap:10px; overflow-x:auto;">
+              <div class="tab active" id="iot-tab-devices" onclick="switchIotTab('devices')" style="padding:12px 16px; font-weight:700; font-size:13px; display:inline-flex; align-items:center; gap:6px; white-space:nowrap;">
+                <i data-lucide="list-tree" class="lucide-sm"></i> Module IoT &amp; Thiết Bị SSOT
+              </div>
+              <div class="tab" id="iot-tab-weather" onclick="switchIotTab('weather')" style="padding:12px 16px; font-weight:700; font-size:13px; display:inline-flex; align-items:center; gap:6px; white-space:nowrap;">
                 <i data-lucide="cloud-sun" class="lucide-sm"></i> Trạm Thời Tiết &amp; Dự Báo Khí Tượng
               </div>
-              <div class="tab" id="iot-tab-soil" onclick="switchIotTab('soil')" style="padding:12px 16px; font-weight:700; font-size:13px; display:inline-flex; align-items:center; gap:6px;">
+              <div class="tab" id="iot-tab-soil" onclick="switchIotTab('soil')" style="padding:12px 16px; font-weight:700; font-size:13px; display:inline-flex; align-items:center; gap:6px; white-space:nowrap;">
                 <i data-lucide="layers" class="lucide-sm"></i> Cảm Biến Đất Đa Tầng (10-20-30cm)
               </div>
-              <div class="tab" id="iot-tab-ai" onclick="switchIotTab('ai')" style="padding:12px 16px; font-weight:700; font-size:13px; display:inline-flex; align-items:center; gap:6px;">
+              <div class="tab" id="iot-tab-ai" onclick="switchIotTab('ai')" style="padding:12px 16px; font-weight:700; font-size:13px; display:inline-flex; align-items:center; gap:6px; white-space:nowrap;">
                 <i data-lucide="cpu" class="lucide-sm"></i> Khuyến Nghị Thuật Toán Canh Tác AI
-              </div>
-              <div class="tab" id="iot-tab-devices" onclick="switchIotTab('devices')" style="padding:12px 16px; font-weight:700; font-size:13px; display:inline-flex; align-items:center; gap:6px;">
-                <i data-lucide="list-tree" class="lucide-sm"></i> Sổ Đăng Ký Thiết Bị Phân Tầng
               </div>
             </div>
 
-            <div id="iot-pane-weather" style="padding:20px; display:block;">
+            <div id="iot-pane-weather" style="padding:20px; display:none;">
               <div class="iot-weather-grid" style="display:flex; flex-direction:column; gap:18px;">
 
                 <div class="iot-weather-hero-card" style="background:#ffffff; border:1px solid #e2e8f0; border-radius:14px; padding:20px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:16px; box-shadow:0 1px 3px rgba(0,0,0,0.02);">
@@ -290,17 +290,17 @@
                   <i data-lucide="cpu" class="lucide-sm"></i> KHUYẾN NGHỊ THUẬT TOÁN CANH TÁC AI
                 </div>
                 <div style="background:#ffffff; border-radius:8px; padding:12px; border:1px solid #dcfce7; font-size:13px; color:#14532d; line-height:1.6;">
-                  • <strong>Độ ẩm đất tầng 20cm hiện tại</strong>: <span style="color:#d97706; font-weight:800;">50%</span> (Đang giảm nhanh dưới mức 60%).<br>
-                  • <strong>Dự báo thời tiết 7 ngày</strong>: Có mưa rào nhẹ vào sáng mai (Xác suất 20%).<br>
+                  • Khuyến nghị canh tác AI sẽ được tính trực tiếp từ dữ liệu <code>farm_iot_sensors</code> khi trang trại có Module IoT hoạt động.<br>
                   <div style="margin-top:8px; padding:8px 12px; background:#ecfdf5; border-left:3px solid #059669; border-radius:4px; font-weight:700;">
-                    Khuyến nghị: Bật hệ thống tưới bổ sung 15 phút chiều nay để nâng độ ẩm đất lên 60% giúp rễ cây không bị sốc nhiệt khi đón mưa sáng mai.
+                    Nguồn cấu hình hợp nhất (SSOT): mục <a href="#" onclick="showPage('iot-modules');return false;" style="color:#047857;text-decoration:underline;">Tích hợp Module</a>.
                   </div>
                 </div>
               </div>
             </div>
 
-            <div id="iot-pane-devices" style="padding:20px; display:none;">
-              <div class="table-responsive" style="overflow-x:auto;">
+            <div id="iot-pane-devices" style="padding:20px; display:block;">
+              <div id="ssot-iot-unified-host"></div>
+              <div id="legacy-devices-table-wrap" class="table-responsive" style="overflow-x:auto; display:none;">
                 <table style="width:100%; border-collapse:collapse;">
                   <thead>
                     <tr style="background:#f8fafc; font-size:12px; color:#64748b; text-align:left;">
