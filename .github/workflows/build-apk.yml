@@ -115,7 +115,7 @@ jobs:
           cat PlantBook-Mobile-ERP-v1.3.7-SHA256SUMS.txt
 
       - name: Upload Android Release Bundle (.apk & .aab / .adb)
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: PlantBook-Mobile-ERP-v1.3.7-Signed-TBSG-Agtech
           path: build_output/
@@ -136,7 +136,7 @@ jobs:
 
       - name: Upload Diagnostics on Failure
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: Android-Build-Diagnostics
           path: |
