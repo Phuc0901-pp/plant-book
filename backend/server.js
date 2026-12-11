@@ -15,6 +15,7 @@ const jwt = require('jsonwebtoken');
 const { HEADER_NAMES } = require('./constants/security.constants');
 const { logger } = require('./utils/logger');
 const { getCachedUserSnapshot } = require('./services/authSession.service');
+const { initWsPubSubBridge, publishWsEvent, closeWsPubSubBridge } = require('./services/wsPubSubBridge');
 
 function extractWsTokenFromReq(req) {
   if (!req || !req.headers) return { provided: false, token: null };
@@ -103,8 +104,8 @@ function shouldDeliverBroadcast(wsUser, event, data) {
   return Boolean(wsUser || payload.public === true);
 }
 
-function createScopedBroadcast(clients) {
-  return (event, data) => {
+function createScopedBroadcast(clients, { publishRemote } = {}) {
+  const deliverLocal = (event, data) => {
     try {
       const payload = JSON.stringify({ event, data });
       for (const client of clients) {
@@ -122,6 +123,14 @@ function createScopedBroadcast(clients) {
       console.error('⚠️ Broadcast error:', err);
     }
   };
+  const broadcastFn = (event, data) => {
+    deliverLocal(event, data);
+    if (typeof publishRemote === 'function') {
+      Promise.resolve(publishRemote(event, data)).catch(() => {});
+    }
+  };
+  broadcastFn.deliverLocal = deliverLocal;
+  return broadcastFn;
 }
 
 const app = express();
@@ -236,6 +245,10 @@ app.get(['/health', '/healthz', '/api/health'], async (req, res) => {
 
   let cacheMode = 'memory';
   let cacheStatus = 'up';
+  try {
+    await closeWsPubSubBridge();
+  } catch (_) {}
+
   try {
     const redisModule = require('./config/redis');
     if (redisModule && typeof redisModule.isRedisConnected === 'function' && redisModule.isRedisConnected()) {
@@ -550,6 +563,10 @@ async function gracefulShutdown(signal) {
   }
 
   try {
+    await closeWsPubSubBridge();
+  } catch (_) {}
+
+  try {
     const redisModule = require('./config/redis');
     if (redisModule && redisModule.redisClient && typeof redisModule.redisClient.quit === 'function') {
       await redisModule.redisClient.quit().catch(() => {});
@@ -641,7 +658,15 @@ async function start() {
       });
     });
 
-    const broadcast = createScopedBroadcast(clients);
+    const broadcast = createScopedBroadcast(clients, {
+      publishRemote: (event, data) => publishWsEvent(event, data)
+    });
+    if (process.env.NODE_ENV !== 'test') {
+      initWsPubSubBridge({
+        subscribe: true,
+        onMessage: (event, data) => broadcast.deliverLocal(event, data)
+      }).catch(() => {});
+    }
 
     global.broadcastWS = broadcast;
     app.set('broadcast', broadcast);

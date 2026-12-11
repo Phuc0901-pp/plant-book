@@ -14,7 +14,17 @@
     openEditFarmModal: 'farm-modals',
     openReorderGpsModal: 'reorder-gps-modal',
     openFeatureDetailModal: 'pro-modal',
-    openProUpgradeModal: 'pro-modal'
+    openProUpgradeModal: 'pro-modal',
+    openCareModal: 'care-modal',
+    openSupplyModal: 'supply-modals',
+    openRestockModal: 'supply-modals',
+    openStockInModal: 'supply-modals',
+    openAddSupplyModal: 'supply-modals',
+    openRecordUsageModal: 'supply-modals',
+    openStockLedgerModal: 'supply-modals',
+    openNfcModal: 'nfc-modal',
+    openFarmerNfcListModal: 'nfc-inventory-modal',
+    openNfcInventoryModal: 'nfc-inventory-modal'
   };
 
   function injectFadeStyle() {
@@ -42,6 +52,7 @@
       node.classList.add('pb-lazy-modal-mounted');
       host.appendChild(node);
     });
+    if (root.LucianTabs039 && typeof root.LucianTabs039.init === 'function') root.LucianTabs039.init(host);
     if (typeof root.refreshIcons === 'function') root.refreshIcons();
     else if (root.lucide && typeof root.lucide.createIcons === 'function') root.lucide.createIcons();
   }
@@ -52,21 +63,9 @@
     if (loaded.has(name)) return Promise.resolve(true);
     if (inflight.has(name)) return inflight.get(name);
     var task = fetch('/user/fragments/' + name + '.html', { credentials: 'same-origin' })
-      .then(function (res) {
-        if (!res.ok) throw new Error('HTTP ' + res.status);
-        return res.text();
-      })
-      .then(function (html) {
-        mountFragment(html);
-        loaded.add(name);
-        inflight.delete(name);
-        return true;
-      })
-      .catch(function (err) {
-        inflight.delete(name);
-        console.error('[ModalLoader] Failed to load fragment:', name, err);
-        return false;
-      });
+      .then(function (res) { if (!res.ok) throw new Error('HTTP ' + res.status); return res.text(); })
+      .then(function (html) { mountFragment(html); loaded.add(name); inflight.delete(name); return true; })
+      .catch(function (err) { inflight.delete(name); console.error('[ModalLoader] Failed to load fragment:', name, err); return false; });
     inflight.set(name, task);
     return task;
   }
@@ -85,9 +84,7 @@
   }
 
   function installLazyModalHooks() {
-    Object.keys(FRAGMENT_MAP).forEach(function (fnName) {
-      wrapModalOpener(fnName, FRAGMENT_MAP[fnName]);
-    });
+    Object.keys(FRAGMENT_MAP).forEach(function (fnName) { wrapModalOpener(fnName, FRAGMENT_MAP[fnName]); });
   }
 
   root.ensureModalLoaded = ensureModalLoaded;
@@ -96,11 +93,8 @@
   root.PB_LAZY_MODAL_MAP = FRAGMENT_MAP;
 
   if (typeof document !== 'undefined') {
-    if (document.readyState === 'loading') {
-      document.addEventListener('DOMContentLoaded', installLazyModalHooks);
-    } else {
-      installLazyModalHooks();
-    }
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', installLazyModalHooks);
+    else installLazyModalHooks();
     if (typeof root.addEventListener === 'function') root.addEventListener('load', installLazyModalHooks);
   }
 })(typeof window !== 'undefined' ? window : globalThis);

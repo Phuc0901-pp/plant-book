@@ -6,7 +6,6 @@ import '../../services/api_service.dart';
 import '../../services/cache_service.dart';
 import '../../models/plant_log.dart';
 import '../../models/plant.dart';
-import '../../models/farm.dart';
 import '../../components/loading_indicator.dart';
 import '../../components/log_edit_dialog.dart';
 import '../../core/theme/fluent_icons.dart';
@@ -31,7 +30,6 @@ class _UserLogsPageState extends State<UserLogsPage> {
   List<PlantLog> _allLogs = [];
   List<PlantLog> _filteredLogs = [];
   List<Plant> _cachedPlants = [];
-  List<Farm> _farms = [];
 
   final List<Map<String, dynamic>> _categories = [
     {'key': 'all', 'label': 'Tất cả', 'icon': LucideIconName.fileText},
@@ -53,7 +51,6 @@ class _UserLogsPageState extends State<UserLogsPage> {
   void _loadFromCacheFirst() {
     final cachedLogs = CacheService().getCachedRecentLogs();
     final cachedPlants = CacheService().getCachedPlants();
-    final cachedFarms = CacheService().getCachedFarms();
     final pendingRaw = CacheService().getPendingLogs();
 
     final pendingLogs = pendingRaw.map((p) {
@@ -76,11 +73,9 @@ class _UserLogsPageState extends State<UserLogsPage> {
     if (cachedLogs.isNotEmpty || pendingLogs.isNotEmpty) {
       final logs = cachedLogs.map((e) => PlantLog.fromJson(e)).toList();
       final plants = cachedPlants.map((e) => Plant.fromJson(e)).toList();
-      final farms = cachedFarms.map((e) => Farm.fromJson(e)).toList();
       setState(() {
         _allLogs = [...pendingLogs, ...logs];
         _cachedPlants = plants;
-        _farms = farms;
         _applyFilters();
         _isLoading = false;
       });
@@ -130,7 +125,6 @@ class _UserLogsPageState extends State<UserLogsPage> {
         setState(() {
           _allLogs = [...pendingLogs, ...(results[0] as List<PlantLog>)];
           _cachedPlants = results[1] as List<Plant>;
-          _farms = results[2] as List<Farm>;
           _applyFilters();
           _isLoading = false;
         });

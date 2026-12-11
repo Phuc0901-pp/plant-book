@@ -1,0 +1,1142 @@
+<div class="page-section" id="page-wiki">
+
+        <div class="royal-page-header">
+          <div style="max-width:680px; position:relative; z-index:1;">
+            <div style="font-size:11px; color:#059669; font-weight:800; letter-spacing:0.6px; text-transform:uppercase; margin-bottom:4px; display:inline-flex; align-items:center; gap:6px; background:#ecfdf5; border:1px solid #a7f3d0; padding:2px 8px; border-radius:6px;">
+              <i data-lucide="graduation-cap" class="lucide-sm" style="color:#059669;"></i> Trung Tâm Tri Thức &amp; Vận Hành Hệ Thống
+            </div>
+            <h2 style="font-size:20px; font-weight:800; margin:4px 0 0 0; color:#064e3b; letter-spacing:-0.2px; display:flex; align-items:center; gap:8px;">
+              <i data-lucide="bookmark" class="lucide-sm" style="color:#059669;"></i> Tính Năng Nâng Cao &amp; Sổ Tay Hướng Dẫn Vận Hành
+            </h2>
+            <p style="margin:3px 0 0 0; font-size:13px; color:#64748b; line-height:1.4;">
+              Khám phá hệ thống giải pháp công nghệ cao bên trong ứng dụng
+            </p>
+          </div>
+
+          <div style="min-width:260px; max-width:340px; flex:1; position:relative; z-index:1;">
+            <div style="position:relative;">
+              <i data-lucide="search" class="lucide-sm" style="position:absolute; left:14px; top:50%; transform:translateY(-50%); color:#64748b; font-size:13px;"></i>
+              <input type="text" id="guide-search-input" placeholder="Tìm kiếm tính năng, quy trình SOP..." oninput="searchGuideContent(this.value)" style="width:100%; height:38px; box-sizing:border-box; padding:0 14px 0 38px; border:1.5px solid #cbd5e1; border-radius:10px; font-size:13px; font-weight:600; outline:none; background:#ffffff; color:#0f172a; box-shadow:0 1px 2px rgba(0,0,0,0.04);">
+            </div>
+          </div>
+        </div>
+
+          <div style="background:#f8fafc; border-top:1px solid #e2e8f0; padding:14px 24px; display:grid; grid-template-columns:repeat(auto-fit, minmax(180px, 1fr)); gap:16px;">
+            <div style="display:flex; align-items:center; gap:12px;">
+              <div style="width:38px; height:38px; border-radius:10px; background:#ecfdf5; color:#059669; display:flex; align-items:center; justify-content:center; font-size:17px;">
+                <i data-lucide="sparkles" class="lucide-sm"></i>
+              </div>
+              <div>
+                <div style="font-size:11px; font-weight:800; color:#64748b; text-transform:uppercase;">Module Công Nghệ</div>
+                <div style="font-size:14px; font-weight:800; color:#0f172a;">6 Module Cao Cấp</div>
+              </div>
+            </div>
+
+            <div style="display:flex; align-items:center; gap:12px;">
+              <div style="width:38px; height:38px; border-radius:10px; background:#eff6ff; color:#2563eb; display:flex; align-items:center; justify-content:center; font-size:17px;">
+                <i data-lucide="clipboard-check" class="lucide-sm"></i>
+              </div>
+              <div>
+                <div style="font-size:11px; font-weight:800; color:#64748b; text-transform:uppercase;">Quy Trình Chuẩn (SOP)</div>
+                <div style="font-size:14px; font-weight:800; color:#1e40af;">10 Hướng Dẫn Chi Tiết</div>
+              </div>
+            </div>
+
+            <div style="display:flex; align-items:center; gap:12px;">
+              <div style="width:38px; height:38px; border-radius:10px; background:#fef3c7; color:#d97706; display:flex; align-items:center; justify-content:center; font-size:17px;">
+                <i data-lucide="shield-check" class="lucide-sm"></i>
+              </div>
+              <div>
+                <div style="font-size:11px; font-weight:800; color:#64748b; text-transform:uppercase;">Tiêu Chuẩn Nông Nghiệp</div>
+                <div style="font-size:14px; font-weight:800; color:#b45309;">VietGAP &amp; GlobalGAP</div>
+              </div>
+            </div>
+
+            <div style="display:flex; align-items:center; gap:12px;">
+              <div style="width:38px; height:38px; border-radius:10px; background:#f1f5f9; color:#475569; display:flex; align-items:center; justify-content:center; font-size:17px;">
+                <i data-lucide="headphones" class="lucide-sm"></i>
+              </div>
+              <div>
+                <div style="font-size:11px; font-weight:800; color:#64748b; text-transform:uppercase;">Hỗ Trợ Chuyên Gia</div>
+                <div style="font-size:14px; font-weight:800; color:#059669;">(028)36209393</div>
+              </div>
+            </div>
+          </div>
+
+        <div class="wiki-subtabs-nav">
+          <button class="wiki-subtab active" id="btn-wiki-sub-roles" onclick="switchWikiSubtab('roles')">
+            <span class="wiki-subtab-badge" style="background:#059669; color:#fff;">01 · THEO VAI TRÒ</span>
+            <div class="wiki-subtab-icon" style="background:#ecfdf5; color:#059669;">
+              <i data-lucide="shield-check" class="lucide-sm"></i>
+            </div>
+            <div class="wiki-subtab-content">
+              <div class="wiki-subtab-title">1. Cẩm Nang Vận Hành Theo Vai Trò</div>
+              <div class="wiki-subtab-desc">Chủ Vườn · Quản Đốc · Nhân Công · Kiểm Toán</div>
+            </div>
+            <div class="wiki-subtab-indicator"><i data-lucide="check-circle-2" class="lucide-sm"></i></div>
+          </button>
+
+          <button class="wiki-subtab" id="btn-wiki-sub-advanced" onclick="switchWikiSubtab('advanced')">
+            <span class="wiki-subtab-badge">02 · TECH</span>
+            <div class="wiki-subtab-icon">
+              <i data-lucide="cpu" class="lucide-sm"></i>
+            </div>
+            <div class="wiki-subtab-content">
+              <div class="wiki-subtab-title">2. Module Công Nghệ Cao</div>
+              <div class="wiki-subtab-desc">GIS 3D, GPS, IOT, NFC &amp; AI Voice</div>
+            </div>
+            <div class="wiki-subtab-indicator"><i data-lucide="check-circle-2" class="lucide-sm"></i></div>
+          </button>
+
+          <button class="wiki-subtab" id="btn-wiki-sub-guide" onclick="switchWikiSubtab('guide')">
+            <span class="wiki-subtab-badge">03 · SOP</span>
+            <div class="wiki-subtab-icon">
+              <i data-lucide="bookmark" class="lucide-sm"></i>
+            </div>
+            <div class="wiki-subtab-content">
+              <div class="wiki-subtab-title">3. Sổ Tay 10 Quy Trình SOP</div>
+              <div class="wiki-subtab-desc">10 Hướng dẫn thực địa &amp; Thao tác chuẩn</div>
+            </div>
+            <div class="wiki-subtab-indicator"><i data-lucide="check-circle-2" class="lucide-sm"></i></div>
+          </button>
+
+          <button class="wiki-subtab" id="btn-wiki-sub-vietgap" onclick="switchWikiSubtab('vietgap')">
+            <span class="wiki-subtab-badge">04 · VI SINH</span>
+            <div class="wiki-subtab-icon">
+              <i data-lucide="flask-round" class="lucide-sm"></i>
+            </div>
+            <div class="wiki-subtab-content">
+              <div class="wiki-subtab-title">4. Lưu Ý Thuốc BVTV &amp; Vi Sinh</div>
+              <div class="wiki-subtab-desc">Khoảng cách 10 ~ 15 ngày &amp; An toàn sinh học</div>
+            </div>
+            <div class="wiki-subtab-indicator"><i data-lucide="check-circle-2" class="lucide-sm"></i></div>
+          </button>
+        </div>
+
+        <div id="wiki-subtab-roles" style="display:block;">
+
+          <div style="background:linear-gradient(135deg, #091e15 0%, #164e3f 100%); color:#ffffff; border-radius:18px; padding:22px 24px; margin-bottom:24px; box-shadow:0 6px 22px rgba(6,78,59,0.18); position:relative; overflow:hidden;">
+            <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:16px;">
+              <div style="max-width:650px;">
+                <div id="guide-current-role-badge" style="display:inline-flex; align-items:center; gap:6px; background:rgba(16,185,129,0.25); border:1px solid #10b981; color:#a7f3d0; font-size:11.5px; font-weight:800; padding:4px 12px; border-radius:20px; text-transform:uppercase; margin-bottom:8px;">
+                  <i data-lucide="user-check" class="lucide-xs"></i> Đang tải vai trò của bạn...
+                </div>
+                <h3 style="font-size:20px; font-weight:900; color:#ffffff; margin:0 0 6px 0; letter-spacing:-0.2px;">
+                  Cẩm Nang Vận Hành Chuẩn Hóa Phân Quyền Theo Từng Vai Trò
+                </h3>
+                <p style="margin:0; font-size:13px; color:#d1fae5; line-height:1.55;">
+                  Mỗi vai trò trong hệ thống Plant Book AgTech được thiết kế chuyên biệt hóa giao diện, quyền hạn và quy trình nghiệp vụ. Hãy chọn vai trò bên dưới để xem chi tiết hướng dẫn tương ứng.
+                </p>
+              </div>
+
+              <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                <button type="button" class="guide-role-btn" id="btn-guide-role-owner" onclick="selectGuideRole('farm_owner')" style="padding:8px 14px; border-radius:10px; font-size:12.5px; font-weight:800; cursor:pointer; border:1.5px solid #10b981; background:#059669; color:#fff; display:inline-flex; align-items:center; gap:6px;">
+                  <i data-lucide="crown" class="lucide-xs"></i> Chủ Vườn
+                </button>
+                <button type="button" class="guide-role-btn" id="btn-guide-role-manager" onclick="selectGuideRole('manager')" style="padding:8px 14px; border-radius:10px; font-size:12.5px; font-weight:700; cursor:pointer; border:1px solid rgba(255,255,255,0.3); background:rgba(255,255,255,0.1); color:#fff; display:inline-flex; align-items:center; gap:6px;">
+                  <i data-lucide="user-cog" class="lucide-xs"></i> Quản Đốc
+                </button>
+                <button type="button" class="guide-role-btn" id="btn-guide-role-worker" onclick="selectGuideRole('care_worker')" style="padding:8px 14px; border-radius:10px; font-size:12.5px; font-weight:700; cursor:pointer; border:1px solid rgba(255,255,255,0.3); background:rgba(255,255,255,0.1); color:#fff; display:inline-flex; align-items:center; gap:6px;">
+                  <i data-lucide="sprout" class="lucide-xs"></i> Nhân Công
+                </button>
+                <button type="button" class="guide-role-btn" id="btn-guide-role-auditor" onclick="selectGuideRole('auditor_readonly')" style="padding:8px 14px; border-radius:10px; font-size:12.5px; font-weight:700; cursor:pointer; border:1px solid rgba(255,255,255,0.3); background:rgba(255,255,255,0.1); color:#fff; display:inline-flex; align-items:center; gap:6px;">
+                  <i data-lucide="shield-check" class="lucide-xs"></i> Kiểm Toán
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div id="guide-role-pane-owner" class="guide-role-pane" style="display:block;">
+            <div style="background:#ffffff; border:1.5px solid #a7f3d0; border-radius:18px; padding:24px; margin-bottom:24px; box-shadow:0 4px 16px rgba(0,0,0,0.03);">
+              <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-bottom:16px; border-bottom:1px solid #f1f5f9; padding-bottom:12px;">
+                <h3 style="margin:0; font-size:18px; font-weight:800; color:#064e3b; display:flex; align-items:center; gap:10px;">
+                  <span style="width:32px; height:32px; border-radius:10px; background:#ecfdf5; color:#059669; display:inline-flex; align-items:center; justify-content:center; font-size:16px;"><i data-lucide="crown" class="lucide-sm"></i></span>
+                  Lộ Trình Tác Nghiệp: Chủ Trang Trại (Farm Owner)
+                </h3>
+                <span class="badge badge-green" style="font-size:12px; font-weight:800; padding:4px 12px; border-radius:20px;">Toàn Quyền Quản Trị Hệ Thống</span>
+              </div>
+              <p style="font-size:13.5px; color:#334155; line-height:1.6; margin:0 0 18px 0;">
+                Với tư cách là người chủ sở hữu trang trại, bạn nắm giữ quyền kiểm soát cao nhất đối với tài sản đất đai, nguồn lực nhân sự, dòng tiền mùa vụ và dữ liệu an toàn thực phẩm. Dưới đây là 5 bước vận hành trọng tâm:
+              </p>
+
+              <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(280px, 1fr)); gap:16px; margin-bottom:20px;">
+                <div style="background:#f8fafc; border:1.5px solid #e2e8f0; border-radius:14px; padding:16px;">
+                  <div style="font-size:12px; font-weight:800; color:#059669; margin-bottom:6px; display:flex; align-items:center; gap:6px;">
+                    <span style="background:#059669; color:#fff; width:20px; height:20px; border-radius:50%; display:inline-flex; align-items:center; justify-content:center; font-size:11px;">1</span> KHỞI TẠO GIS &amp; GPS THỬA ĐẤT
+                  </div>
+                  <div style="font-size:12.5px; color:#475569; line-height:1.5;">Vào tab <strong>Trang trại</strong>, mở GPS lấy tọa độ thực địa, khai báo diện tích, mã số vùng trồng PUC và dựng đường đồng mức 3D Contour để thoát nước mùa lũ.</div>
+                </div>
+
+                <div style="background:#f8fafc; border:1.5px solid #e2e8f0; border-radius:14px; padding:16px;">
+                  <div style="font-size:12px; font-weight:800; color:#0284c7; margin-bottom:6px; display:flex; align-items:center; gap:6px;">
+                    <span style="background:#0284c7; color:#fff; width:20px; height:20px; border-radius:50%; display:inline-flex; align-items:center; justify-content:center; font-size:11px;">2</span> PHÂN QUYỀN NHÂN SỰ VƯỜN (RBAC)
+                  </div>
+                  <div style="font-size:12.5px; color:#475569; line-height:1.5;">Vào <strong>Cài đặt &gt; Phân quyền Nhân sự Vườn</strong>. Tạo tài khoản cho Quản đốc, Nhân công, Kiểm toán. Giao cụ thể các cây trồng được phụ trách và chủ động khóa quyền xem tài chính.</div>
+                </div>
+
+                <div style="background:#f8fafc; border:1.5px solid #e2e8f0; border-radius:14px; padding:16px;">
+                  <div style="font-size:12px; font-weight:800; color:#d97706; margin-bottom:6px; display:flex; align-items:center; gap:6px;">
+                    <span style="background:#d97706; color:#fff; width:20px; height:20px; border-radius:50%; display:inline-flex; align-items:center; justify-content:center; font-size:11px;">3</span> QUẢN LÝ VẬT TƯ &amp; VỐN TỒN KHO
+                  </div>
+                  <div style="font-size:12.5px; color:#475569; line-height:1.5;">Theo dõi Ma trận Quản trị Tồn kho, định giá vốn lưu kho phân/thuốc, giám sát số tiền thực tế đã chiết khấu và tiêu hao trên từng mét vuông đất canh tác.</div>
+                </div>
+
+                <div style="background:#f8fafc; border:1.5px solid #e2e8f0; border-radius:14px; padding:16px;">
+                  <div style="font-size:12px; font-weight:800; color:#7c3aed; margin-bottom:6px; display:flex; align-items:center; gap:6px;">
+                    <span style="background:#7c3aed; color:#fff; width:20px; height:20px; border-radius:50%; display:inline-flex; align-items:center; justify-content:center; font-size:11px;">4</span> HẠCH TOÁN DOANH THU &amp; ROI CÂY
+                  </div>
+                  <div style="font-size:12.5px; color:#475569; line-height:1.5;">Ghi nhận sản lượng thu hoạch (kg, số trái), tính toán Doanh thu, Lợi nhuận ròng (Net Profit) và tỷ lệ ROI trên từng cây trồng cụ thể để loại thải cây kém năng suất.</div>
+                </div>
+              </div>
+
+              <div style="background:#f0fdf4; border:1px solid #bbf7d0; border-radius:12px; padding:14px 18px;">
+                <div style="font-size:13px; font-weight:800; color:#065f46; margin-bottom:8px; display:flex; align-items:center; gap:6px;">
+                  <i data-lucide="check-square" class="lucide-xs"></i> CHECKLIST NHIỆM VỤ QUẢN TRỊ ĐỊNH KỲ:
+                </div>
+                <ul style="margin:0; padding-left:20px; font-size:12.5px; color:#166534; line-height:1.7;">
+                  <li><strong>Đầu mùa vụ:</strong> Thiết lập quy chuẩn giá mua vật tư, tạo tài khoản cho nhân công mới và phân chia lô cây phụ trách.</li>
+                  <li><strong>Hàng tuần:</strong> Rà soát bảng cảnh báo sâu bệnh đỏ trên Trang chủ; phê duyệt các đợt nhập kho vật tư số lượng lớn.</li>
+                  <li><strong>Cuối vụ thu hoạch:</strong> Xuất báo cáo chứng nhận VietGAP có đóng dấu mã băm SHA-256 đối soát minh bạch với thương lái và nhà máy thu mua.</li>
+                </ul>
+              </div>
+            </div>
+          </div>
+
+          <div id="guide-role-pane-manager" class="guide-role-pane" style="display:none;">
+            <div style="background:#ffffff; border:1.5px solid #bfdbfe; border-radius:18px; padding:24px; margin-bottom:24px; box-shadow:0 4px 16px rgba(0,0,0,0.03);">
+              <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-bottom:16px; border-bottom:1px solid #f1f5f9; padding-bottom:12px;">
+                <h3 style="margin:0; font-size:18px; font-weight:800; color:#1e40af; display:flex; align-items:center; gap:10px;">
+                  <span style="width:32px; height:32px; border-radius:10px; background:#eff6ff; color:#2563eb; display:inline-flex; align-items:center; justify-content:center; font-size:16px;"><i data-lucide="user-cog" class="lucide-sm"></i></span>
+                  Lộ Trình Tác Nghiệp: Quản Đốc &amp; Kỹ Sư Nông Nghiệp (Manager)
+                </h3>
+                <span class="badge" style="background:#2563eb; color:#fff; font-size:12px; font-weight:800; padding:4px 12px; border-radius:20px;">Điều Hành Kỹ Thuật Thực Địa</span>
+              </div>
+              <p style="font-size:13.5px; color:#334155; line-height:1.6; margin:0 0 18px 0;">
+                Quản đốc là cầu nối then chốt giữa chiến lược canh tác của chủ vườn và thao tác hàng ngày ngoài thực địa của nhân công. Dưới đây là các trọng tâm tác nghiệp:
+              </p>
+
+              <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(280px, 1fr)); gap:16px; margin-bottom:20px;">
+                <div style="background:#f8fafc; border:1.5px solid #e2e8f0; border-radius:14px; padding:16px;">
+                  <div style="font-size:12px; font-weight:800; color:#2563eb; margin-bottom:6px;"><i data-lucide="sliders" class="lucide-xs"></i> 1. CÀI ĐẶT NGƯỠNG CẢNH BÁO IOT</div>
+                  <div style="font-size:12.5px; color:#475569; line-height:1.5;">Cấu hình ngưỡng cảm biến đất đa tầng (độ ẩm &lt; 40% tự cảnh báo tưới, pH &lt; 5.5 cảnh báo bón vôi khử chua, EC dinh dưỡng).</div>
+                </div>
+
+                <div style="background:#f8fafc; border:1.5px solid #e2e8f0; border-radius:14px; padding:16px;">
+                  <div style="font-size:12px; font-weight:800; color:#059669; margin-bottom:6px;"><i data-lucide="clipboard-list" class="lucide-xs"></i> 2. ĐIỀU PHỐI THẺ KHO &amp; TIÊU HAO</div>
+                  <div style="font-size:12.5px; color:#475569; line-height:1.5;">Nhập kho các lô vật tư nông nghiệp mới, quy định định mức xuất kho và kiểm soát ghi nhận tiêu hao theo từng ngày trên toàn vườn.</div>
+                </div>
+
+                <div style="background:#f8fafc; border:1.5px solid #e2e8f0; border-radius:14px; padding:16px;">
+                  <div style="font-size:12px; font-weight:800; color:#dc2626; margin-bottom:6px;"><i data-lucide="shield-alert" class="lucide-xs"></i> 3. CHẨN ĐOÁN &amp; ĐIỀU TRỊ BỆNH CÂY</div>
+                  <div style="font-size:12.5px; color:#475569; line-height:1.5;">Tiếp nhận báo cáo bệnh từ nhân công, thẩm định hình ảnh thực địa, phê duyệt đơn thuốc điều trị và thiết lập vùng cách ly dịch tễ.</div>
+                </div>
+
+                <div style="background:#f8fafc; border:1.5px solid #e2e8f0; border-radius:14px; padding:16px;">
+                  <div style="font-size:12px; font-weight:800; color:#d97706; margin-bottom:6px;"><i data-lucide="clock" class="lucide-xs"></i> 4. DUYỆT THỜI GIAN CÁCH LY (PHI)</div>
+                  <div style="font-size:12.5px; color:#475569; line-height:1.5;">Kiểm tra nghiêm ngặt thời gian cách ly thuốc BVTV (7-14 ngày) trước khi phê duyệt lịch thu hoạch cho từng gốc cây.</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div id="guide-role-pane-worker" class="guide-role-pane" style="display:none;">
+            <div style="background:#ffffff; border:1.5px solid #bae6fd; border-radius:18px; padding:24px; margin-bottom:24px; box-shadow:0 4px 16px rgba(0,0,0,0.03);">
+              <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-bottom:16px; border-bottom:1px solid #f1f5f9; padding-bottom:12px;">
+                <h3 style="margin:0; font-size:18px; font-weight:800; color:#0369a1; display:flex; align-items:center; gap:10px;">
+                  <span style="width:32px; height:32px; border-radius:10px; background:#f0f9ff; color:#0284c7; display:inline-flex; align-items:center; justify-content:center; font-size:16px;"><i data-lucide="sprout" class="lucide-sm"></i></span>
+                  Lộ Trình Tác Nghiệp: Nhân Công Chăm Sóc Thực Địa (Care Worker)
+                </h3>
+                <span class="badge" style="background:#0284c7; color:#fff; font-size:12px; font-weight:800; padding:4px 12px; border-radius:20px;">Tối Ưu Thao Tác Ngoài Vườn</span>
+              </div>
+              <div style="background:#eff6ff; border:1px solid #bfdbfe; border-radius:12px; padding:12px 16px; margin-bottom:18px; color:#1e40af; font-size:13px; line-height:1.55;">
+                <i data-lucide="shield-check" class="lucide-xs" style="color:#2563eb;"></i> <strong>Giao diện thân thiện &amp; Kỹ thuật thuần túy:</strong> Hệ thống tự động ẩn toàn bộ thông tin giá tiền, đơn giá và doanh thu để bạn tập trung 100% vào liều lượng kỹ thuật và chăm sóc cây trồng tốt nhất.
+              </div>
+
+              <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(280px, 1fr)); gap:16px; margin-bottom:20px;">
+                <div style="background:#f8fafc; border:1.5px solid #e2e8f0; border-radius:14px; padding:16px;">
+                  <div style="font-size:12px; font-weight:800; color:#0284c7; margin-bottom:6px;"><i data-lucide="radio" class="lucide-xs"></i> 1. QUÉT CHIP NFC HOẶC MÃ QR GỐC CÂY</div>
+                  <div style="font-size:12.5px; color:#475569; line-height:1.5;">Chạm nhẹ điện thoại vào thẻ NFC gắn trên thân cây hoặc quét mã QR để mở tức thì hồ sơ cây trồng mà không cần tìm kiếm thủ công.</div>
+                </div>
+
+                <div style="background:#f8fafc; border:1.5px solid #e2e8f0; border-radius:14px; padding:16px;">
+                  <div style="font-size:12px; font-weight:800; color:#059669; margin-bottom:6px;"><i data-lucide="mic" class="lucide-xs"></i> 2. ĐỌC NHẬT KÝ BẰNG GIỌNG NÓI AI</div>
+                  <div style="font-size:12.5px; color:#475569; line-height:1.5;">Bấm giữ nút Micro và nói tự nhiên (Ví dụ: <em>"Đã tưới 25 lít nước và bón 200 gam phân NPK cho cây 12"</em>). AI sẽ tự động điền form và lưu vào sổ tay.</div>
+                </div>
+
+                <div style="background:#f8fafc; border:1.5px solid #e2e8f0; border-radius:14px; padding:16px;">
+                  <div style="font-size:12px; font-weight:800; color:#dc2626; margin-bottom:6px;"><i data-lucide="camera" class="lucide-xs"></i> 3. CHỤP ẢNH BÁO CÁO CÂY BỆNH</div>
+                  <div style="font-size:12.5px; color:#475569; line-height:1.5;">Khi thấy lá bị đốm vàng, thối rễ hay sâu ăn búp non, hãy chụp ảnh gửi ngay vào nhật ký Bệnh cây để Quản đốc hướng dẫn thuốc trị kịp thời.</div>
+                </div>
+
+                <div style="background:#f8fafc; border:1.5px solid #e2e8f0; border-radius:14px; padding:16px;">
+                  <div style="font-size:12px; font-weight:800; color:#7c3aed; margin-bottom:6px;"><i data-lucide="check-circle" class="lucide-xs"></i> 4. THEO DÕI CÁC CÂY PHỤ TRÁCH</div>
+                  <div style="font-size:12.5px; color:#475569; line-height:1.5;">Xem danh sách cây được giao trong mục Trang trại và kiểm tra lịch sử chăm sóc cây phụ trách trong mục Lịch Sử.</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div id="guide-role-pane-auditor" class="guide-role-pane" style="display:none;">
+            <div style="background:#ffffff; border:1.5px solid #fde68a; border-radius:18px; padding:24px; margin-bottom:24px; box-shadow:0 4px 16px rgba(0,0,0,0.03);">
+              <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-bottom:16px; border-bottom:1px solid #f1f5f9; padding-bottom:12px;">
+                <h3 style="margin:0; font-size:18px; font-weight:800; color:#92400e; display:flex; align-items:center; gap:10px;">
+                  <span style="width:32px; height:32px; border-radius:10px; background:#fffbeb; color:#d97706; display:inline-flex; align-items:center; justify-content:center; font-size:16px;"><i data-lucide="shield-check" class="lucide-sm"></i></span>
+                  Lộ Trình Tác Nghiệp: Kiểm Định Viên / Thanh Tra VietGAP (Auditor)
+                </h3>
+                <span class="badge" style="background:#d97706; color:#fff; font-size:12px; font-weight:800; padding:4px 12px; border-radius:20px;">Thanh Tra Độc Lập (Read-Only)</span>
+              </div>
+              <p style="font-size:13.5px; color:#334155; line-height:1.6; margin:0 0 18px 0;">
+                Kiểm định viên sử dụng hệ thống để thẩm định tính minh bạch và tuân thủ các chỉ tiêu của chứng nhận VietGAP / GlobalGAP:
+              </p>
+
+              <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(280px, 1fr)); gap:16px; margin-bottom:20px;">
+                <div style="background:#f8fafc; border:1.5px solid #e2e8f0; border-radius:14px; padding:16px;">
+                  <div style="font-size:12px; font-weight:800; color:#d97706; margin-bottom:6px;"><i data-lucide="book-open" class="lucide-xs"></i> 1. TRA CỨU SỔ NHẬT KÝ ĐIỆN TỬ</div>
+                  <div style="font-size:12.5px; color:#475569; line-height:1.5;">Xem đầy đủ tiến trình chăm sóc theo từng mốc thời gian, loại phân bón, loại thuốc BVTV và người trực tiếp thực hiện.</div>
+                </div>
+
+                <div style="background:#f8fafc; border:1.5px solid #e2e8f0; border-radius:14px; padding:16px;">
+                  <div style="font-size:12px; font-weight:800; color:#059669; margin-bottom:6px;"><i data-lucide="calendar" class="lucide-xs"></i> 2. ĐỐI SOÁT CÁCH LY PHI</div>
+                  <div style="font-size:12.5px; color:#475569; line-height:1.5;">Kiểm tra mốc phun thuốc lần cuối và ngày thu hoạch thực tế, đảm bảo dư lượng thuốc trừ sâu đã phân hủy an toàn theo khuyến nghị.</div>
+                </div>
+
+                <div style="background:#f8fafc; border:1.5px solid #e2e8f0; border-radius:14px; padding:16px;">
+                  <div style="font-size:12px; font-weight:800; color:#2563eb; margin-bottom:6px;"><i data-lucide="download" class="lucide-xs"></i> 3. XUẤT BÁO CÁO VIETGAP CHUẨN</div>
+                  <div style="font-size:12.5px; color:#475569; line-height:1.5;">Bấm nút <strong>Xuất Báo Cáo / Excel</strong> tại tab Lịch Sử để lấy file tổng hợp đã gắn mã băm chứng thực phục vụ hồ sơ cấp phép.</div>
+                </div>
+
+                <div style="background:#f8fafc; border:1.5px solid #e2e8f0; border-radius:14px; padding:16px;">
+                  <div style="font-size:12px; font-weight:800; color:#7c3aed; margin-bottom:6px;"><i data-lucide="lock" class="lucide-xs"></i> 4. TOÀN VẸN DỮ LIỆU SHA-256</div>
+                  <div style="font-size:12.5px; color:#475569; line-height:1.5;">Tất cả các bản ghi đã khóa sổ không thể bị sửa chữa gian lận hồi tố, bảo đảm 100% tính nguyên vẹn cho thanh tra quốc tế.</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+        </div>
+
+        <div id="wiki-subtab-advanced" style="display:none;">
+          <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(320px, 1fr)); gap:22px;">
+
+            <div class="guide-searchable-card" onclick="openFeatureDetailModal('gis')" style="background:#ffffff; border:1.5px solid #e2e8f0; border-radius:16px; overflow:hidden; box-shadow:0 4px 14px rgba(0,0,0,0.04); cursor:pointer; transition:all 0.25s ease; display:flex; flex-direction:column; position:relative;">
+              <div style="height:175px; background:#e2e8f0; overflow:hidden; position:relative;">
+                <img src="/user/img/gis_contour_map.jpg" alt="Bản đồ GIS Vệ tinh & 3D Contour" style="width:100%; height:100%; object-fit:cover;">
+                <span style="position:absolute; top:12px; left:12px; background:rgba(5,150,105,0.92); color:white; font-size:11px; font-weight:800; padding:4px 10px; border-radius:20px; backdrop-filter:blur(4px); box-shadow:0 2px 6px rgba(0,0,0,0.2);">
+                  <i data-lucide="globe" class="lucide-sm"></i> Module GIS 3D
+                </span>
+                <span style="position:absolute; bottom:10px; right:12px; background:rgba(15,23,42,0.85); color:#ffffff; font-size:11px; font-weight:700; padding:3px 8px; border-radius:6px; backdrop-filter:blur(4px);">
+                  <i data-lucide="layers" class="lucide-sm"></i> Đo Đạc Thực Địa
+                </span>
+              </div>
+              <div style="padding:18px; flex:1; display:flex; flex-direction:column; justify-content:space-between;">
+                <div>
+                  <h3 style="font-size:16px; color:#0f172a; margin:0 0 8px 0; font-weight:800; display:flex; align-items:center; gap:8px;">
+                    <i data-lucide="map" class="lucide-sm" style="color:#059669"></i> Bản đồ GIS Vệ tinh &amp; 3D Contour
+                  </h3>
+                  <p style="font-size:13px; color:#475569; line-height:1.6; margin:0 0 14px 0;">
+                    Vẽ ranh giới thửa đất chuẩn xác, hiển thị độ dài từng cạnh thực địa (AB, BC...), đo chu vi, diện tích và dựng bản đồ đường đồng mức địa hình 3D giúp thiết kế hướng thoát nước và quy hoạch vườn.
+                  </p>
+                </div>
+                <div style="border-top:1px solid #f1f5f9; padding-top:12px; display:flex; align-items:center; justify-content:space-between; color:#059669; font-size:13px; font-weight:800;">
+                  <span><i data-lucide="info" class="lucide-sm"></i> Xem giải pháp &amp; Kích hoạt</span>
+                  <i data-lucide="arrow-right" class="lucide-sm"></i>
+                </div>
+              </div>
+            </div>
+
+            <div class="guide-searchable-card" onclick="openFeatureDetailModal('nfc')" style="background:#ffffff; border:1.5px solid #e2e8f0; border-radius:16px; overflow:hidden; box-shadow:0 4px 14px rgba(0,0,0,0.04); cursor:pointer; transition:all 0.25s ease; display:flex; flex-direction:column; position:relative;">
+              <div style="height:175px; background:#f8fafc; overflow:hidden; position:relative; display:flex; align-items:center; justify-content:center; padding:10px;">
+                <img src="/user/img/nfc_tag.png" alt="Thẻ Định danh NFC TANBAO AgTech" style="max-height:100%; object-fit:contain; filter:drop-shadow(0 8px 16px rgba(0,0,0,0.15));">
+                <span style="position:absolute; top:12px; left:12px; background:rgba(37,99,235,0.92); color:white; font-size:11px; font-weight:800; padding:4px 10px; border-radius:20px; backdrop-filter:blur(4px); box-shadow:0 2px 6px rgba(0,0,0,0.2);">
+                  <i data-lucide="radio" class="lucide-sm"></i> Module NFC Chip
+                </span>
+                <span style="position:absolute; bottom:10px; right:12px; background:rgba(15,23,42,0.85); color:#ffffff; font-size:11px; font-weight:700; padding:3px 8px; border-radius:6px; backdrop-filter:blur(4px);">
+                  <i data-lucide="zap" class="lucide-sm"></i> Tra Cứu 1-Chạm
+                </span>
+              </div>
+              <div style="padding:18px; flex:1; display:flex; flex-direction:column; justify-content:space-between;">
+                <div>
+                  <h3 style="font-size:16px; color:#0f172a; margin:0 0 8px 0; font-weight:800; display:flex; align-items:center; gap:8px;">
+                    <i data-lucide="qr-code" class="lucide-sm" style="color:#2563eb"></i> Thẻ Định danh NFC &amp; Mã QR Cây Trồng
+                  </h3>
+                  <p style="font-size:13px; color:#475569; line-height:1.6; margin:0 0 14px 0;">
+                    Thẻ chip NFC chống nước chống tia UV cao cấp kết hợp mã QR độc bản gắn cố định trên từng gốc cây, mở nhật ký canh tác 1 chạm thực địa và minh bạch nguồn gốc cho khách hàng scan.
+                  </p>
+                </div>
+                <div style="border-top:1px solid #f1f5f9; padding-top:12px; display:flex; align-items:center; justify-content:space-between; color:#2563eb; font-size:13px; font-weight:800;">
+                  <span><i data-lucide="info" class="lucide-sm"></i> Xem giải pháp &amp; Kích hoạt</span>
+                  <i data-lucide="arrow-right" class="lucide-sm"></i>
+                </div>
+              </div>
+            </div>
+
+            <div class="guide-searchable-card" onclick="openFeatureDetailModal('iot')" style="background:#ffffff; border:1.5px solid #e2e8f0; border-radius:16px; overflow:hidden; box-shadow:0 4px 14px rgba(0,0,0,0.04); cursor:pointer; transition:all 0.25s ease; display:flex; flex-direction:column; position:relative;">
+              <div style="height:175px; background:#e2e8f0; overflow:hidden; position:relative;">
+                <img src="/user/img/iot_sensors.jpg" alt="Tích hợp thiết bị IoT & Cảm biến" style="width:100%; height:100%; object-fit:cover;">
+                <span style="position:absolute; top:12px; left:12px; background:rgba(217,119,6,0.92); color:white; font-size:11px; font-weight:800; padding:4px 10px; border-radius:20px; backdrop-filter:blur(4px); box-shadow:0 2px 6px rgba(0,0,0,0.2);">
+                  <i data-lucide="cpu" class="lucide-sm"></i> Module Smart IoT
+                </span>
+                <span style="position:absolute; bottom:10px; right:12px; background:rgba(15,23,42,0.85); color:#ffffff; font-size:11px; font-weight:700; padding:3px 8px; border-radius:6px; backdrop-filter:blur(4px);">
+                  <i data-lucide="cloud-sun-rain" class="lucide-sm"></i> Dự Báo 6 Ngày
+                </span>
+              </div>
+              <div style="padding:18px; flex:1; display:flex; flex-direction:column; justify-content:space-between;">
+                <div>
+                  <h3 style="font-size:16px; color:#0f172a; margin:0 0 8px 0; font-weight:800; display:flex; align-items:center; gap:8px;">
+                    <i data-lucide="antenna" class="lucide-sm" style="color:#d97706"></i> Trạm Cảm Biến IoT &amp; Tự Động Hóa Nông Trại
+                  </h3>
+                  <p style="font-size:13px; color:#475569; line-height:1.6; margin:0 0 14px 0;">
+                    Tích hợp cảm biến đất đa tầng (ẩm độ, pH, EC dinh dưỡng), trạm thời tiết vi khí hậu và dự báo 6 ngày giúp tự động kích hoạt tưới tiêu thông minh, tiết kiệm đến 40% chi phí điện nước.
+                  </p>
+                </div>
+                <div style="border-top:1px solid #f1f5f9; padding-top:12px; display:flex; align-items:center; justify-content:space-between; color:#d97706; font-size:13px; font-weight:800;">
+                  <span><i data-lucide="info" class="lucide-sm"></i> Xem giải pháp &amp; Kích hoạt</span>
+                  <i data-lucide="arrow-right" class="lucide-sm"></i>
+                </div>
+              </div>
+            </div>
+
+            <div class="guide-searchable-card" onclick="openFeatureDetailModal('vietgap')" style="background:#ffffff; border:1.5px solid #e2e8f0; border-radius:16px; overflow:hidden; box-shadow:0 4px 14px rgba(0,0,0,0.04); cursor:pointer; transition:all 0.25s ease; display:flex; flex-direction:column; position:relative;">
+              <div style="height:175px; background:linear-gradient(135deg, #064e3b, #047857); overflow:hidden; position:relative; display:flex; align-items:center; justify-content:center; color:#ffffff;">
+                <div style="text-align:center;">
+                  <i data-lucide="shield-check" class="lucide-sm" style="font-size:48px; color:#34d399; margin-bottom:8px;"></i>
+                  <div style="font-size:14px; font-weight:800; letter-spacing:0.5px;">VIETGAP COMPLIANCE SUITE</div>
+                </div>
+                <span style="position:absolute; top:12px; left:12px; background:rgba(5,150,105,0.92); color:white; font-size:11px; font-weight:800; padding:4px 10px; border-radius:20px; backdrop-filter:blur(4px);">
+                  <i data-lucide="award" class="lucide-sm"></i> Module Nhật ký Canh tác (Hỗ trợ hồ sơ VietGAP)
+                </span>
+              </div>
+              <div style="padding:18px; flex:1; display:flex; flex-direction:column; justify-content:space-between;">
+                <div>
+                  <h3 style="font-size:16px; color:#0f172a; margin:0 0 8px 0; font-weight:800; display:flex; align-items:center; gap:8px;">
+                    <i data-lucide="shield-alert" class="lucide-sm" style="color:#059669"></i> Quản Lý Vùng Trồng PUC &amp; Mã Lô Thu Hoạch
+                  </h3>
+                  <p style="font-size:13px; color:#475569; line-height:1.6; margin:0 0 14px 0;">
+                    Quản lý Mã số Vùng trồng (PUC Code), chuẩn hóa quy trình sử dụng vật tư và sinh Mã Lô Nông Sản truy xuất nguồn gốc hỗ trợ lập hồ sơ VietGAP.
+                  </p>
+                </div>
+                <div style="border-top:1px solid #f1f5f9; padding-top:12px; display:flex; align-items:center; justify-content:space-between; color:#059669; font-size:13px; font-weight:800;">
+                  <span><i data-lucide="info" class="lucide-sm"></i> Xem giải pháp &amp; Kích hoạt</span>
+                  <i data-lucide="arrow-right" class="lucide-sm"></i>
+                </div>
+              </div>
+            </div>
+
+            <div class="guide-searchable-card" onclick="openFeatureDetailModal('voice')" style="background:#ffffff; border:1.5px solid #e2e8f0; border-radius:16px; overflow:hidden; box-shadow:0 4px 14px rgba(0,0,0,0.04); cursor:pointer; transition:all 0.25s ease; display:flex; flex-direction:column; position:relative;">
+              <div style="height:175px; background:linear-gradient(135deg, #1e3a8a, #3b82f6); overflow:hidden; position:relative; display:flex; align-items:center; justify-content:center; color:#ffffff;">
+                <div style="text-align:center;">
+                  <i data-lucide="mic" class="lucide-sm" style="font-size:48px; color:#93c5fd; margin-bottom:8px;"></i>
+                  <div style="font-size:14px; font-weight:800; letter-spacing:0.5px;">AI VOICE RECOGNITION</div>
+                </div>
+                <span style="position:absolute; top:12px; left:12px; background:rgba(37,99,235,0.92); color:white; font-size:11px; font-weight:800; padding:4px 10px; border-radius:20px; backdrop-filter:blur(4px);">
+                  <i data-lucide="bot" class="lucide-sm"></i> Module AI Voice
+                </span>
+              </div>
+              <div style="padding:18px; flex:1; display:flex; flex-direction:column; justify-content:space-between;">
+                <div>
+                  <h3 style="font-size:16px; color:#0f172a; margin:0 0 8px 0; font-weight:800; display:flex; align-items:center; gap:8px;">
+                    <i data-lucide="mic" class="lucide-sm" style="color:#2563eb"></i> Nhập Nhật Ký Bằng Giọng Nói AI Rảnh Tay
+                  </h3>
+                  <p style="font-size:13px; color:#475569; line-height:1.6; margin:0 0 14px 0;">
+                    Hỗ trợ người nông dân ghi sổ nhật ký rảnh tay ngay tại vườn khi đang dính bùn đất. Trí tuệ nhân tạo tự động bóc tách loại hoạt động (Tưới/Bón/Thuốc), số lượng và vật tư tương ứng trong kho.
+                  </p>
+                </div>
+                <div style="border-top:1px solid #f1f5f9; padding-top:12px; display:flex; align-items:center; justify-content:space-between; color:#2563eb; font-size:13px; font-weight:800;">
+                  <span><i data-lucide="info" class="lucide-sm"></i> Xem giải pháp &amp; Kích hoạt</span>
+                  <i data-lucide="arrow-right" class="lucide-sm"></i>
+                </div>
+              </div>
+            </div>
+
+            <div class="guide-searchable-card" onclick="openFeatureDetailModal('cost')" style="background:#ffffff; border:1.5px solid #e2e8f0; border-radius:16px; overflow:hidden; box-shadow:0 4px 14px rgba(0,0,0,0.04); cursor:pointer; transition:all 0.25s ease; display:flex; flex-direction:column; position:relative;">
+              <div style="height:175px; background:linear-gradient(135deg, #7c2d12, #ea580c); overflow:hidden; position:relative; display:flex; align-items:center; justify-content:center; color:#ffffff;">
+                <div style="text-align:center;">
+                  <i data-lucide="calculator" class="lucide-sm" style="font-size:48px; color:#fed7aa; margin-bottom:8px;"></i>
+                  <div style="font-size:14px; font-weight:800; letter-spacing:0.5px;">AGRI-ERP COST ACCOUNTING</div>
+                </div>
+                <span style="position:absolute; top:12px; left:12px; background:rgba(234,88,12,0.92); color:white; font-size:11px; font-weight:800; padding:4px 10px; border-radius:20px; backdrop-filter:blur(4px);">
+                  <i data-lucide="coins" class="lucide-sm"></i> Module Agri-ERP
+                </span>
+              </div>
+              <div style="padding:18px; flex:1; display:flex; flex-direction:column; justify-content:space-between;">
+                <div>
+                  <h3 style="font-size:16px; color:#0f172a; margin:0 0 8px 0; font-weight:800; display:flex; align-items:center; gap:8px;">
+                    <i data-lucide="trending-up" class="lucide-sm" style="color:#ea580c"></i> Kế Toán Chi Phí Canh Tác &amp; Tồn Kho Tự Động
+                  </h3>
+                  <p style="font-size:13px; color:#475569; line-height:1.6; margin:0 0 14px 0;">
+                    Hạch toán minh bạch 4 nhóm vật tư chiến lược (Phân bón, Phun thuốc, Tiền nước m³, Nhân công), tự động trừ tồn kho và tính toán chính xác chi phí đầu tư trên từng gốc cây và từng vụ mùa.
+                  </p>
+                </div>
+                <div style="border-top:1px solid #f1f5f9; padding-top:12px; display:flex; align-items:center; justify-content:space-between; color:#ea580c; font-size:13px; font-weight:800;">
+                  <span><i data-lucide="info" class="lucide-sm"></i> Xem giải pháp &amp; Kích hoạt</span>
+                  <i data-lucide="arrow-right" class="lucide-sm"></i>
+                </div>
+              </div>
+            </div>
+
+          </div>
+        </div>
+
+        <div id="wiki-subtab-guide" style="display:none;">
+
+          <div style="display:flex; gap:8px; overflow-x:auto; padding-bottom:10px; margin-bottom:20px; -webkit-overflow-scrolling:touch;">
+            <button class="guide-filter-btn active" onclick="filterGuideTopics('all', this)" style="background:#059669; color:white; border:none; padding:8px 18px; border-radius:20px; font-size:12.5px; font-weight:800; cursor:pointer; white-space:nowrap; box-shadow:0 2px 8px rgba(5,150,105,0.2);">
+              <i data-lucide="layers" class="lucide-sm"></i> Tất cả (11 quy trình)
+            </button>
+            <button class="guide-filter-btn" onclick="filterGuideTopics('setup', this)" style="background:#ffffff; color:#334155; border:1px solid #cbd5e1; padding:8px 18px; border-radius:20px; font-size:12.5px; font-weight:700; cursor:pointer; white-space:nowrap;">
+              <i data-lucide="rocket" class="lucide-sm"></i> Khởi tạo &amp; Thiết lập ban đầu
+            </button>
+            <button class="guide-filter-btn" onclick="filterGuideTopics('care', this)" style="background:#ffffff; color:#334155; border:1px solid #cbd5e1; padding:8px 18px; border-radius:20px; font-size:12.5px; font-weight:700; cursor:pointer; white-space:nowrap;">
+              <i data-lucide="sprout" class="lucide-sm"></i> Chăm sóc &amp; Vận hành hàng ngày
+            </button>
+            <button class="guide-filter-btn" onclick="filterGuideTopics('vietgap', this)" style="background:#ffffff; color:#334155; border:1px solid #cbd5e1; padding:8px 18px; border-radius:20px; font-size:12.5px; font-weight:700; cursor:pointer; white-space:nowrap;">
+              <i data-lucide="shield-check" class="lucide-sm"></i> Tiêu chuẩn VietGAP &amp; Thu hoạch
+            </button>
+            <button class="guide-filter-btn" onclick="filterGuideTopics('iot', this)" style="background:#ffffff; color:#334155; border:1px solid #cbd5e1; padding:8px 18px; border-radius:20px; font-size:12.5px; font-weight:700; cursor:pointer; white-space:nowrap;">
+              <i data-lucide="webhook" class="lucide-sm"></i> IoT, Live API &amp; Tín chỉ Carbon
+            </button>
+          </div>
+
+          <div style="display:flex; flex-direction:column; gap:24px;" id="guide-cards-container">
+
+            <div class="guide-card guide-searchable-card" data-guide-topic="setup" style="background:#ffffff; border:1.5px solid #cbd5e1; border-radius:18px; padding:24px; box-shadow:0 4px 16px rgba(0,0,0,0.03);">
+              <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px; margin-bottom:16px; border-bottom:1px solid #f1f5f9; padding-bottom:14px;">
+                <h3 style="font-size:17px; color:#047857; margin:0; font-weight:800; display:flex; align-items:center; gap:10px;">
+                  <span style="background:#059669; color:white; width:28px; height:28px; border-radius:50%; display:inline-flex; align-items:center; justify-content:center; font-size:14px; font-weight:800;">1</span>
+                  Hướng dẫn Khởi tạo Trang trại &amp; Định vị ranh giới GPS
+                </h3>
+                <span style="background:#ecfdf5; color:#047857; font-size:12px; font-weight:700; padding:4px 12px; border-radius:20px; border:1px solid #a7f3d0;">
+                  <i data-lucide="crosshair" class="lucide-sm"></i> Bước đầu tiên khi sử dụng
+                </span>
+              </div>
+
+              <div style="background:#f0fdf4; border:1.5px dashed #059669; border-radius:14px; padding:16px; margin-bottom:20px;">
+                <div style="font-size:12.5px; font-weight:800; color:#065f46; margin-bottom:10px; display:flex; align-items:center; gap:8px;">
+                  <i data-lucide="network" class="lucide-sm"></i> SƠ ĐỒ LƯU ĐỒ GIẢI THUẬT &amp; QUY TRÌNH THỰC HIỆN:
+                </div>
+                <div style="display:flex; align-items:center; gap:6px; overflow-x:auto; padding:6px 2px; -webkit-overflow-scrolling:touch;">
+                  <div style="background:#10b981; color:white; padding:8px 12px; border-radius:20px; font-size:11.5px; font-weight:800; white-space:nowrap;"><i data-lucide="play-circle" class="lucide-sm"></i> BẮT ĐẦU</div>
+                  <i data-lucide="arrow-right" class="lucide-sm" style="color:#059669; font-size:12px;"></i>
+                  <div style="background:#ffffff; border:1.5px solid #0284c7; color:#0369a1; padding:8px 12px; border-radius:10px; font-size:11.5px; font-weight:700; white-space:nowrap;"><i data-lucide="map-pin" class="lucide-sm"></i> Bật GPS thiết bị</div>
+                  <i data-lucide="arrow-right" class="lucide-sm" style="color:#059669; font-size:12px;"></i>
+                  <div style="background:#fffbeb; border:1.5px solid #f59e0b; color:#b45309; padding:8px 12px; border-radius:10px; font-size:11.5px; font-weight:800; white-space:nowrap;"><i data-lucide="help-circle" class="lucide-sm"></i> Tọa độ hợp lệ?</div>
+                  <i data-lucide="arrow-right" class="lucide-sm" style="color:#059669; font-size:12px;"></i>
+                  <div style="background:#ffffff; border:1.5px solid #059669; color:#047857; padding:8px 12px; border-radius:10px; font-size:11.5px; font-weight:700; white-space:nowrap;"><i data-lucide="edit-3" class="lucide-sm"></i> Nhập Tên, Diện tích (ha), Mã PUC</div>
+                  <i data-lucide="arrow-right" class="lucide-sm" style="color:#059669; font-size:12px;"></i>
+                  <div style="background:#ffffff; border:1.5px solid #7c3aed; color:#6d28d9; padding:8px 12px; border-radius:10px; font-size:11.5px; font-weight:700; white-space:nowrap;"><i data-lucide="save" class="lucide-sm"></i> Lưu CSDL PostgreSQL</div>
+                  <i data-lucide="arrow-right" class="lucide-sm" style="color:#059669; font-size:12px;"></i>
+                  <div style="background:#059669; color:white; padding:8px 12px; border-radius:20px; font-size:11.5px; font-weight:800; white-space:nowrap;"><i data-lucide="check-circle-2" class="lucide-sm"></i> KÍCH HOẠT GIS</div>
+                </div>
+              </div>
+
+              <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:12px; margin-bottom:20px;">
+                <div style="background:#f8fafc; border:1.5px solid #e2e8f0; border-radius:12px; padding:14px;">
+                  <div style="font-size:12px; font-weight:800; color:#059669; margin-bottom:4px;"><i data-lucide="compass" class="lucide-xs"></i> BƯỚC 1: ĐỊNH VỊ GPS</div>
+                  <div style="font-size:13px; color:#334155; line-height:1.5;">Vào tab <strong>Trang trại</strong> <i data-lucide="chevron-right" class="lucide-xs"></i> Bấm nút <strong>Khởi tạo Trang trại mới (GPS)</strong> <i data-lucide="chevron-right" class="lucide-xs"></i> Bấm <strong>Bật GPS</strong>.</div>
+                </div>
+                <div style="background:#f8fafc; border:1.5px solid #e2e8f0; border-radius:12px; padding:14px;">
+                  <div style="font-size:12px; font-weight:800; color:#0284c7; margin-bottom:4px;"><i data-lucide="file-Spreadsheet" class="lucide-xs"></i> BƯỚC 2: KHAI BÁO VƯỜN</div>
+                  <div style="font-size:13px; color:#334155; line-height:1.5;">Điền <strong>Tên trang trại</strong> (VD: Vườn Bưởi An Phú), <strong>Diện tích (ha)</strong>, <strong>Mã số Vùng trồng (PUC Code)</strong> và <strong>Tổng số cây</strong>.</div>
+                </div>
+                <div style="background:#f8fafc; border:1.5px solid #e2e8f0; border-radius:12px; padding:14px;">
+                  <div style="font-size:12px; font-weight:800; color:#d97706; margin-bottom:4px;"><i data-lucide="check-circle-2" class="lucide-xs"></i> BƯỚC 3: KÍCH HOẠT VƯỜN</div>
+                  <div style="font-size:13px; color:#334155; line-height:1.5;">Bấm <strong>Lưu khởi tạo</strong>. Trang trại được kích hoạt đưa lên Bản đồ Vệ tinh GIS ngay lập tức!</div>
+                </div>
+              </div>
+
+              <div style="background:linear-gradient(135deg, #f0fdf4 0%, #e0f2fe 100%); border:1.5px solid #7dd3fc; border-radius:14px; padding:16px;">
+                <div style="font-size:13px; font-weight:800; color:#0369a1; margin-bottom:6px; display:flex; align-items:center; gap:8px;">
+                  <i data-lucide="lightbulb" class="lucide-sm" style="color:#d97706;"></i> VÍ DỤ THỰC TẾ ĐIỂN HÌNH:
+                </div>
+                <p style="margin:0; font-size:13px; color:#0c4a6e; line-height:1.6;">
+                  Anh Nguyễn Văn An cầm điện thoại ra giữa vườn bưởi tại Bến Tre. Anh bật GPS, ứng dụng tự động lấy tọa độ vị trí <code>10.2415, 106.3752</code>. Anh nhập tên <strong>"Trang trại Bưởi Da Xanh An Phú"</strong>, diện tích <strong>2.5 ha</strong>, mã vùng trồng <strong>VN-BT-00124</strong>, tổng số <strong>500 cây</strong>. Bấm lưu là vườn của anh hiển thị chuẩn xác trên bản đồ vệ tinh!
+                </p>
+              </div>
+            </div>
+
+            <div class="guide-card guide-searchable-card" data-guide-topic="care" style="background:#ffffff; border:1.5px solid #cbd5e1; border-radius:18px; padding:24px; box-shadow:0 4px 16px rgba(0,0,0,0.03);">
+              <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px; margin-bottom:16px; border-bottom:1px solid #f1f5f9; padding-bottom:14px;">
+                <h3 style="font-size:17px; color:#047857; margin:0; font-weight:800; display:flex; align-items:center; gap:10px;">
+                  <span style="background:#059669; color:white; width:28px; height:28px; border-radius:50%; display:inline-flex; align-items:center; justify-content:center; font-size:14px; font-weight:800;">2</span>
+                  Hướng dẫn Ghi Nhật ký Canh tác &amp; Nhập Giọng nói AI (Voice-to-Text)
+                </h3>
+                <span style="background:#ecfdf5; color:#047857; font-size:12px; font-weight:700; padding:4px 12px; border-radius:20px; border:1px solid #a7f3d0;">
+                  <i data-lucide="mic" class="lucide-sm"></i> Hỗ trợ Giọng nói Tiếng Việt
+                </span>
+              </div>
+
+              <div style="background:#f0fdf4; border:1.5px dashed #059669; border-radius:14px; padding:16px; margin-bottom:20px;">
+                <div style="font-size:12.5px; font-weight:800; color:#065f46; margin-bottom:10px; display:flex; align-items:center; gap:8px;">
+                  <i data-lucide="network" class="lucide-sm"></i> SƠ ĐỒ LƯU ĐỒ GIẢI THUẬT &amp; QUY TRÌNH THỰC HIỆN:
+                </div>
+                <div style="display:flex; align-items:center; gap:6px; overflow-x:auto; padding:6px 2px; -webkit-overflow-scrolling:touch;">
+                  <div style="background:#10b981; color:white; padding:8px 12px; border-radius:20px; font-size:11.5px; font-weight:800; white-space:nowrap;"><i data-lucide="play-circle" class="lucide-sm"></i> BẮT ĐẦU</div>
+                  <i data-lucide="arrow-right" class="lucide-sm" style="color:#059669; font-size:12px;"></i>
+                  <div style="background:#ffffff; border:1.5px solid #0284c7; color:#0369a1; padding:8px 12px; border-radius:10px; font-size:11.5px; font-weight:700; white-space:nowrap;"><i data-lucide="mic" class="lucide-sm"></i> Đọc giọng nói / Bấm nút (+)</div>
+                  <i data-lucide="arrow-right" class="lucide-sm" style="color:#059669; font-size:12px;"></i>
+                  <div style="background:#eff6ff; border:1.5px solid #2563eb; color:#1e40af; padding:8px 12px; border-radius:10px; font-size:11.5px; font-weight:700; white-space:nowrap;"><i data-lucide="sparkles" class="lucide-sm"></i> AI trích xuất (Tưới/Bón/Thuốc)</div>
+                  <i data-lucide="arrow-right" class="lucide-sm" style="color:#059669; font-size:12px;"></i>
+                  <div style="background:#ffffff; border:1.5px solid #d97706; color:#b45309; padding:8px 12px; border-radius:10px; font-size:11.5px; font-weight:700; white-space:nowrap;"><i data-lucide="camera" class="lucide-sm"></i> Đính kèm ảnh thực địa</div>
+                  <i data-lucide="arrow-right" class="lucide-sm" style="color:#059669; font-size:12px;"></i>
+                  <div style="background:#ffffff; border:1.5px solid #059669; color:#047857; padding:8px 12px; border-radius:10px; font-size:11.5px; font-weight:700; white-space:nowrap;"><i data-lucide="package" class="lucide-sm"></i> Tự động trừ tồn kho</div>
+                  <i data-lucide="arrow-right" class="lucide-sm" style="color:#059669; font-size:12px;"></i>
+                  <div style="background:#059669; color:white; padding:8px 12px; border-radius:20px; font-size:11.5px; font-weight:800; white-space:nowrap;"><i data-lucide="lock" class="lucide-sm"></i> KHÓA SỔ SHA-256</div>
+                </div>
+              </div>
+
+              <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:12px; margin-bottom:20px;">
+                <div style="background:#f8fafc; border:1.5px solid #e2e8f0; border-radius:12px; padding:14px;">
+                  <div style="font-size:12px; font-weight:800; color:#059669; margin-bottom:4px;"><i data-lucide="plus-circle" class="lucide-xs"></i> BƯỚC 1: BẤM NÚT (+) HOẶC MIC</div>
+                  <div style="font-size:13px; color:#334155; line-height:1.5;">Bấm nút <strong>(+) Tròn xanh</strong> nổi ở góc dưới, hoặc bấm biểu tượng <strong>Microphone</strong> để đọc bằng giọng nói.</div>
+                </div>
+                <div style="background:#f8fafc; border:1.5px solid #e2e8f0; border-radius:12px; padding:14px;">
+                  <div style="font-size:12px; font-weight:800; color:#0284c7; margin-bottom:4px;"><i data-lucide="clipboard-list" class="lucide-xs"></i> BƯỚC 2: CHỌN HOẠT ĐỘNG &amp; ẢNH</div>
+                  <div style="font-size:13px; color:#334155; line-height:1.5;">Chọn Tưới nước, Bón phân, Phun thuốc... Nhập Người thực hiện, Dụng cụ và chọn vật tư trong kho.</div>
+                </div>
+                <div style="background:#f8fafc; border:1.5px solid #e2e8f0; border-radius:12px; padding:14px;">
+                  <div style="font-size:12px; font-weight:800; color:#d97706; margin-bottom:4px;"><i data-lucide="shield-check" class="lucide-xs"></i> BƯỚC 3: LƯU &amp; NIÊM PHONG SHA-256</div>
+                  <div style="font-size:13px; color:#334155; line-height:1.5;">Bấm <strong>Lưu nhật ký</strong>. Dữ liệu được niêm phong chuỗi băm <strong>SHA-256</strong> và tự động trừ số lượng phân/thuốc trong kho!</div>
+                </div>
+              </div>
+
+              <div style="background:linear-gradient(135deg, #f0fdf4 0%, #e0f2fe 100%); border:1.5px solid #7dd3fc; border-radius:14px; padding:16px;">
+                <div style="font-size:13px; font-weight:800; color:#0369a1; margin-bottom:6px; display:flex; align-items:center; gap:8px;">
+                  <i data-lucide="lightbulb" class="lucide-sm" style="color:#d97706;"></i> VÍ DỤ THỰC TẾ ĐIỂN HÌNH:
+                </div>
+                <p style="margin:0; font-size:13px; color:#0c4a6e; line-height:1.6;">
+                  Tay chú Ba đang dính bùn đất khi vừa bón phân xong. Chú bấm nút <strong>Microphone</strong> và đọc: <em>"Bón 20kg phân hữu cơ vi sinh Quế Lâm cho lô A"</em>. Hệ thống tự nhận diện giọng nói điền sẵn form, chú chỉ cần bấm <strong>Lưu</strong> là hoàn tất!
+                </p>
+              </div>
+            </div>
+
+            <div class="guide-card guide-searchable-card" data-guide-topic="care" style="background:#ffffff; border:1.5px solid #cbd5e1; border-radius:18px; padding:24px; box-shadow:0 4px 16px rgba(0,0,0,0.03);">
+              <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px; margin-bottom:16px; border-bottom:1px solid #f1f5f9; padding-bottom:14px;">
+                <h3 style="font-size:17px; color:#047857; margin:0; font-weight:800; display:flex; align-items:center; gap:10px;">
+                  <span style="background:#059669; color:white; width:28px; height:28px; border-radius:50%; display:inline-flex; align-items:center; justify-content:center; font-size:14px; font-weight:800;">3</span>
+                  Hướng dẫn Quản lý Kho Vật tư &amp; Phân Thuốc Chuẩn VietGAP
+                </h3>
+                <span style="background:#ecfdf5; color:#047857; font-size:12px; font-weight:700; padding:4px 12px; border-radius:20px; border:1px solid #a7f3d0;">
+                  <i data-lucide="package" class="lucide-sm"></i> Quản trị vật tư 4 nhóm
+                </span>
+              </div>
+
+              <div style="background:#f0fdf4; border:1.5px dashed #059669; border-radius:14px; padding:16px; margin-bottom:20px;">
+                <div style="font-size:12.5px; font-weight:800; color:#065f46; margin-bottom:10px; display:flex; align-items:center; gap:8px;">
+                  <i data-lucide="network" class="lucide-sm"></i> SƠ ĐỒ LƯU ĐỒ GIẢI THUẬT &amp; QUY TRÌNH THỰC HIỆN:
+                </div>
+                <div style="display:flex; align-items:center; gap:6px; overflow-x:auto; padding:6px 2px; -webkit-overflow-scrolling:touch;">
+                  <div style="background:#10b981; color:white; padding:8px 12px; border-radius:20px; font-size:11.5px; font-weight:800; white-space:nowrap;"><i data-lucide="play-circle" class="lucide-sm"></i> BẮT ĐẦU</div>
+                  <i data-lucide="arrow-right" class="lucide-sm" style="color:#059669; font-size:12px;"></i>
+                  <div style="background:#ffffff; border:1.5px solid #0284c7; color:#0369a1; padding:8px 12px; border-radius:10px; font-size:11.5px; font-weight:700; white-space:nowrap;"><i data-lucide="layers" class="lucide-sm"></i> Chọn nhóm (Bón phân/Thuốc/Nước/Công)</div>
+                  <i data-lucide="arrow-right" class="lucide-sm" style="color:#059669; font-size:12px;"></i>
+                  <div style="background:#eff6ff; border:1.5px solid #2563eb; color:#1e40af; padding:8px 12px; border-radius:10px; font-size:11.5px; font-weight:700; white-space:nowrap;"><i data-lucide="flask-conical" class="lucide-sm"></i> Khai báo Quy cách &amp; Hoạt chất</div>
+                  <i data-lucide="arrow-right" class="lucide-sm" style="color:#059669; font-size:12px;"></i>
+                  <div style="background:#ffffff; border:1.5px solid #d97706; color:#b45309; padding:8px 12px; border-radius:10px; font-size:11.5px; font-weight:700; white-space:nowrap;"><i data-lucide="coins" class="lucide-sm"></i> Nhập giá mua &amp; Tồn kho</div>
+                  <i data-lucide="arrow-right" class="lucide-sm" style="color:#059669; font-size:12px;"></i>
+                  <div style="background:#059669; color:white; padding:8px 12px; border-radius:20px; font-size:11.5px; font-weight:800; white-space:nowrap;"><i data-lucide="check-circle-2" class="lucide-sm"></i> NHẬP KHO ERP</div>
+                </div>
+              </div>
+
+              <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:12px; margin-bottom:20px;">
+                <div style="background:#f8fafc; border:1.5px solid #e2e8f0; border-radius:12px; padding:14px;">
+                  <div style="font-size:12px; font-weight:800; color:#059669; margin-bottom:4px;"><i data-lucide="package-plus" class="lucide-xs"></i> BƯỚC 1: VÀO TAB VẬT TƯ</div>
+                  <div style="font-size:13px; color:#334155; line-height:1.5;">Vào tab <strong>Vật tư</strong> <i data-lucide="chevron-right" class="lucide-xs"></i> Bấm nút <strong>+ Khai báo vật tư mới</strong>.</div>
+                </div>
+                <div style="background:#f8fafc; border:1.5px solid #e2e8f0; border-radius:12px; padding:14px;">
+                  <div style="font-size:12px; font-weight:800; color:#0284c7; margin-bottom:4px;"><i data-lucide="shield-check" class="lucide-xs"></i> BƯỚC 2: KHAI BÁO VIETGAP</div>
+                  <div style="font-size:13px; color:#334155; line-height:1.5;">Chọn phân loại (Bón phân, Phun thuốc, Tiền nước, Nhân công). Nhập <strong>Quy cách đóng gói</strong> và <strong>Hoạt chất chính</strong>.</div>
+                </div>
+                <div style="background:#f8fafc; border:1.5px solid #e2e8f0; border-radius:12px; padding:14px;">
+                  <div style="font-size:12px; font-weight:800; color:#d97706; margin-bottom:4px;"><i data-lucide="calculator" class="lucide-xs"></i> BƯỚC 3: QUY ĐỔI ĐƠN GIÁ</div>
+                  <div style="font-size:13px; color:#334155; line-height:1.5;">Hệ thống tự động quy đổi giá mua theo bao sang đơn giá gram/ml/lít giúp tự động tính toán chi phí chính xác trong từng lần sử dụng!</div>
+                </div>
+              </div>
+
+              <div style="background:linear-gradient(135deg, #f0fdf4 0%, #e0f2fe 100%); border:1.5px solid #7dd3fc; border-radius:14px; padding:16px;">
+                <div style="font-size:13px; font-weight:800; color:#0369a1; margin-bottom:6px; display:flex; align-items:center; gap:8px;">
+                  <i data-lucide="lightbulb" class="lucide-sm" style="color:#d97706;"></i> VÍ DỤ THỰC TẾ ĐIỂN HÌNH:
+                </div>
+                <p style="margin:0; font-size:13px; color:#0c4a6e; line-height:1.6;">
+                  Bác Sáu mua chai thuốc trừ nấm Anvil 5SC giá 250.000đ/chai 1 lít. Bác khai báo hoạt chất <strong>Hexaconazole</strong> và quy cách 1 lít. Khi sử dụng thuốc cho cây, hệ thống tự động ghi nhận nhật ký vật tư và chi phí chuẩn xác!
+                </p>
+              </div>
+            </div>
+
+            <div class="guide-card guide-searchable-card" data-guide-topic="vietgap" style="background:#ffffff; border:1.5px solid #cbd5e1; border-radius:18px; padding:24px; box-shadow:0 4px 16px rgba(0,0,0,0.03);">
+              <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px; margin-bottom:16px; border-bottom:1px solid #f1f5f9; padding-bottom:14px;">
+                <h3 style="font-size:17px; color:#047857; margin:0; font-weight:800; display:flex; align-items:center; gap:10px;">
+                  <span style="background:#059669; color:white; width:28px; height:28px; border-radius:50%; display:inline-flex; align-items:center; justify-content:center; font-size:14px; font-weight:800;">4</span>
+                  Hướng dẫn Tra cứu Lịch sử &amp; Xuất Báo cáo VietGAP / GlobalGAP
+                </h3>
+                <span style="background:#ecfdf5; color:#047857; font-size:12px; font-weight:700; padding:4px 12px; border-radius:20px; border:1px solid #a7f3d0;">
+                  <i data-lucide="download" class="lucide-sm"></i> Minh bạch xuất xứ nông sản
+                </span>
+              </div>
+
+              <div style="background:#f0fdf4; border:1.5px dashed #059669; border-radius:14px; padding:16px; margin-bottom:20px;">
+                <div style="font-size:12.5px; font-weight:800; color:#065f46; margin-bottom:10px; display:flex; align-items:center; gap:8px;">
+                  <i data-lucide="network" class="lucide-sm"></i> SƠ ĐỒ LƯU ĐỒ GIẢI THUẬT &amp; QUY TRÌNH THỰC HIỆN:
+                </div>
+                <div style="display:flex; align-items:center; gap:6px; overflow-x:auto; padding:6px 2px; -webkit-overflow-scrolling:touch;">
+                  <div style="background:#10b981; color:white; padding:8px 12px; border-radius:20px; font-size:11.5px; font-weight:800; white-space:nowrap;"><i data-lucide="play-circle" class="lucide-sm"></i> BẮT ĐẦU</div>
+                  <i data-lucide="arrow-right" class="lucide-sm" style="color:#059669; font-size:12px;"></i>
+                  <div style="background:#ffffff; border:1.5px solid #0284c7; color:#0369a1; padding:8px 12px; border-radius:10px; font-size:11.5px; font-weight:700; white-space:nowrap;"><i data-lucide="filter" class="lucide-sm"></i> Lọc thời gian / Cây bệnh</div>
+                  <i data-lucide="arrow-right" class="lucide-sm" style="color:#059669; font-size:12px;"></i>
+                  <div style="background:#fffbeb; border:1.5px solid #f59e0b; color:#b45309; padding:8px 12px; border-radius:10px; font-size:11.5px; font-weight:800; white-space:nowrap;"><i data-lucide="search-check" class="lucide-sm"></i> Kiểm tra lịch sử canh tác</div>
+                  <i data-lucide="arrow-right" class="lucide-sm" style="color:#059669; font-size:12px;"></i>
+                  <div style="background:#ffffff; border:1.5px solid #7c3aed; color:#6d28d9; padding:8px 12px; border-radius:10px; font-size:11.5px; font-weight:700; white-space:nowrap;"><i data-lucide="file-text" class="lucide-sm"></i> Kết xuất Báo cáo VietGAP chuẩn</div>
+                  <i data-lucide="arrow-right" class="lucide-sm" style="color:#059669; font-size:12px;"></i>
+                  <div style="background:#059669; color:white; padding:8px 12px; border-radius:20px; font-size:11.5px; font-weight:800; white-space:nowrap;"><i data-lucide="award" class="lucide-sm"></i> GỬI KIỂM ĐỊNH</div>
+                </div>
+              </div>
+
+              <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:12px; margin-bottom:20px;">
+                <div style="background:#f8fafc; border:1.5px solid #e2e8f0; border-radius:12px; padding:14px;">
+                  <div style="font-size:12px; font-weight:800; color:#059669; margin-bottom:4px;"><i data-lucide="history" class="lucide-xs"></i> BƯỚC 1: VÀO TAB LỊCH SỬ</div>
+                  <div style="font-size:13px; color:#334155; line-height:1.5;">Vào tab <strong>Lịch sử</strong> để theo dõi dòng thời gian toàn bộ các công việc canh tác đã thực hiện.</div>
+                </div>
+                <div style="background:#f8fafc; border:1.5px solid #e2e8f0; border-radius:12px; padding:14px;">
+                  <div style="font-size:12px; font-weight:800; color:#0284c7; margin-bottom:4px;"><i data-lucide="filter" class="lucide-xs"></i> BƯỚC 2: LỌC HOẠT ĐỘNG</div>
+                  <div style="font-size:13px; color:#334155; line-height:1.5;">Lọc nhanh theo loại công việc (Tưới, Bón, Phun thuốc, Thu hoạch) hoặc bấm nút <strong>Chỉ Cây bệnh</strong>.</div>
+                </div>
+                <div style="background:#f8fafc; border:1.5px solid #e2e8f0; border-radius:12px; padding:14px;">
+                  <div style="font-size:12px; font-weight:800; color:#d97706; margin-bottom:4px;"><i data-lucide="file-down" class="lucide-xs"></i> BƯỚC 3: XUẤT NHẬT KÝ VIETGAP</div>
+                  <div style="font-size:13px; color:#334155; line-height:1.5;">Bấm nút <strong>Xuất báo cáo VietGAP</strong> để tải file nhật ký minh bạch, sẵn sàng cho đoàn kiểm định!</div>
+                </div>
+              </div>
+
+              <div style="background:linear-gradient(135deg, #f0fdf4 0%, #e0f2fe 100%); border:1.5px solid #7dd3fc; border-radius:14px; padding:16px;">
+                <div style="font-size:13px; font-weight:800; color:#0369a1; margin-bottom:6px; display:flex; align-items:center; gap:8px;">
+                  <i data-lucide="lightbulb" class="lucide-sm" style="color:#d97706;"></i> VÍ DỤ THỰC TẾ ĐIỂN HÌNH:
+                </div>
+                <p style="margin:0; font-size:13px; color:#0c4a6e; line-height:1.6;">
+                  Hợp tác xã cần cung cấp hồ sơ canh tác 6 tháng gần nhất cho siêu thị để xuất lô xoài Cát Chu. Anh Hùng chỉ cần vào tab Lịch sử, bấm <strong>Xuất báo cáo VietGAP</strong> và gửi file PDF cho siêu thị chỉ trong 30 giây!
+                </p>
+              </div>
+            </div>
+
+            <div class="guide-card guide-searchable-card" data-guide-topic="iot" style="background:#ffffff; border:1.5px solid #cbd5e1; border-radius:18px; padding:24px; box-shadow:0 4px 16px rgba(0,0,0,0.03);">
+              <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px; margin-bottom:16px; border-bottom:1px solid #f1f5f9; padding-bottom:14px;">
+                <h3 style="font-size:17px; color:#047857; margin:0; font-weight:800; display:flex; align-items:center; gap:10px;">
+                  <span style="background:#059669; color:white; width:28px; height:28px; border-radius:50%; display:inline-flex; align-items:center; justify-content:center; font-size:14px; font-weight:800;">5</span>
+                  Hướng dẫn Cài đặt Quy tắc Ngưỡng &amp; Thông báo Tự động IoT
+                </h3>
+                <span style="background:#fee2e2; color:#dc2626; font-size:12px; font-weight:800; padding:4px 12px; border-radius:20px; border:1px solid #fecaca;">
+                  <i data-lucide="bell" class="lucide-sm"></i> Tự động hóa IoT Nông trại
+                </span>
+              </div>
+
+              <div style="background:#f0fdf4; border:1.5px dashed #059669; border-radius:14px; padding:16px; margin-bottom:20px;">
+                <div style="font-size:12.5px; font-weight:800; color:#065f46; margin-bottom:10px; display:flex; align-items:center; gap:8px;">
+                  <i data-lucide="network" class="lucide-sm"></i> SƠ ĐỒ LƯU ĐỒ GIẢI THUẬT &amp; QUY TRÌNH THỰC HIỆN:
+                </div>
+                <div style="display:flex; align-items:center; gap:6px; overflow-x:auto; padding:6px 2px; -webkit-overflow-scrolling:touch;">
+                  <div style="background:#10b981; color:white; padding:8px 12px; border-radius:20px; font-size:11.5px; font-weight:800; white-space:nowrap;"><i data-lucide="play-circle" class="lucide-sm"></i> BẮT ĐẦU</div>
+                  <i data-lucide="arrow-right" class="lucide-sm" style="color:#059669; font-size:12px;"></i>
+                  <div style="background:#ffffff; border:1.5px solid #0284c7; color:#0369a1; padding:8px 12px; border-radius:10px; font-size:11.5px; font-weight:700; white-space:nowrap;"><i data-lucide="cpu" class="lucide-sm"></i> Chọn trạm (Đất/Không khí/Nước)</div>
+                  <i data-lucide="arrow-right" class="lucide-sm" style="color:#059669; font-size:12px;"></i>
+                  <div style="background:#ffffff; border:1.5px solid #7c3aed; color:#6d28d9; padding:8px 12px; border-radius:10px; font-size:11.5px; font-weight:700; white-space:nowrap;"><i data-lucide="git-merge" class="lucide-sm"></i> Ghép logic (VÀ / HOẶC)</div>
+                  <i data-lucide="arrow-right" class="lucide-sm" style="color:#059669; font-size:12px;"></i>
+                  <div style="background:#fee2e2; border:1.5px solid #dc2626; color:#b91c1c; padding:8px 12px; border-radius:10px; font-size:11.5px; font-weight:700; white-space:nowrap;"><i data-lucide="bell-ring" class="lucide-sm"></i> Chọn loại (Cảnh báo/Khuyến cáo)</div>
+                  <i data-lucide="arrow-right" class="lucide-sm" style="color:#059669; font-size:12px;"></i>
+                  <div style="background:#059669; color:white; padding:8px 12px; border-radius:20px; font-size:11.5px; font-weight:800; white-space:nowrap;"><i data-lucide="check-circle-2" class="lucide-sm"></i> KÍCH HOẠT 24/7</div>
+                </div>
+              </div>
+
+              <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:12px; margin-bottom:20px;">
+                <div style="background:#f8fafc; border:1.5px solid #e2e8f0; border-radius:12px; padding:14px;">
+                  <div style="font-size:12px; font-weight:800; color:#059669; margin-bottom:4px;"><i data-lucide="sliders" class="lucide-xs"></i> BƯỚC 1: VÀO CÀI ĐẶT NGƯỠNG</div>
+                  <div style="font-size:13px; color:#334155; line-height:1.5;">Vào tab <strong>Cài đặt</strong> <i data-lucide="chevron-right" class="lucide-xs"></i> Chọn tab con <strong>Cài đặt Ngưỡng &amp; Cảnh báo</strong> <i data-lucide="chevron-right" class="lucide-xs"></i> Bấm <strong>+ Thêm quy tắc mới</strong>.</div>
+                </div>
+                <div style="background:#f8fafc; border:1.5px solid #e2e8f0; border-radius:12px; padding:14px;">
+                  <div style="font-size:12px; font-weight:800; color:#0284c7; margin-bottom:4px;"><i data-lucide="cpu" class="lucide-xs"></i> BƯỚC 2: CHỌN THIẾT BỊ &amp; GHÉP ĐIỀU KIỆN</div>
+                  <div style="font-size:13px; color:#334155; line-height:1.5;">Chọn trạm (Đất, Không khí, Nước), chọn chỉ số, phép so sánh và bấm <strong>+ Thêm điều kiện</strong> ghép logic (VÀ / HOẶC).</div>
+                </div>
+                <div style="background:#f8fafc; border:1.5px solid #e2e8f0; border-radius:12px; padding:14px;">
+                  <div style="font-size:12px; font-weight:800; color:#d97706; margin-bottom:4px;"><i data-lucide="bell" class="lucide-xs"></i> BƯỚC 3: CÀI GIỜ &amp; LƯU QUY TẮC</div>
+                  <div style="font-size:13px; color:#334155; line-height:1.5;">Chọn thể loại (<i data-lucide="alert-triangle" class="lucide-xs"></i> Cảnh báo, <i data-lucide="lightbulb" class="lucide-xs"></i> Khuyến cáo, <i data-lucide="info" class="lucide-xs"></i> Thông báo), chọn giờ gửi và bấm <strong>Lưu quy tắc</strong>.</div>
+                </div>
+              </div>
+
+              <div style="background:linear-gradient(135deg, #fef2f2 0%, #fff7ed 100%); border:1.5px solid #fed7aa; border-radius:14px; padding:16px;">
+                <div style="font-size:13px; font-weight:800; color:#9a3412; margin-bottom:6px; display:flex; align-items:center; gap:8px;">
+                  <i data-lucide="lightbulb" class="lucide-sm" style="color:#ea580c;"></i> VÍ DỤ THỰC TẾ ĐIỂN HÌNH:
+                </div>
+                <p style="margin:0; font-size:13px; color:#7c2d12; line-height:1.6;">
+                  Bác Năm tạo quy tắc: <strong>[Độ ẩm đất tầng 10cm &lt; 50%] VÀ [Dự báo sáng mai có mưa rào &gt;= 60%]</strong>. Mỗi sáng, nếu đất khô nhưng sắp mưa, app tự nhắn bác chỉ tưới nhẹ vừa đủ ẩm rễ để tiết kiệm điện nước!
+                </p>
+              </div>
+            </div>
+
+            <div class="guide-card guide-searchable-card" data-guide-topic="setup" style="background:#ffffff; border:1.5px solid #cbd5e1; border-radius:18px; padding:24px; box-shadow:0 4px 16px rgba(0,0,0,0.03);">
+              <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px; margin-bottom:16px; border-bottom:1px solid #f1f5f9; padding-bottom:14px;">
+                <h3 style="font-size:17px; color:#047857; margin:0; font-weight:800; display:flex; align-items:center; gap:10px;">
+                  <span style="background:#059669; color:white; width:28px; height:28px; border-radius:50%; display:inline-flex; align-items:center; justify-content:center; font-size:14px; font-weight:800;">6</span>
+                  Hướng dẫn Khởi tạo &amp; Quản lý Danh mục Cây trồng (Sơ đồ Vườn &amp; Lô)
+                </h3>
+                <span style="background:#ecfdf5; color:#047857; font-size:12px; font-weight:700; padding:4px 12px; border-radius:20px; border:1px solid #a7f3d0;">
+                  <i data-lucide="trees" class="lucide-sm"></i> Số hóa từng gốc cây
+                </span>
+              </div>
+
+              <div style="grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:12px; margin-bottom:20px; display:grid;">
+                <div style="background:#f8fafc; border:1.5px solid #e2e8f0; border-radius:12px; padding:14px;">
+                  <div style="font-size:12px; font-weight:800; color:#059669; margin-bottom:4px;"><i data-lucide="map" class="lucide-xs"></i> BƯỚC 1: CHỌN TRANG TRẠI</div>
+                  <div style="font-size:13px; color:#334155; line-height:1.5;">Vào tab <strong>Trang trại</strong> <i data-lucide="chevron-right" class="lucide-xs"></i> Bấm vào thẻ trang trại để mở màn hình chi tiết lô vườn.</div>
+                </div>
+                <div style="background:#f8fafc; border:1.5px solid #e2e8f0; border-radius:12px; padding:14px;">
+                  <div style="font-size:12px; font-weight:800; color:#0284c7; margin-bottom:4px;"><i data-lucide="sprout" class="lucide-xs"></i> BƯỚC 2: THÊM CÂY TRỒNG MỚI</div>
+                  <div style="font-size:13px; color:#334155; line-height:1.5;">Bấm nút <strong>+ Thêm cây mới</strong>. Chọn giống cây (Sầu riêng Ri6, Monthong, Bưởi da xanh...), năm trồng và định vị tọa độ.</div>
+                </div>
+                <div style="background:#f8fafc; border:1.5px solid #e2e8f0; border-radius:12px; padding:14px;">
+                  <div style="font-size:12px; font-weight:800; color:#d97706; margin-bottom:4px;"><i data-lucide="trending-up" class="lucide-xs"></i> BƯỚC 3: CẬP NHẬT GIAI ĐOẠN</div>
+                  <div style="font-size:13px; color:#334155; line-height:1.5;">Theo dõi tuổi thọ cây, chuyển đổi giai đoạn sinh trưởng (Kiến thiết, Ra hoa, Nuôi trái, Phục hồi sau thu hoạch).</div>
+                </div>
+              </div>
+            </div>
+
+            <div class="guide-card guide-searchable-card" data-guide-topic="care" style="background:#ffffff; border:1.5px solid #cbd5e1; border-radius:18px; padding:24px; box-shadow:0 4px 16px rgba(0,0,0,0.03);">
+              <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px; margin-bottom:16px; border-bottom:1px solid #f1f5f9; padding-bottom:14px;">
+                <h3 style="font-size:17px; color:#047857; margin:0; font-weight:800; display:flex; align-items:center; gap:10px;">
+                  <span style="background:#059669; color:white; width:28px; height:28px; border-radius:50%; display:inline-flex; align-items:center; justify-content:center; font-size:14px; font-weight:800;">7</span>
+                  Hướng dẫn Quét Thẻ Chip NFC &amp; Mã QR Cây Trồng Thực Địa 1-Chạm
+                </h3>
+                <span style="background:#eff6ff; color:#2563eb; font-size:12px; font-weight:700; padding:4px 12px; border-radius:20px; border:1px solid #bfdbfe;">
+                  <i data-lucide="radio" class="lucide-sm"></i> Truy xuất hồ sơ 1 giây
+                </span>
+              </div>
+
+              <div style="grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:12px; margin-bottom:20px; display:grid;">
+                <div style="background:#f8fafc; border:1.5px solid #e2e8f0; border-radius:12px; padding:14px;">
+                  <div style="font-size:12px; font-weight:800; color:#059669; margin-bottom:4px;"><i data-lucide="smartphone-nfc" class="lucide-xs"></i> BƯỚC 1: BẬT NFC TRÊN ĐIỆN THOẠI</div>
+                  <div style="font-size:13px; color:#334155; line-height:1.5;">Vào cài đặt điện thoại bật tính năng <strong>NFC</strong> (hoặc mở camera quét mã QR trên thẻ).</div>
+                </div>
+                <div style="background:#f8fafc; border:1.5px solid #e2e8f0; border-radius:12px; padding:14px;">
+                  <div style="font-size:12px; font-weight:800; color:#0284c7; margin-bottom:4px;"><i data-lucide="radio" class="lucide-xs"></i> BƯỚC 2: CHẠM LƯNG MÁY VÀO THẺ</div>
+                  <div style="font-size:13px; color:#334155; line-height:1.5;">Chạm lưng điện thoại vào thẻ chip NFC gắn trên thân cây. Ứng dụng tự động kêu tiếng bip và mở ngay hồ sơ cây!</div>
+                </div>
+                <div style="background:#f8fafc; border:1.5px solid #e2e8f0; border-radius:12px; padding:14px;">
+                  <div style="font-size:12px; font-weight:800; color:#d97706; margin-bottom:4px;"><i data-lucide="file-plus-2" class="lucide-xs"></i> BƯỚC 3: GHI NHANH NHẬT KÝ TẠI GỐC</div>
+                  <div style="font-size:13px; color:#334155; line-height:1.5;">Xem ngay lịch sử bón phân gần nhất của cây và bấm ghi nhật ký chăm sóc trực tiếp tại gốc cây đó!</div>
+                </div>
+              </div>
+            </div>
+
+            <div class="guide-card guide-searchable-card" data-guide-topic="vietgap" style="background:#ffffff; border:1.5px solid #cbd5e1; border-radius:18px; padding:24px; box-shadow:0 4px 16px rgba(0,0,0,0.03);">
+              <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px; margin-bottom:16px; border-bottom:1px solid #f1f5f9; padding-bottom:14px;">
+                <h3 style="font-size:17px; color:#047857; margin:0; font-weight:800; display:flex; align-items:center; gap:10px;">
+                  <span style="background:#059669; color:white; width:28px; height:28px; border-radius:50%; display:inline-flex; align-items:center; justify-content:center; font-size:14px; font-weight:800;">8</span>
+                  Hướng dẫn Khai báo Thu hoạch Nông sản &amp; Sinh Mã Lô VietGAP
+                </h3>
+                <span style="background:#fef3c7; color:#b45309; font-size:12px; font-weight:700; padding:4px 12px; border-radius:20px; border:1px solid #fde68a;">
+                  <i data-lucide="wheat" class="lucide-sm"></i> Truy xuất nguồn gốc chuẩn
+                </span>
+              </div>
+
+              <div style="grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:12px; margin-bottom:20px; display:grid;">
+                <div style="background:#f8fafc; border:1.5px solid #e2e8f0; border-radius:12px; padding:14px;">
+                  <div style="font-size:12px; font-weight:800; color:#059669; margin-bottom:4px;"><i data-lucide="clipboard-check" class="lucide-xs"></i> BƯỚC 1: KIỂM TRA THÔNG TIN CÂY</div>
+                  <div style="font-size:13px; color:#334155; line-height:1.5;">Hệ thống kiểm tra mã số cây, giống cây và lịch sử chăm sóc trước khi ghi nhận sản lượng thu hoạch.</div>
+                </div>
+                <div style="background:#f8fafc; border:1.5px solid #e2e8f0; border-radius:12px; padding:14px;">
+                  <div style="font-size:12px; font-weight:800; color:#0284c7; margin-bottom:4px;"><i data-lucide="scale" class="lucide-xs"></i> BƯỚC 2: NHẬP SẢN LƯỢNG &amp; PHẨM CẤP</div>
+                  <div style="font-size:13px; color:#334155; line-height:1.5;">Điền sản lượng cắt (kg/tấn), chia theo phẩm cấp (Loại 1, Loại 2) và giá bán tại vườn.</div>
+                </div>
+                <div style="background:#f8fafc; border:1.5px solid #e2e8f0; border-radius:12px; padding:14px;">
+                  <div style="font-size:12px; font-weight:800; color:#d97706; margin-bottom:4px;"><i data-lucide="qr-code" class="lucide-xs"></i> BƯỚC 3: SINH MÃ LÔ TỰ ĐỘNG</div>
+                  <div style="font-size:13px; color:#334155; line-height:1.5;">Hệ thống tự động sinh <strong>Mã Lô VietGAP ([PUC]-[YYYYMMDD]-[Mã Cây])</strong> sẵn sàng dán tem truy xuất nguồn gốc!</div>
+                </div>
+              </div>
+            </div>
+
+            <div class="guide-card guide-searchable-card" data-guide-topic="setup" style="background:#ffffff; border:1.5px solid #cbd5e1; border-radius:18px; padding:24px; box-shadow:0 4px 16px rgba(0,0,0,0.03);">
+              <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px; margin-bottom:16px; border-bottom:1px solid #f1f5f9; padding-bottom:14px;">
+                <h3 style="font-size:17px; color:#047857; margin:0; font-weight:800; display:flex; align-items:center; gap:10px;">
+                  <span style="background:#059669; color:white; width:28px; height:28px; border-radius:50%; display:inline-flex; align-items:center; justify-content:center; font-size:14px; font-weight:800;">9</span>
+                  Hướng dẫn Tự động Sắp xếp &amp; Đánh số Cây theo Tọa độ GPS (1 &rarr; N Thẳng Hàng)
+                </h3>
+                <span style="background:#ecfdf5; color:#047857; font-size:12px; font-weight:800; padding:4px 12px; border-radius:20px; border:1px solid #a7f3d0;">
+                  <i data-lucide="arrow-down" class="lucide-sm"></i> Tự động hóa bản đồ số GIS
+                </span>
+              </div>
+
+              <div style="grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:12px; margin-bottom:20px; display:grid;">
+                <div style="background:#f8fafc; border:1.5px solid #e2e8f0; border-radius:12px; padding:14px;">
+                  <div style="font-size:12px; font-weight:800; color:#059669; margin-bottom:4px;"><i data-lucide="list-ordered" class="lucide-xs"></i> BƯỚC 1: MỞ CÔNG CỤ SẮP XẾP</div>
+                  <div style="font-size:13px; color:#334155; line-height:1.5;">Vào menu <strong>Sổ Cây Trồng / Trang trại</strong> <i data-lucide="chevron-right" class="lucide-xs"></i> Bấm nút <strong>"Sắp xếp mã cây theo GPS (1 &rarr; N)"</strong>.</div>
+                </div>
+                <div style="background:#f8fafc; border:1.5px solid #e2e8f0; border-radius:12px; padding:14px;">
+                  <div style="font-size:12px; font-weight:800; color:#0284c7; margin-bottom:4px;"><i data-lucide="grid" class="lucide-xs"></i> BƯỚC 2: CHỌN QUY LUẬT &amp; ĐỊNH DẠNG</div>
+                  <div style="font-size:13px; color:#334155; line-height:1.5;">Chọn <strong>Bắc xuống Nam (Trên xuống dưới, Trái qua phải)</strong> hoặc theo Luống / Zíc-zắc tùy theo cách canh tác.</div>
+                </div>
+                <div style="background:#f8fafc; border:1.5px solid #e2e8f0; border-radius:12px; padding:14px;">
+                  <div style="font-size:12px; font-weight:800; color:#d97706; margin-bottom:4px;"><i data-lucide="refresh-cw" class="lucide-xs"></i> BƯỚC 3: ÁP DỤNG &amp; ĐỒNG BỘ CSDL</div>
+                  <div style="font-size:13px; color:#334155; line-height:1.5;">Bấm <strong>Áp dụng &amp; Đánh số lại ngay</strong>. Bản đồ và danh sách cây sẽ được sắp xếp thẳng hàng, tăng dần từ 1 &rarr; N đẹp mắt!</div>
+                </div>
+              </div>
+            </div>
+
+            <div class="guide-card guide-searchable-card" data-guide-topic="iot" style="background:#ffffff; border:1.5px solid #cbd5e1; border-radius:18px; padding:24px; box-shadow:0 4px 16px rgba(0,0,0,0.03);">
+              <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px; margin-bottom:16px; border-bottom:1px solid #f1f5f9; padding-bottom:14px;">
+                <h3 style="font-size:17px; color:#047857; margin:0; font-weight:800; display:flex; align-items:center; gap:10px;">
+                  <span style="background:#059669; color:white; width:28px; height:28px; border-radius:50%; display:inline-flex; align-items:center; justify-content:center; font-size:14px; font-weight:800;">10</span>
+                  Hướng dẫn Đọc hiểu Cảm biến IoT Đa tầng &amp; Ra Quyết định Canh tác theo Khí tượng 6 Ngày
+                </h3>
+                <span style="background:#ecfdf5; color:#047857; font-size:12px; font-weight:700; padding:4px 12px; border-radius:20px; border:1px solid #a7f3d0;">
+                  <i data-lucide="cloud-sun-rain" class="lucide-sm"></i> Canh tác chính xác theo dữ liệu
+                </span>
+              </div>
+
+              <div style="grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:12px; margin-bottom:20px; display:grid;">
+                <div style="background:#f8fafc; border:1.5px solid #e2e8f0; border-radius:12px; padding:14px;">
+                  <div style="font-size:12px; font-weight:800; color:#059669; margin-bottom:4px;"><i data-lucide="droplets" class="lucide-xs"></i> BƯỚC 1: ĐỌC ĐỘ ẨM ĐẤT ĐA TẦNG</div>
+                  <div style="font-size:13px; color:#334155; line-height:1.5;">Xem độ ẩm tầng 10cm, 20cm (rễ tơ hút nước) và 50cm. Giữ độ ẩm rễ 20cm từ <strong>65% - 75%</strong> là lý tưởng.</div>
+                </div>
+                <div style="background:#f8fafc; border:1.5px solid #e2e8f0; border-radius:12px; padding:14px;">
+                  <div style="font-size:12px; font-weight:800; color:#0284c7; margin-bottom:4px;"><i data-lucide="gauge" class="lucide-xs"></i> BƯỚC 2: KIỂM TRA ĐỘ PH &amp; EC</div>
+                  <div style="font-size:13px; color:#334155; line-height:1.5;">pH đất chuẩn từ <strong>5.5 - 6.8</strong>. Độ dẫn điện EC từ <strong>1.0 - 1.8 mS/cm</strong> thể hiện mức độ dinh dưỡng đất.</div>
+                </div>
+                <div style="background:#f8fafc; border:1.5px solid #e2e8f0; border-radius:12px; padding:14px;">
+                  <div style="font-size:12px; font-weight:800; color:#d97706; margin-bottom:4px;"><i data-lucide="cloud-rain" class="lucide-xs"></i> BƯỚC 3: KẾT HỢP DỰ BÁO MƯA 6 NGÀY</div>
+                  <div style="font-size:13px; color:#334155; line-height:1.5;">Xem bảng dự báo 6 ngày: Nếu ngày mai có <strong>mưa dông &gt; 70%</strong>, tuyệt đối hoãn phun thuốc sâu và hoãn bón phân để tránh bị mưa rửa trôi lãng phí!</div>
+                </div>
+              </div>
+            </div>
+
+            <div class="guide-card guide-searchable-card" data-guide-topic="iot" style="background:#ffffff; border:1.5px solid #a7f3d0; border-radius:18px; padding:24px; box-shadow:0 4px 16px rgba(5,150,105,0.06);">
+              <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px; margin-bottom:16px; border-bottom:1px solid #f1f5f9; padding-bottom:14px;">
+                <h3 style="font-size:17px; color:#047857; margin:0; font-weight:800; display:flex; align-items:center; gap:10px;">
+                  <span style="background:#059669; color:white; width:28px; height:28px; border-radius:50%; display:inline-flex; align-items:center; justify-content:center; font-size:14px; font-weight:800;">11</span>
+                  Hướng dẫn Sử dụng &amp; Tích hợp Live API Đồng bộ Dữ liệu (Tham chiếu RBAC &amp; MRV)
+                </h3>
+                <span style="background:#ecfdf5; color:#047857; font-size:12px; font-weight:800; padding:4px 12px; border-radius:20px; border:1px solid #a7f3d0;">
+                  <i data-lucide="webhook" class="lucide-sm"></i> Live Real-time JSON API V2.0
+                </span>
+              </div>
+
+              <div style="background:#f0fdf4; border:1.5px dashed #059669; border-radius:14px; padding:16px; margin-bottom:20px;">
+                <div style="font-size:12.5px; font-weight:800; color:#065f46; margin-bottom:10px; display:flex; align-items:center; gap:8px;">
+                  <i data-lucide="network" class="lucide-sm"></i> SƠ ĐỒ KIẾN TRÚC ĐỒNG BỘ DỮ LIỆU THỜI GIAN THỰC THAM CHIẾU KỸ THUẬT:
+                </div>
+                <div style="display:flex; align-items:center; gap:6px; overflow-x:auto; padding:6px 2px; -webkit-overflow-scrolling:touch;">
+                  <div style="background:#10b981; color:white; padding:8px 12px; border-radius:20px; font-size:11.5px; font-weight:800; white-space:nowrap;"><i data-lucide="webhook" class="lucide-sm"></i> LẤY LINK LIVE API</div>
+                  <i data-lucide="arrow-right" class="lucide-sm" style="color:#059669; font-size:12px;"></i>
+                  <div style="background:#ffffff; border:1.5px solid #0284c7; color:#0369a1; padding:8px 12px; border-radius:10px; font-size:11.5px; font-weight:700; white-space:nowrap;"><i data-lucide="refresh-cw" class="lucide-sm"></i> Delta Sync (?updated_after)</div>
+                  <i data-lucide="arrow-right" class="lucide-sm" style="color:#059669; font-size:12px;"></i>
+                  <div style="background:#ffffff; border:1.5px solid #7c3aed; color:#6d28d9; padding:8px 12px; border-radius:10px; font-size:11.5px; font-weight:700; white-space:nowrap;"><i data-lucide="filter" class="lucide-sm"></i> Chọn khối (?fields=...)</div>
+                  <i data-lucide="arrow-right" class="lucide-sm" style="color:#059669; font-size:12px;"></i>
+                  <div style="background:#ffffff; border:1.5px solid #d97706; color:#b45309; padding:8px 12px; border-radius:10px; font-size:11.5px; font-weight:700; white-space:nowrap;"><i data-lucide="lock" class="lucide-sm"></i> Chuỗi băm SHA-256</div>
+                  <i data-lucide="arrow-right" class="lucide-sm" style="color:#059669; font-size:12px;"></i>
+                  <div style="background:#059669; color:white; padding:8px 12px; border-radius:20px; font-size:11.5px; font-weight:800; white-space:nowrap;"><i data-lucide="leaf" class="lucide-sm"></i> TÍN CHỈ CARBON (tCO2e)</div>
+                </div>
+              </div>
+
+              <div style="grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:12px; margin-bottom:20px; display:grid;">
+                <div style="background:#f8fafc; border:1.5px solid #e2e8f0; border-radius:12px; padding:14px;">
+                  <div style="font-size:12px; font-weight:800; color:#059669; margin-bottom:4px;"><i data-lucide="copy" class="lucide-xs"></i> BƯỚC 1: LẤY ĐƯỜNG DẪN LIVE API</div>
+                  <div style="font-size:13px; color:#334155; line-height:1.5;">Vào <strong>Bản đồ Vườn</strong> <i data-lucide="chevron-right" class="lucide-xs"></i> Bấm nút <strong>Live API JSON (Quốc tế)</strong> để sao chép đường dẫn kèm khóa <code>api_key</code> bảo mật.</div>
+                </div>
+                <div style="background:#f8fafc; border:1.5px solid #e2e8f0; border-radius:12px; padding:14px;">
+                  <div style="font-size:12px; font-weight:800; color:#0284c7; margin-bottom:4px;"><i data-lucide="sliders" class="lucide-xs"></i> BƯỚC 2: TRUY VẤN THÔNG MINH</div>
+                  <div style="font-size:13px; color:#334155; line-height:1.5;">Hỗ trợ đồng bộ gia tăng <code>?updated_after=ISO_TIME</code>, chọn khối <code>?fields=...</code> và ẩn chi phí nhạy cảm với <code>?role=care_worker</code>.</div>
+                </div>
+                <div style="background:#f8fafc; border:1.5px solid #e2e8f0; border-radius:12px; padding:14px;">
+                  <div style="font-size:12px; font-weight:800; color:#d97706; margin-bottom:4px;"><i data-lucide="shield-check" class="lucide-xs"></i> BƯỚC 3: KIỂM TOÁN &amp; CARBON MRV</div>
+                  <div style="font-size:13px; color:#334155; line-height:1.5;">Khối thứ 7 trả về chứng thực chuỗi băm bất biến <code>VERIFIED_IMMUTABLE</code> và sản lượng <strong>Tín chỉ Carbon ròng (tCO2e)</strong> theo chuẩn IPCC.</div>
+                </div>
+              </div>
+            </div>
+
+          </div>
+        </div>
+
+        <div id="wiki-subtab-vietgap" style="display:none;">
+          <div style="display:flex; flex-direction:column; gap:20px;">
+
+            <div style="background:linear-gradient(135deg, #1e293b 0%, #0f172a 100%); color:#ffffff; border-radius:16px; padding:24px; box-shadow:0 6px 20px rgba(15,23,42,0.15); border:1.5px solid #334155; position:relative; overflow:hidden;">
+              <div style="position:absolute; right:-20px; top:-20px; font-size:140px; color:rgba(255,255,255,0.03); pointer-events:none;">
+                <i data-lucide="alert-triangle" class="lucide-sm"></i>
+              </div>
+              <div style="display:flex; align-items:center; gap:18px; flex-wrap:wrap; position:relative; z-index:1;">
+                <div style="width:68px; height:68px; border-radius:16px; background:linear-gradient(135deg, #f59e0b 0%, #d97706 100%); display:flex; align-items:center; justify-content:center; font-size:32px; color:#ffffff; flex-shrink:0; box-shadow:0 4px 12px rgba(217,119,6,0.35);">
+                  <i data-lucide="history" class="lucide-sm"></i>
+                </div>
+                <div style="flex:1;">
+                  <div style="display:inline-flex; align-items:center; gap:5px; background:rgba(245,158,11,0.2); color:#fbbf24; border:1px solid rgba(245,158,11,0.4); font-size:11px; font-weight:800; padding:3px 10px; border-radius:20px; text-transform:uppercase; letter-spacing:0.5px; margin-bottom:6px;">
+                    <i data-lucide="award" class="lucide-xs"></i> NGUYÊN TẮC VÀNG TRONG CANH TÁC THỰC ĐỊA
+                  </div>
+                  <h3 style="font-size:18px; font-weight:900; margin:0 0 6px 0; color:#ffffff;">
+                    KHOẢNG CÁCH 10 ~ 15 NGÀY GIỮA THUỐC BVTV &amp; CHẾ PHẨM VI SINH
+                  </h3>
+                  <p style="margin:0; font-size:13.5px; color:#cbd5e1; line-height:1.6;">
+                    Khi sử dụng <strong>Thuốc Bảo Vệ Thực Vật (Hóa học)</strong> <i data-lucide="arrow-right" class="lucide-xs"></i> <strong>BẮT BUỘC cách 10 đến 15 ngày sau</strong> mới được sử dụng <strong>Chế Phẩm Vi Sinh</strong> (và ngược lại) để đảm bảo vi sinh vật có lợi không bị tiêu diệt.
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            <div class="card" style="padding:22px; border-radius:16px; border:1px solid #e2e8f0; background:#ffffff; box-shadow:0 2px 8px rgba(0,0,0,0.02);">
+              <h4 style="font-size:16px; font-weight:800; color:#0f172a; margin:0 0 14px 0; display:flex; align-items:center; gap:10px;">
+                <span style="background:#fef2f2; color:#dc2626; padding:6px 10px; border-radius:8px; font-size:13px;"><i data-lucide="help-circle" class="lucide-sm"></i></span>
+                Tại Sao Bắt Buộc Phải Cách Nhau 10 Đến 15 Ngày?
+              </h4>
+
+              <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(260px, 1fr)); gap:16px;">
+                <div style="background:#f8fafc; border:1.5px solid #e2e8f0; border-radius:12px; padding:18px;">
+                  <div style="font-size:14px; font-weight:800; color:#dc2626; margin-bottom:8px; display:flex; align-items:center; gap:8px;">
+                    <i data-lucide="alert-triangle" class="lucide-sm"></i> 1. Thuốc Hóa Học Diệt Cả Vi Sinh Có Lợi
+                  </div>
+                  <div style="font-size:13px; color:#475569; line-height:1.6;">
+                    Thuốc trừ nấm, trừ khuẩn và trừ sâu hóa học có tính sát khuẩn rất mạnh. Nếu đưa vi sinh vật hữu ích (nấm <em>Trichoderma</em>, vi khuẩn <em>Bacillus</em>, men EM...) vào ngay, các bào tử vi sinh có lợi sẽ bị <strong>tiêu diệt hoàn toàn</strong>.
+                  </div>
+                </div>
+
+                <div style="background:#f8fafc; border:1.5px solid #e2e8f0; border-radius:12px; padding:18px;">
+                  <div style="font-size:14px; font-weight:800; color:#d97706; margin-bottom:8px; display:flex; align-items:center; gap:8px;">
+                    <i data-lucide="hourglass" class="lucide-sm"></i> 2. Cần 10-15 Ngày Để Hóa Chất Tự Phân Giải
+                  </div>
+                  <div style="font-size:13px; color:#475569; line-height:1.6;">
+                    Sau khi phun hoặc tưới thuốc hóa học, đất và tán lá cần từ <strong>10 đến 15 ngày</strong> để các hoạt chất hóa học phân giải và giảm độc tính, tạo điều kiện thuận lợi cho hệ vi sinh vật mới đưa vào sinh sống và nhân đàn.
+                  </div>
+                </div>
+
+                <div style="background:#f8fafc; border:1.5px solid #e2e8f0; border-radius:12px; padding:18px;">
+                  <div style="font-size:14px; font-weight:800; color:#059669; margin-bottom:8px; display:flex; align-items:center; gap:8px;">
+                    <i data-lucide="coins" class="lucide-sm"></i> 3. Tiết Kiệm Chi Phí &amp; Đạt Hiệu Quả Tối Đa
+                  </div>
+                  <div style="font-size:13px; color:#475569; line-height:1.6;">
+                    Chế phẩm vi sinh và men ủ sinh học có giá thành cao. Phun đúng thời điểm cách ly giúp men vi sinh phát huy 100% công dụng phòng nấm rễ, phân giải phân bón trong đất mà <strong>không bị lãng phí tiền của</strong>.
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="card" style="padding:22px; border-radius:16px; border:1px solid #e2e8f0; background:#ffffff; box-shadow:0 2px 8px rgba(0,0,0,0.02);">
+              <h4 style="font-size:16px; font-weight:800; color:#0f172a; margin:0 0 16px 0; display:flex; align-items:center; gap:10px;">
+                <span style="background:#eff6ff; color:#2563eb; padding:6px 10px; border-radius:8px; font-size:13px;"><i data-lucide="refresh-cw" class="lucide-sm"></i></span>
+                Quy Trình Phối Hợp 3 Bước Luân Phiên Chuẩn Thực Địa
+              </h4>
+
+              <div style="display:flex; flex-direction:column; gap:14px;">
+                <div style="display:flex; align-items:flex-start; gap:14px; background:#fef2f2; border:1.5px solid #fecaca; border-radius:12px; padding:16px;">
+                  <div style="background:#ef4444; color:#ffffff; font-weight:900; font-size:14px; padding:6px 14px; border-radius:8px; flex-shrink:0;">
+                    BƯỚC 1
+                  </div>
+                  <div style="flex:1;">
+                    <div style="font-weight:800; font-size:14px; color:#991b1b; margin-bottom:4px;">
+                      Dập Dịch Cấp Tính Bằng Thuốc BVTV Hóa Học
+                    </div>
+                    <div style="font-size:13px; color:#7f1d1d; line-height:1.5;">
+                      Khi vườn đang bùng phát dịch bệnh hại nặng (thối rễ, xì mủ, nhện đỏ bùng phát), cần ưu tiên dùng thuốc BVTV đặc trị theo đúng liều khuyến cáo để dập tắt nhanh ổ dịch. <strong>Tạm ngưng toàn bộ chế phẩm vi sinh</strong> trong bước này.
+                    </div>
+                  </div>
+                </div>
+
+                <div style="display:flex; align-items:flex-start; gap:14px; background:#fffbeb; border:1.5px solid #fde68a; border-radius:12px; padding:16px;">
+                  <div style="background:#f59e0b; color:#ffffff; font-weight:900; font-size:14px; padding:6px 14px; border-radius:8px; flex-shrink:0;">
+                    BƯỚC 2
+                  </div>
+                  <div style="flex:1;">
+                    <div style="font-weight:800; font-size:14px; color:#92400e; margin-bottom:4px;">
+                      Giai Đoạn Đệm Chờ Phân Giải (10 ~ 15 Ngày)
+                    </div>
+                    <div style="font-size:13px; color:#78350f; line-height:1.5;">
+                      Duy trì tưới nước sạch giữ ẩm đất bình thường để thuốc hóa học phân hủy dần. <strong>Tuyệt đối không châm thêm bất kỳ men vi sinh nào</strong> trong suốt 10 đến 15 ngày này.
+                    </div>
+                  </div>
+                </div>
+
+                <div style="display:flex; align-items:flex-start; gap:14px; background:#ecfdf5; border:1.5px solid #a7f3d0; border-radius:12px; padding:16px;">
+                  <div style="background:#10b981; color:#ffffff; font-weight:900; font-size:14px; padding:6px 14px; border-radius:8px; flex-shrink:0;">
+                    BƯỚC 3
+                  </div>
+                  <div style="flex:1;">
+                    <div style="font-weight:800; font-size:14px; color:#065f46; margin-bottom:4px;">
+                      Tái Tạo &amp; Phục Hồi Bằng Chế Phẩm Vi Sinh + Phân Hữu Cơ
+                    </div>
+                    <div style="font-size:13px; color:#047857; line-height:1.5;">
+                      Sau 10-15 ngày: Tưới nấm đối kháng (<em>Trichoderma</em>), men phân giải lân/cellulose hoặc men vi sinh ủ phân. Kết hợp bón <strong>Phân hữu cơ hoai mục / Acid Humic</strong> để làm giá thể và nguồn thức ăn cho vi sinh vật bám rễ sinh sôi bảo vệ vườn cây lâu bền.
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="card" style="padding:22px; border-radius:16px; border:1px solid #e2e8f0; background:#ffffff; box-shadow:0 2px 8px rgba(0,0,0,0.02);">
+              <h4 style="font-size:16px; font-weight:800; color:#0f172a; margin:0 0 16px 0; display:flex; align-items:center; gap:10px;">
+                <span style="background:#fee2e2; color:#b91c1c; padding:6px 10px; border-radius:8px; font-size:13px;"><i data-lucide="ban" class="lucide-sm"></i></span>
+                4 Điều "Cấm Kỵ" Bà Con Cần Tuyệt Đối Tránh
+              </h4>
+
+              <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(260px, 1fr)); gap:14px;">
+                <div style="border:1.5px solid #fee2e2; background:#fffaf0; border-radius:12px; padding:16px;">
+                  <div style="font-size:13.5px; font-weight:800; color:#dc2626; margin-bottom:6px;">
+                     1. Tuyệt đối KHÔNG pha chung trong cùng bình / phuy
+                  </div>
+                  <div style="font-size:12.5px; color:#475569; line-height:1.5;">
+                    Không bao giờ hòa chung thuốc trừ bệnh hóa học (đặc biệt là thuốc gốc Đồng, gốc Lưu huỳnh, thuốc trị nấm) chung với men vi sinh hoặc nấm đối kháng.
+                  </div>
+                </div>
+
+                <div style="border:1.5px solid #fee2e2; background:#fffaf0; border-radius:12px; padding:16px;">
+                  <div style="font-size:13.5px; font-weight:800; color:#dc2626; margin-bottom:6px;">
+                     2. Không tưới vi sinh lúc nắng gắt hoặc đất khô cằn
+                  </div>
+                  <div style="font-size:12.5px; color:#475569; line-height:1.5;">
+                    Vi sinh vật là sinh vật sống, tia cực tím (UV) mặt trời và nhiệt độ cao sẽ làm chết men. Luôn tưới vào <strong>chiều mát hoặc sáng sớm</strong> khi đất đã đủ ẩm.
+                  </div>
+                </div>
+
+                <div style="border:1.5px solid #fee2e2; background:#fffaf0; border-radius:12px; padding:16px;">
+                  <div style="font-size:13.5px; font-weight:800; color:#dc2626; margin-bottom:6px;">
+                     3. Không dùng bình xịt thuốc hóa học chưa súc rửa
+                  </div>
+                  <div style="font-size:12.5px; color:#475569; line-height:1.5;">
+                    Nếu dùng bình/phuy vừa phun thuốc trừ bệnh hóa học để pha men vi sinh, lượng tồn dư hóa chất trong đáy bình sẽ diệt sạch men. Cần súc rửa thật kỹ bằng nước sạch.
+                  </div>
+                </div>
+
+                <div style="border:1.5px solid #fee2e2; background:#fffaf0; border-radius:12px; padding:16px;">
+                  <div style="font-size:13.5px; font-weight:800; color:#dc2626; margin-bottom:6px;">
+                     4. Không tưới vi sinh vào đất trơ không có hữu cơ
+                  </div>
+                  <div style="font-size:12.5px; color:#475569; line-height:1.5;">
+                    Vi sinh vật cần chất mùn hữu cơ làm thức ăn để sinh trưởng. Cần định kỳ bón bổ sung phân chuồng hoai mục hoặc tưới Humic để duy trì môi trường sống cho vi sinh.
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="card" style="padding:22px; border-radius:16px; border:1px solid #e2e8f0; background:#ffffff; box-shadow:0 2px 8px rgba(0,0,0,0.02);">
+              <h4 style="font-size:16px; font-weight:800; color:#0f172a; margin:0 0 14px 0; display:flex; align-items:center; gap:10px;">
+                <span style="background:#ecfdf5; color:#059669; padding:6px 10px; border-radius:8px; font-size:13px;"><i data-lucide="check-check" class="lucide-sm"></i></span>
+                Nguyên Tắc "4 Đúng" Cốt Lõi Trong Sử Dụng Thuốc BVTV &amp; Phân Bón
+              </h4>
+
+              <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(230px, 1fr)); gap:14px;">
+                <div style="background:#f8fafc; border:1.5px solid #e2e8f0; border-radius:12px; padding:16px;">
+                  <div style="font-size:13px; font-weight:800; color:#059669; margin-bottom:6px;"> 1. ĐÚNG THUỐC / ĐÚNG PHÂN</div>
+                  <div style="font-size:12.5px; color:#475569; line-height:1.5;">Chỉ sử dụng các loại thuốc BVTV và phân bón nằm trong danh mục được phép lưu hành. Trị đúng loại dịch hại xuất hiện trên cây.</div>
+                </div>
+
+                <div style="background:#f8fafc; border:1.5px solid #e2e8f0; border-radius:12px; padding:16px;">
+                  <div style="font-size:13px; font-weight:800; color:#0284c7; margin-bottom:6px;"> 2. ĐÚNG LIỀU LƯỢNG &amp; NỒNG ĐỘ</div>
+                  <div style="font-size:12.5px; color:#475569; line-height:1.5;">Pha đúng theo khuyến cáo của nhà sản xuất ghi trên bao bì. Không tự ý tăng liều gây kháng thuốc hoặc làm cháy lá, rụng bông.</div>
+                </div>
+
+                <div style="background:#f8fafc; border:1.5px solid #e2e8f0; border-radius:12px; padding:16px;">
+                  <div style="font-size:13px; font-weight:800; color:#d97706; margin-bottom:6px;">3. ĐÚNG THỜI ĐIỂM &amp; KHOẢNG CÁCH</div>
+                  <div style="font-size:12.5px; color:#475569; line-height:1.5;">Phun vào lúc sáng sớm hoặc chiều mát. Tuân thủ nghiêm ngặt khoảng cách 10-15 ngày giữa thuốc hóa học và chế phẩm vi sinh.</div>
+                </div>
+
+                <div style="background:#f8fafc; border:1.5px solid #e2e8f0; border-radius:12px; padding:16px;">
+                  <div style="font-size:13px; font-weight:800; color:#7c3aed; margin-bottom:6px;"> 4. ĐÚNG PHƯƠNG PHÁP &amp; BẢO HỘ</div>
+                  <div style="font-size:12.5px; color:#475569; line-height:1.5;">Trang bị bảo hộ lao động (khẩu trang, kính, bao tay, áo mưa). Phun xuôi theo chiều gió, thu gom vỏ bao bì đúng nơi quy định.</div>
+                </div>
+              </div>
+            </div>
+
+          </div>
+        </div>
+
+      </div>

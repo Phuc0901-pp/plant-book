@@ -3,7 +3,6 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:webview_flutter/webview_flutter.dart';
-import '../utils/app_config.dart';
 import '../services/api_service.dart';
 import '../utils/theme.dart';
 import '../components/loading_indicator.dart';

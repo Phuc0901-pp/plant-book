@@ -50,7 +50,6 @@ class _LogEditDialogState extends State<LogEditDialog> {
 
   late String _selectedType;
   late DateTime _selectedDate;
-  bool _isLoadingSupplies = false;
   bool _isSaving = false;
   bool _isListeningVoice = false;
   final stt.SpeechToText _speech = stt.SpeechToText();
@@ -267,19 +266,15 @@ class _LogEditDialogState extends State<LogEditDialog> {
   }
 
   Future<void> _loadSupplies() async {
-    setState(() => _isLoadingSupplies = true);
     try {
       final list = await ApiService().fetchSupplies();
       if (mounted) {
         setState(() {
           _allSupplies = list;
           _filterSupplies();
-          _isLoadingSupplies = false;
         });
       }
-    } catch (_) {
-      if (mounted) setState(() => _isLoadingSupplies = false);
-    }
+    } catch (_) {}
   }
 
   void _filterSupplies() {

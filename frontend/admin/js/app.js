@@ -124,6 +124,9 @@ let data;
 }
 
 function toast(msg, type = 'success') {
+  if (typeof window !== 'undefined' && typeof window.__lucianToast === 'function') {
+    return window.__lucianToast(msg, type);
+  }
   const toastEl = document.getElementById('toast');
   const iconEl = document.getElementById('toast-icon');
   const msgEl = document.getElementById('toast-msg');

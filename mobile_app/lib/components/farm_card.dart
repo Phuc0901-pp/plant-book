@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import '../models/farm.dart';
-import '../utils/theme.dart';
 
 class FarmCard extends StatelessWidget {
   final Farm farm;

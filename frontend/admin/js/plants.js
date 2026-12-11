@@ -251,53 +251,7 @@ function togglePlantCreateMode(mode) {
 window.togglePlantCreateMode = togglePlantCreateMode;
 
 function updateRangePreview() {
-  if (_plantCreateMode !== 'range') return;
-  const prefix = (document.getElementById('f-range-prefix')?.value || '').trim();
-  const rawStart = document.getElementById('f-range-start')?.value;
-  const rawEnd = document.getElementById('f-range-end')?.value;
-  const padZeros = document.getElementById('f-range-pad-zeros')?.checked;
-  const previewEl = document.getElementById('range-preview-text');
-  const saveText = document.getElementById('plant-save-text');
-
-  const start = parseInt(rawStart, 10);
-  const end = parseInt(rawEnd, 10);
-
-  if (isNaN(start) || isNaN(end)) {
-    if (previewEl) previewEl.innerHTML = '<i data-lucide="hash" class="lucide-sm"></i> Nhập số bắt đầu và số kết thúc để xem trước danh sách cây.';
-    if (saveText) saveText.innerHTML = '<i data-lucide="layers" class="lucide-sm"></i> Tạo cây hàng loạt';
-    if (window.lucide) window.lucide.createIcons();
-    return;
-  }
-
-  if (start > end) {
-    if (previewEl) previewEl.innerHTML = '<span style="color:#dc2626; font-weight:800;"><i data-lucide="alert-triangle" class="lucide-sm"></i> Số bắt đầu phải nhỏ hơn hoặc bằng số kết thúc!</span>';
-    if (saveText) saveText.innerHTML = '<i data-lucide="layers" class="lucide-sm"></i> Tạo cây hàng loạt';
-    if (window.lucide) window.lucide.createIcons();
-    return;
-  }
-
-  const count = end - start + 1;
-  if (count > 500) {
-    if (previewEl) previewEl.innerHTML = `<span style="color:#dc2626; font-weight:800;"><i data-lucide="alert-triangle" class="lucide-sm"></i> Số lượng ${count} cây vượt quá giới hạn 500 cây mỗi lần!</span>`;
-    if (window.lucide) window.lucide.createIcons();
-    return;
-  }
-
-  const padLen = padZeros ? Math.max(String(rawStart).length, String(rawEnd).length) : 0;
-  const formatNum = (num) => padLen > 1 ? String(num).padStart(padLen, '0') : String(num);
-
-  const firstCode = `${prefix}${formatNum(start)}`;
-  const lastCode = `${prefix}${formatNum(end)}`;
-  const secondCode = count > 2 ? `${prefix}${formatNum(start + 1)}` : '';
-
-  let previewStr = `<i data-lucide="sparkles" class="lucide-sm" style="color:#059669;"></i> Sẽ tạo <strong>${count} cây</strong>: <code>${esc(firstCode)}</code>`;
-  if (secondCode) previewStr += `, <code>${esc(secondCode)}</code>`;
-  if (count > 3) previewStr += `, ...`;
-  if (count > 1) previewStr += `, <code>${esc(lastCode)}</code>`;
-
-  if (previewEl) previewEl.innerHTML = previewStr;
-  if (saveText) saveText.innerHTML = `<i data-lucide="layers" class="lucide-sm"></i> Tạo ${count} cây hàng loạt`;
-  if (window.lucide) window.lucide.createIcons();
+  window.PBAdminPlantsHelpers.updateRangePreviewDom(_plantCreateMode, esc);
 }
 window.updateRangePreview = updateRangePreview;
 
@@ -808,58 +762,16 @@ function collectExtraFields() {
   return data;
 }
 
-let _adminAudioCtx = null;
 function getAdminAudioContext() {
-  if (!_adminAudioCtx) {
-    const AudioContextClass = window.AudioContext || window.webkitAudioContext;
-    if (AudioContextClass) _adminAudioCtx = new AudioContextClass();
-  }
-  if (_adminAudioCtx && _adminAudioCtx.state === 'suspended') {
-    _adminAudioCtx.resume();
-  }
-  return _adminAudioCtx;
+  return window.PBAdminPlantsHelpers.getAdminAudioContext();
 }
 
 function playAdminSuccessDing() {
-  const soundEnabled = (document.getElementById('db-nfc-sound-toggle')?.checked || document.getElementById('nfc-inv-sound-toggle')?.checked) ?? true;
-  if (!soundEnabled) return;
-  try {
-    const ctx = getAdminAudioContext();
-    if (!ctx) return;
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    osc.type = 'sine';
-    osc.frequency.setValueAtTime(880, ctx.currentTime);
-    osc.frequency.exponentialRampToValueAtTime(1760, ctx.currentTime + 0.15);
-    gain.gain.setValueAtTime(0.3, ctx.currentTime);
-    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.35);
-    osc.connect(gain);
-    gain.connect(ctx.destination);
-    osc.start(ctx.currentTime);
-    osc.stop(ctx.currentTime + 0.35);
-  } catch (_) {}
+  return window.PBAdminPlantsHelpers.playAdminSuccessDing();
 }
 
 function playAdminDuplicateBeep() {
-  const soundEnabled = (document.getElementById('db-nfc-sound-toggle')?.checked || document.getElementById('nfc-inv-sound-toggle')?.checked) ?? true;
-  if (navigator.vibrate) {
-    try { navigator.vibrate([100, 50, 100]); } catch (_) {}
-  }
-  if (!soundEnabled) return;
-  try {
-    const ctx = getAdminAudioContext();
-    if (!ctx) return;
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    osc.type = 'sawtooth';
-    osc.frequency.setValueAtTime(300, ctx.currentTime);
-    gain.gain.setValueAtTime(0.4, ctx.currentTime);
-    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.25);
-    osc.connect(gain);
-    gain.connect(ctx.destination);
-    osc.start(ctx.currentTime);
-    osc.stop(ctx.currentTime + 0.25);
-  } catch (_) {}
+  return window.PBAdminPlantsHelpers.playAdminDuplicateBeep();
 }
 
 let _currentInvFarmId = null;
@@ -2773,33 +2685,7 @@ function closeCsvImportModal() {
 }
 
 function parseCsvContent(text) {
-  const lines = text.split(/\r?\n/).map(line => line.trim()).filter(Boolean);
-  if (lines.length < 2) return [];
-
-  const headers = lines[0].split(',').map(h => h.trim().toLowerCase().replace(/['"]/g, ''));
-  const sttIdx = headers.findIndex(h => h === 'stt' || h === 'id' || h === 'no');
-  const eIdx = headers.findIndex(h => h === 'e' || h === 'easting' || h === 'lng' || h === 'longitude' || h === 'kinh độ');
-  const nIdx = headers.findIndex(h => h === 'n' || h === 'northing' || h === 'lat' || h === 'latitude' || h === 'vĩ độ');
-
-  if (eIdx === -1 || nIdx === -1) {
-    toast('File CSV phải chứa tiêu đề "E" (hoặc Lng) và "N" (hoặc Lat) để định vị!', 'error');
-    return [];
-  }
-
-  const items = [];
-  for (let i = 1; i < lines.length; i++) {
-    const cols = lines[i].split(',').map(c => c.trim().replace(/['"]/g, ''));
-    if (cols.length < Math.max(eIdx, nIdx) + 1) continue;
-
-    const stt = sttIdx !== -1 ? cols[sttIdx] : String(i);
-    const eVal = parseFloat(cols[eIdx]);
-    const nVal = parseFloat(cols[nIdx]);
-
-    if (isNaN(eVal) || isNaN(nVal)) continue;
-
-    items.push({ stt, e: eVal, n: nVal });
-  }
-  return items;
+  return window.PBAdminPlantsHelpers.parseCsvContent(text);
 }
 
 const csvInput = document.getElementById('csv-file-input');

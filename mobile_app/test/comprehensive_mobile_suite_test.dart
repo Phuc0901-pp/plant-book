@@ -10,7 +10,6 @@ import 'package:mobile_app/core/state/app_state_and_concepts.dart';
 import 'package:mobile_app/core/theme/fluent_icons.dart';
 import 'package:mobile_app/models/farm.dart';
 import 'package:mobile_app/models/plant.dart';
-import 'package:mobile_app/models/plant_log.dart';
 import 'package:mobile_app/models/supply.dart';
 import 'package:mobile_app/pages/ai_chat_page.dart';
 import 'package:mobile_app/pages/login_page.dart';

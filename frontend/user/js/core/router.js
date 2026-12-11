@@ -108,6 +108,18 @@ window.syncUserUrl = syncUserUrl;
 export function showPage(page, updateHash = true) {
   const targetPage = PAGE_ALIASES[page] || page;
 
+  if (typeof window.isViewMounted === 'function' && !window.isViewMounted(targetPage) && typeof window.ensureViewLoaded === 'function') {
+    document.querySelectorAll('.page-section').forEach(s => s.classList.remove('active'));
+    window.ensureViewLoaded(targetPage).then(() => {
+      if (typeof window.applySubRoleUiRestrictions === 'function') {
+        try { window.applySubRoleUiRestrictions(window._currentUserProfile || window.currentUser); } catch (_) {}
+      }
+      showPage(targetPage, false);
+    });
+    if (updateHash) syncUserUrl({ page: targetPage, tab: null, farm: null, modal: null, id: null });
+    return;
+  }
+
   document.querySelectorAll('.page-section').forEach(s => s.classList.remove('active'));
   document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
   document.querySelectorAll('.bottom-nav-item').forEach(b => b.classList.remove('active'));

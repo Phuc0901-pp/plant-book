@@ -1,0 +1,17 @@
+/* Lucian UX/UI Prompt #098 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#098 */
+.u098-num {
+  display: inline-flex; align-items: flex-start; height: 1.15em; line-height: 1.15em;
+  overflow: hidden; font-variant-numeric: tabular-nums; vertical-align: bottom;
+  -webkit-mask-image: linear-gradient(transparent, #000 12%, #000 88%, transparent);
+  mask-image: linear-gradient(transparent, #000 12%, #000 88%, transparent);
+}
+.u098-col {
+  display: inline-flex; flex-direction: column;
+  transform: translateY(calc(var(--d, 0) * -1.15em));
+  transition: transform .28s cubic-bezier(.3, 1.25, .5, 1);
+  transition-delay: calc(var(--i, 0) * 35ms);
+}
+.u098-col > span, .u098-sym { height: 1.15em; line-height: 1.15em; display: inline-block; }
+@media (prefers-reduced-motion: reduce) {
+  .u098-col { transition: none !important; transition-delay: 0s !important; }
+}

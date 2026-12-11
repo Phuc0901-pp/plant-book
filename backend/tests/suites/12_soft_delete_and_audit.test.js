@@ -7,6 +7,20 @@ describe('Suite 12: Selective Soft-Delete for Farming Logs & Admin Audit Trail',
   const mig005Path = path.join(__dirname, '../../db/migrations/005_plant_logs_soft_delete.sql');
   const initPath = path.join(__dirname, '../../db/init.js');
   const userHtmlPath = path.join(__dirname, '../../../frontend/user/index.html');
+  const userFragmentsDir = path.join(__dirname, '../../../frontend/user/fragments');
+  const readUserHtmlWithFragments = () => {
+    const parts = [fs.readFileSync(userHtmlPath, 'utf8')];
+    const walk = (dir) => {
+      if (!fs.existsSync(dir)) return;
+      for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
+        const full = path.join(dir, e.name);
+        if (e.isDirectory()) walk(full);
+        else if (e.name.endsWith('.html')) parts.push(fs.readFileSync(full, 'utf8'));
+      }
+    };
+    walk(userFragmentsDir);
+    return parts.join('\n');
+  };
   const adminHtmlPath = path.join(__dirname, '../../../frontend/admin/index.html');
   const plantsRoutePath = path.join(__dirname, '../../routes/plants.js');
   const historyRoutePath = path.join(__dirname, '../../routes/history.js');
@@ -116,7 +130,7 @@ describe('Suite 12: Selective Soft-Delete for Farming Logs & Admin Audit Trail',
   });
 
   it('12.5 Should verify User Portal contains Selective Delete modal, Batch Action Bar, and interactive controls', () => {
-    const userContent = fs.readFileSync(userHtmlPath, 'utf8');
+    const userContent = readUserHtmlWithFragments();
     expect(userContent.includes('id="btn-open-selective-log-delete"')).toBe(true);
     expect(userContent.includes('id="selective-log-delete-modal"')).toBe(true);
     expect(userContent.includes('id="modal-del-farm"')).toBe(true);

@@ -1,4 +1,7 @@
 export function toast(msg, type = 'success') {
+  if (typeof window !== 'undefined' && typeof window.__lucianToast === 'function') {
+    return window.__lucianToast(msg, type);
+  }
   let container = document.getElementById('toast-container');
   if (!container) {
     container = document.createElement('div');

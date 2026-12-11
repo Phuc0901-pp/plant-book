@@ -4,6 +4,7 @@ const express = require('express');
 const router = express.Router();
 const pool = require('../config/db');
 const auth = require('../middleware/auth');
+const { delCache } = require('../config/redis');
 const admin = require('../middleware/admin');
 const {
   buildMetricLookupMap,
@@ -99,6 +100,8 @@ router.post('/', auth, admin, async (req, res) => {
       deviceSecretToken
     ]);
 
+    await delCache(`farm_iot_${farmId}`).catch(() => {});
+
     const broadcast = req.app.get('broadcast');
     if (broadcast) broadcast('device_status_changed');
 
@@ -136,6 +139,8 @@ router.put('/:id', auth, admin, async (req, res) => {
       return res.status(404).json({ error: 'Không tìm thấy thiết bị.' });
     }
 
+    await delCache(`farm_iot_${farmId}`).catch(() => {});
+
     const broadcast = req.app.get('broadcast');
     if (broadcast) broadcast('device_status_changed');
 
@@ -153,6 +158,8 @@ router.delete('/:id', auth, admin, async (req, res) => {
     if (result.rows.length === 0) {
       return res.status(404).json({ error: 'Không tìm thấy thiết bị.' });
     }
+
+    await delCache(`farm_iot_${farmId}`).catch(() => {});
 
     const broadcast = req.app.get('broadcast');
     if (broadcast) broadcast('device_status_changed');
@@ -406,6 +413,8 @@ router.post('/telemetry-ingest', async (req, res) => {
       });
       triggeredAlertsCount += 1;
     }
+
+    await delCache(`farm_iot_${farmId}`).catch(() => {});
 
     const broadcast = req.app.get('broadcast');
     if (broadcast) {

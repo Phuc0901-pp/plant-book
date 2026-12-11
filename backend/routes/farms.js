@@ -4,6 +4,7 @@ const pool = require('../config/db');
 const auth = require('../middleware/auth');
 const admin = require('../middleware/admin');
 const { getCache, setCache, delCache, delCacheByPattern } = require('../config/redis');
+const { singleflight } = require('../services/singleflight');
 const { normalizeGpsPayload, validateGeoJsonPolygon } = require('../utils/geoIsoValidator');
 const { computeCanonicalPlantLogHash } = require('./plants/helpers');
 const { normalizeAreaToSquareMeters, auditAndNormalizeFarmArea } = require('../services/unitConversionService');
@@ -12,44 +13,46 @@ const iotPullService = require('../services/iotPullService');
 router.get('/', auth, async (req, res) => {
   try {
     const cacheKey = `farms_user_${req.user.id}_${req.user.role}`;
-    const cachedFarms = await getCache(cacheKey);
-    if (cachedFarms) {
-      return res.json(cachedFarms);
-    }
-
-    let query = `
-      SELECT f.*, CASE WHEN COUNT(DISTINCT p.id) > 0 THEN COUNT(DISTINCT p.id)::int ELSE COALESCE(f.total_plants, 0) END as plant_count,
-             COALESCE(u.full_name, u_assigned.full_name) as user_name,
-             COALESCE(u.email, u_assigned.email) as user_email,
-             COALESCE(u.phone, u_assigned.phone) as user_phone,
-             COALESCE(u.account_tier, u_assigned.account_tier, 'normal') as user_account_tier,
-             COALESCE(u.role, u_assigned.role, 'user') as user_role,
-             COALESCE(f.user_id, u_assigned.id) as user_id
-      FROM farms f
-      LEFT JOIN plants p ON p.farm_id = f.id AND p.deleted_at IS NULL
-      LEFT JOIN users u ON u.id = f.user_id
-      LEFT JOIN LATERAL (
-        SELECT id, full_name, email, phone, account_tier, role
-        FROM users
-        WHERE farm_id = f.id AND role != 'admin'
-        ORDER BY (parent_user_id IS NOT NULL) ASC, id ASC
-        LIMIT 1
-      ) u_assigned ON true
-    `;
-    const params = [];
-    if (req.user.role !== 'admin') {
-      query += ` WHERE (f.is_deleted IS NOT TRUE) AND (f.user_id = $1 OR f.id = (SELECT farm_id FROM users WHERE id = $1)) `;
-      params.push(req.user.id);
-    } else {
-      query += ` WHERE (f.is_deleted IS NOT TRUE) `;
-    }
-    query += `
-      GROUP BY f.id, u.id, u.account_tier, u.role, u_assigned.id, u_assigned.full_name, u_assigned.email, u_assigned.phone, u_assigned.account_tier, u_assigned.role
-      ORDER BY f.created_at DESC
-    `;
-    const result = await pool.query(query, params);
-    await setCache(cacheKey, result.rows, 120);
-    res.json(result.rows);
+    const farms = await singleflight.do(cacheKey, async () => {
+      const cached = await getCache(cacheKey);
+      if (cached) return cached;
+      const readDb = pool.readPool || pool;
+      let query = `
+        SELECT f.*, CASE WHEN COALESCE(plant_cnt.cnt, 0) > 0 THEN plant_cnt.cnt ELSE COALESCE(f.total_plants, 0) END as plant_count,
+               COALESCE(u.full_name, u_assigned.full_name) as user_name,
+               COALESCE(u.email, u_assigned.email) as user_email,
+               COALESCE(u.phone, u_assigned.phone) as user_phone,
+               COALESCE(u.account_tier, u_assigned.account_tier, 'normal') as user_account_tier,
+               COALESCE(u.role, u_assigned.role, 'user') as user_role,
+               COALESCE(f.user_id, u_assigned.id) as user_id
+        FROM farms f
+        LEFT JOIN LATERAL (
+          SELECT COUNT(*)::int AS cnt
+          FROM plants p
+          WHERE p.farm_id = f.id AND p.deleted_at IS NULL
+        ) plant_cnt ON true
+        LEFT JOIN users u ON u.id = f.user_id
+        LEFT JOIN LATERAL (
+          SELECT id, full_name, email, phone, account_tier, role
+          FROM users
+          WHERE farm_id = f.id AND role != 'admin'
+          ORDER BY (parent_user_id IS NOT NULL) ASC, id ASC
+          LIMIT 1
+        ) u_assigned ON true
+      `;
+      const params = [];
+      if (req.user.role !== 'admin') {
+        query += ` WHERE (f.is_deleted IS NOT TRUE) AND (f.user_id = $1 OR f.id = (SELECT farm_id FROM users WHERE id = $1)) `;
+        params.push(req.user.id);
+      } else {
+        query += ` WHERE (f.is_deleted IS NOT TRUE) `;
+      }
+      query += ` ORDER BY f.created_at DESC `;
+      const result = await readDb.query(query, params);
+      await setCache(cacheKey, result.rows, 120);
+      return result.rows;
+    });
+    res.json(farms);
   } catch (err) {
     console.error('Error getting farms:', err);
     res.status(500).json({ error: 'Lỗi server khi tải danh sách trang trại.' });
@@ -1418,7 +1421,8 @@ async function verifyFarmOwnership(reqUser, farmId) {
   if (!Number.isInteger(farmId) || farmId <= 0) {
     return { ok: false, status: 400, error: 'Mã trang trại không hợp lệ.', code: 'INVALID_FARM_ID' };
   }
-  const farmRes = await pool.query(
+  const readDb = pool.readPool || pool;
+  const farmRes = await readDb.query(
     'SELECT id, user_id FROM farms WHERE id = $1 AND (is_deleted IS NOT TRUE) LIMIT 1',
     [farmId]
   );
@@ -1593,90 +1597,97 @@ router.get('/:id/iot-data', auth, async (req, res) => {
       return res.json(deepCleanMojibake(cachedData));
     }
 
-    let modCheckRows = [];
-    try {
-      const modRes = await pool.query(
-        'SELECT id, is_active FROM farm_iot_modules WHERE farm_id = $1 ORDER BY is_active DESC, id DESC LIMIT 1',
-        [farmId]
-      );
-      modCheckRows = (modRes && modRes.rows) || [];
-    } catch (_) {
-      modCheckRows = [];
-    }
+    const payload = await singleflight.do(cacheKey, async () => {
+      const recheck = await getCache(cacheKey);
+      if (recheck) return deepCleanMojibake(recheck);
+      const readDb = pool.readPool || pool;
 
-    if (modCheckRows.length > 0 && modCheckRows[0].is_active === false) {
-      return res.json(buildEmptyIotResponse(farmId));
-    }
-
-    if (modCheckRows.length > 0 && modCheckRows[0].is_active !== false) {
-      const pulled = await iotPullService.getOrPullFarmIotData(farmId, {
-        forceRefresh: false,
-        appOrigin: getFarmAppOrigin(req),
-        dbPool: pool,
-        redisDel: delCache
-      });
-      if (pulled && pulled.module) {
-        const payload = buildConnectedModuleResponse(farmId, pulled);
-        const pullFailed = Boolean(
-          (pulled.diagnostic && pulled.diagnostic.ok === false)
-          || pulled.module.render_mode === 'NONE'
-          || Boolean(pulled.module.last_error)
+      let modCheckRows = [];
+      try {
+        const modRes = await readDb.query(
+          'SELECT id, is_active FROM farm_iot_modules WHERE farm_id = $1 ORDER BY is_active DESC, id DESC LIMIT 1',
+          [farmId]
         );
-        if (!pullFailed) {
-          const ttlSec = Math.min(300, Math.max(15, Number(pulled.module.poll_interval_sec) || 60));
-          await setCache(cacheKey, payload, ttlSec);
-        }
-        return res.json(payload);
+        modCheckRows = (modRes && modRes.rows) || [];
+      } catch (_) {
+        modCheckRows = [];
       }
-    }
 
-    const result = await pool.query('SELECT * FROM farm_iot_sensors WHERE farm_id = $1', [farmId]);
-    if (!result.rows || result.rows.length === 0) {
-      return res.json(buildEmptyIotResponse(farmId));
-    }
+      if (modCheckRows.length > 0 && modCheckRows[0].is_active === false) {
+        return buildEmptyIotResponse(farmId);
+      }
 
-    const row = result.rows[0];
-    if (row.source_module_id !== null && row.source_module_id !== undefined) {
-      return res.json(buildEmptyIotResponse(farmId));
-    }
-    const rawAir = normalizeSensorBucket(row.air_data);
-    const rawSoil = normalizeSensorBucket(row.soil_data);
-    const rawWater = normalizeSensorBucket(row.water_data);
-    const rawForecast = parseJsonField(row.weather_forecast, []);
-    const rawReadings = parseJsonField(row.normalized_readings, []);
-    const rawMeta = parseJsonField(row.device_meta, null);
+      if (modCheckRows.length > 0 && modCheckRows[0].is_active !== false) {
+        const pulled = await iotPullService.getOrPullFarmIotData(farmId, {
+          forceRefresh: false,
+          appOrigin: getFarmAppOrigin(req),
+          dbPool: pool,
+          redisDel: delCache
+        });
+        if (pulled && pulled.module) {
+          const built = buildConnectedModuleResponse(farmId, pulled);
+          const pullFailed = Boolean(
+            (pulled.diagnostic && pulled.diagnostic.ok === false)
+            || pulled.module.render_mode === 'NONE'
+            || Boolean(pulled.module.last_error)
+          );
+          if (!pullFailed) {
+            const ttlSec = Math.min(300, Math.max(15, Number(pulled.module.poll_interval_sec) || 60));
+            await setCache(cacheKey, built, ttlSec);
+          }
+          return built;
+        }
+      }
 
-    const cleanedForecast = deepCleanMojibake(rawForecast);
-    const cleanedAir = deepCleanMojibake(rawAir);
-    const cleanedSoil = deepCleanMojibake(rawSoil);
-    const cleanedWater = deepCleanMojibake(rawWater);
+      const result = await readDb.query('SELECT * FROM farm_iot_sensors WHERE farm_id = $1', [farmId]);
+      if (!result.rows || result.rows.length === 0) {
+        return buildEmptyIotResponse(farmId);
+      }
 
-    if (JSON.stringify(rawForecast) !== JSON.stringify(cleanedForecast)) {
-      pool.query('UPDATE farm_iot_sensors SET weather_forecast = $1, updated_at = NOW() WHERE farm_id = $2', [JSON.stringify(cleanedForecast), farmId]).catch(() => {});
-    }
+      const row = result.rows[0];
+      if (row.source_module_id !== null && row.source_module_id !== undefined) {
+        return buildEmptyIotResponse(farmId);
+      }
+      const rawAir = normalizeSensorBucket(row.air_data);
+      const rawSoil = normalizeSensorBucket(row.soil_data);
+      const rawWater = normalizeSensorBucket(row.water_data);
+      const rawForecast = parseJsonField(row.weather_forecast, []);
+      const rawReadings = parseJsonField(row.normalized_readings, []);
+      const rawMeta = parseJsonField(row.device_meta, null);
 
-    const payload = {
-      success: true,
-      farm_id: farmId,
-      status: 'CONNECTED',
-      device_connected: true,
-      air_data: cleanedAir,
-      soil_data: cleanedSoil,
-      water_data: cleanedWater,
-      weather_forecast: cleanedForecast,
-      api_page: {
-        attached: false,
-        render_mode: 'TELEMETRY_JSON',
-        page_url: null,
-        iframe_blocked: false,
-        block_reason: null
-      },
-      device_meta: deepCleanMojibake(rawMeta),
-      normalized_readings: Array.isArray(rawReadings) ? deepCleanMojibake(rawReadings) : [],
-      updated_at: row.updated_at
-    };
+      const cleanedForecast = deepCleanMojibake(rawForecast);
+      const cleanedAir = deepCleanMojibake(rawAir);
+      const cleanedSoil = deepCleanMojibake(rawSoil);
+      const cleanedWater = deepCleanMojibake(rawWater);
 
-    await setCache(cacheKey, payload, 300);
+      if (JSON.stringify(rawForecast) !== JSON.stringify(cleanedForecast)) {
+        pool.query('UPDATE farm_iot_sensors SET weather_forecast = $1, updated_at = NOW() WHERE farm_id = $2', [JSON.stringify(cleanedForecast), farmId]).catch(() => {});
+      }
+
+      const built = {
+        success: true,
+        farm_id: farmId,
+        status: 'CONNECTED',
+        device_connected: true,
+        air_data: cleanedAir,
+        soil_data: cleanedSoil,
+        water_data: cleanedWater,
+        weather_forecast: cleanedForecast,
+        api_page: {
+          attached: false,
+          render_mode: 'TELEMETRY_JSON',
+          page_url: null,
+          iframe_blocked: false,
+          block_reason: null
+        },
+        device_meta: deepCleanMojibake(rawMeta),
+        normalized_readings: Array.isArray(rawReadings) ? deepCleanMojibake(rawReadings) : [],
+        updated_at: row.updated_at
+      };
+
+      await setCache(cacheKey, built, 300);
+      return built;
+    });
     res.json(payload);
   } catch (err) {
     console.error('Error fetching farm IoT data:', err);

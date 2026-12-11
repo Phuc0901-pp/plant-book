@@ -17,10 +17,11 @@ router.get('/telemetry-status', auth, async (req, res) => {
       return res.status(400).json({ error: 'farm_id không hợp lệ.' });
     }
 
+    const readDb = pool.readPool || pool;
     let farmIds = [];
     if (farmIdParam) {
       if (!isAdmin) {
-        const accessRes = await pool.query(
+        const accessRes = await readDb.query(
           'SELECT f.id FROM farms f LEFT JOIN users u ON u.id = $2 WHERE f.id = $1 AND (f.is_deleted IS NOT TRUE) AND (f.user_id = $2 OR u.farm_id = f.id)',
           [farmIdParam, userId]
         );
@@ -30,7 +31,7 @@ router.get('/telemetry-status', auth, async (req, res) => {
       }
       farmIds = [farmIdParam];
     } else if (!isAdmin) {
-      const farmsRes = await pool.query(
+      const farmsRes = await readDb.query(
         'SELECT DISTINCT f.id FROM farms f LEFT JOIN users u ON u.id = $1 WHERE (f.is_deleted IS NOT TRUE) AND (f.user_id = $1 OR f.id = u.farm_id)',
         [userId]
       );
@@ -40,20 +41,20 @@ router.get('/telemetry-status', auth, async (req, res) => {
     let devicesRows = [];
     let sensorsRows = [];
     if (isAdmin && !farmIdParam) {
-      const devRes = await pool.query(
+      const devRes = await readDb.query(
         'SELECT id, name, device_type, status, farm_id, last_connection, last_seen, battery_level FROM devices ORDER BY last_seen DESC NULLS LAST, id DESC LIMIT 50'
       );
-      const senRes = await pool.query(
+      const senRes = await readDb.query(
         'SELECT farm_id, air_data, soil_data, water_data, weather_forecast, updated_at FROM farm_iot_sensors ORDER BY updated_at DESC NULLS LAST LIMIT 50'
       );
       devicesRows = devRes.rows;
       sensorsRows = senRes.rows;
     } else if (farmIds.length > 0) {
-      const devRes = await pool.query(
+      const devRes = await readDb.query(
         'SELECT id, name, device_type, status, farm_id, last_connection, last_seen, battery_level FROM devices WHERE farm_id = ANY($1::int[]) ORDER BY last_seen DESC NULLS LAST, id DESC',
         [farmIds]
       );
-      const senRes = await pool.query(
+      const senRes = await readDb.query(
         'SELECT farm_id, air_data, soil_data, water_data, weather_forecast, updated_at FROM farm_iot_sensors WHERE farm_id = ANY($1::int[]) ORDER BY updated_at DESC NULLS LAST',
         [farmIds]
       );

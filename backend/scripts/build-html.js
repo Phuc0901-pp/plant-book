@@ -11,7 +11,17 @@ const USER_LAZY_MODALS = [
   'field-tagging-modal.html',
   'farm-modals.html',
   'reorder-gps-modal.html',
-  'pro-modal.html'
+  'pro-modal.html',
+  'care-modal.html',
+  'supply-modals.html',
+  'nfc-modal.html',
+  'nfc-inventory-modal.html'
+];
+const USER_LAZY_VIEWS = [
+  'supplies.html',
+  'logs.html',
+  'guide.html',
+  'profile.html'
 ];
 
 function stripHtmlComments(html) {
@@ -165,19 +175,25 @@ function buildAdminHtml(config, hashCache = new Map()) {
 
 function buildUserFragments(config, hashCache = new Map()) {
   const outDir = path.join(FRONTEND_DIR, 'user/fragments');
+  const viewOutDir = path.join(outDir, 'views');
   fs.mkdirSync(outDir, { recursive: true });
+  fs.mkdirSync(viewOutDir, { recursive: true });
   const built = [];
-  for (const name of USER_LAZY_MODALS) {
-    const srcPath = path.join(FRONTEND_DIR, 'user/src/modals', name);
-    if (!fs.existsSync(srcPath)) continue;
-    let html = fs.readFileSync(srcPath, 'utf8');
-    html = applyPlaceholders(html, config);
-    html = injectContentHashes(html, config, FRONTEND_DIR, hashCache);
-    html = stripHtmlComments(html);
-    html = normalizeHtmlOutput(html);
-    fs.writeFileSync(path.join(outDir, name), html, 'utf8');
-    built.push(name);
-  }
+  const emit = (srcDir, targetDir, list) => {
+    for (const name of list) {
+      const srcPath = path.join(FRONTEND_DIR, srcDir, name);
+      if (!fs.existsSync(srcPath)) continue;
+      let html = fs.readFileSync(srcPath, 'utf8');
+      html = applyPlaceholders(html, config);
+      html = injectContentHashes(html, config, FRONTEND_DIR, hashCache);
+      html = stripHtmlComments(html);
+      html = normalizeHtmlOutput(html);
+      fs.writeFileSync(path.join(targetDir, name), html, 'utf8');
+      built.push(name);
+    }
+  };
+  emit('user/src/modals', outDir, USER_LAZY_MODALS);
+  emit('user/src/views', viewOutDir, USER_LAZY_VIEWS);
   return built;
 }
 
@@ -236,6 +252,7 @@ module.exports = {
   buildUserHtml,
   buildUserFragments,
   USER_LAZY_MODALS,
+  USER_LAZY_VIEWS,
   stripHtmlComments,
   hashPublicHtmlFiles,
   resolveIncludes,

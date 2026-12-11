@@ -3,7 +3,6 @@ import 'package:intl/intl.dart';
 import '../../utils/theme.dart';
 import '../../services/cache_service.dart';
 import '../../services/offline_sync_service.dart';
-import '../../components/loading_indicator.dart';
 
 class OfflineManagerPage extends StatefulWidget {
   const OfflineManagerPage({super.key});
@@ -18,7 +17,6 @@ class _OfflineManagerPageState extends State<OfflineManagerPage> {
 
   bool _isLoading = false;
   bool _isSyncing = false;
-  String? _statusMessage;
   double _syncProgress = 0.0;
   String _syncProgressText = '';
 
@@ -35,7 +33,6 @@ class _OfflineManagerPageState extends State<OfflineManagerPage> {
   Future<void> _downloadAllData() async {
     setState(() {
       _isLoading = true;
-      _statusMessage = 'Đang tải toàn bộ dữ liệu nông hộ về máy...';
     });
 
     final res = await _syncService.downloadAllForOffline();
@@ -43,7 +40,6 @@ class _OfflineManagerPageState extends State<OfflineManagerPage> {
     if (mounted) {
       setState(() {
         _isLoading = false;
-        _statusMessage = res['message'] as String;
       });
 
       ScaffoldMessenger.of(context).showSnackBar(
@@ -91,7 +87,6 @@ class _OfflineManagerPageState extends State<OfflineManagerPage> {
     if (mounted) {
       setState(() {
         _isSyncing = false;
-        _statusMessage = res['message'] as String;
       });
 
       ScaffoldMessenger.of(context).showSnackBar(

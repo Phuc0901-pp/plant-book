@@ -919,59 +919,17 @@ window.switchFarmSubtab = switchFarmSubtab;
 
 export function getActiveFarmId() { return _activeFarmId; }
 export { selectSoilDepth, refreshIoTDemoData, fetchLiveOpenMeteoForecast, renderUser24HourHourlySection, selectUserHourlyForecastDay, renderIoTDemoData, stopIoTAutoRefresh } from './plants-iot-weather.js';
-let _userAudioCtx = null;
 function getUserAudioContext() {
-  if (!_userAudioCtx) {
-    const AudioContextClass = window.AudioContext || window.webkitAudioContext;
-    if (AudioContextClass) _userAudioCtx = new AudioContextClass();
-  }
-  if (_userAudioCtx && _userAudioCtx.state === 'suspended') {
-    _userAudioCtx.resume();
-  }
-  return _userAudioCtx;
+  return window.PBPlantsProfile.getUserAudioContext();
 }
 
 export function playUserSuccessDing() {
-  const soundEnabled = document.getElementById('nfc-inv-sound-toggle')?.checked ?? true;
-  if (!soundEnabled) return;
-  try {
-    const ctx = getUserAudioContext();
-    if (!ctx) return;
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    osc.type = 'sine';
-    osc.frequency.setValueAtTime(880, ctx.currentTime);
-    osc.frequency.exponentialRampToValueAtTime(1760, ctx.currentTime + 0.15);
-    gain.gain.setValueAtTime(0.3, ctx.currentTime);
-    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.35);
-    osc.connect(gain);
-    gain.connect(ctx.destination);
-    osc.start(ctx.currentTime);
-    osc.stop(ctx.currentTime + 0.35);
-  } catch (_) {}
+  return window.PBPlantsProfile.playUserSuccessDing();
 }
 window.playUserSuccessDing = playUserSuccessDing;
 
 export function playUserDuplicateBeep() {
-  const soundEnabled = document.getElementById('nfc-inv-sound-toggle')?.checked ?? true;
-  if (navigator.vibrate) {
-    try { navigator.vibrate([100, 50, 100]); } catch (_) {}
-  }
-  if (!soundEnabled) return;
-  try {
-    const ctx = getUserAudioContext();
-    if (!ctx) return;
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    osc.type = 'sawtooth';
-    osc.frequency.setValueAtTime(300, ctx.currentTime);
-    gain.gain.setValueAtTime(0.4, ctx.currentTime);
-    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.25);
-    osc.connect(gain);
-    gain.connect(ctx.destination);
-    osc.start(ctx.currentTime);
-    osc.stop(ctx.currentTime + 0.25);
-  } catch (_) {}
+  return window.PBPlantsProfile.playUserDuplicateBeep();
 }
 window.playUserDuplicateBeep = playUserDuplicateBeep;
 
@@ -1067,78 +1025,7 @@ window.loadUserNfcInventoryData = loadUserNfcInventoryData;
 function renderUserNfcInventoryTable(tags) {
   const tbody = document.getElementById('nfc-inventory-table-body');
   if (!tbody) return;
-
-  if (!tags || tags.length === 0) {
-    tbody.innerHTML = `
-      <tr>
-        <td colspan="5" style="text-align:center; padding:38px 20px; color:#94a3b8;">
-          <i data-lucide="cpu" class="lucide-sm" style="font-size:32px; margin-bottom:10px; display:inline-block; color:#cbd5e1;"></i>
-          <p style="margin:0 0 6px 0; font-weight:800; font-size:14px; color:#475569;">Trang trại này hiện chưa có thẻ NFC nào.</p>
-          <small style="color:#94a3b8;">Ban Quản Trị / Kỹ Thuật Viên sẽ cấp và phân bổ thẻ NFC vào kho trang trại của bạn.</small>
-        </td>
-      </tr>`;
-    return;
-  }
-
-  tbody.innerHTML = tags.map((t, idx) => {
-    const isAssigned = t.status === 'assigned';
-    const statusPill = isAssigned
-      ? `<span style="background:#e0f2fe; color:#0369a1; border:1px solid #bae6fd; font-size:11.5px; font-weight:800; padding:4px 10px; border-radius:12px; display:inline-flex; align-items:center; gap:5px;"><i data-lucide="link" class="lucide-sm"></i> Đã gán cây</span>`
-      : `<span style="background:#dcfce7; color:#15803d; border:1px solid #86efac; font-size:11.5px; font-weight:800; padding:4px 10px; border-radius:12px; display:inline-flex; align-items:center; gap:5px;"><i data-lucide="check" class="lucide-sm"></i> Sẵn sàng gán</span>`;
-
-    let plantInfo = `<span style="color:#94a3b8; font-style:italic; display:inline-flex; align-items:center; gap:5px;"><i data-lucide="clock" class="lucide-sm"></i> — Sẵn sàng gán —</span>`;
-    if (isAssigned && (t.tree_code || t.plant_id)) {
-      const treeCodeText = t.tree_code ? `Cây #${t.tree_code}` : `Cây #${t.plant_id}`;
-      const plantTypeDesc = t.plant_variety ? `${t.plant_type || 'Cây'} (${t.plant_variety})` : (t.plant_type || 'Cây trồng');
-      const hasGps = t.latitude != null && t.longitude != null && !isNaN(Number(t.latitude)) && !isNaN(Number(t.longitude)) && (Number(t.latitude) !== 0 || Number(t.longitude) !== 0);
-      const gpsLat = hasGps ? Number(t.latitude).toFixed(6) : null;
-      const gpsLng = hasGps ? Number(t.longitude).toFixed(6) : null;
-      const locationText = t.location || (t.plant_data && (t.plant_data.tag_position || t.plant_data.location)) || '';
-
-      plantInfo = `
-        <div style="display:flex; flex-direction:column; gap:2px;">
-          <div>
-            <strong style="color:#0f172a; font-size:13px; display:inline-flex; align-items:center; gap:4px;"><i data-lucide="sprout" class="lucide-xs" style="color:#059669;"></i> ${esc(treeCodeText)}</strong>
-            <span style="font-size:11.5px; color:#64748b; font-weight:600;">${esc(plantTypeDesc)}</span>
-          </div>
-          ${hasGps ? `
-            <div style="display:inline-flex; align-items:center; gap:4px; font-size:11px; color:#047857; font-weight:700;">
-              <i data-lucide="map-pin" class="lucide-sm" style="color:#059669;"></i> ${gpsLat}, ${gpsLng}
-              <a href="https://www.google.com/maps?q=${gpsLat},${gpsLng}" target="_blank" title="Mở bản đồ Google Maps" style="color:#2563eb; text-decoration:none; margin-left:3px;">
-                <i data-lucide="external-link" class="lucide-sm"></i> Bản đồ
-              </a>
-            </div>
-          ` : `
-            <span style="color:#d97706; font-size:11px;"><i data-lucide="alert-circle" class="lucide-sm"></i> Chưa lấy tọa độ GPS</span>
-          `}
-          ${locationText ? `
-            <div style="color:#64748b; font-size:11px;">
-              <i data-lucide="tag" class="lucide-sm"></i> ${esc(locationText)}
-            </div>
-          ` : ''}
-        </div>
-      `;
-    }
-
-    const timeStr = t.scanned_at ? new Date(t.scanned_at).toLocaleString('vi-VN') : '—';
-
-    return `
-      <tr style="border-bottom:1px solid #f1f5f9;">
-        <td style="padding:12px 14px; text-align:center; font-weight:800; color:#64748b;">${idx + 1}</td>
-        <td style="padding:12px 14px;">
-          <div style="display:flex; align-items:center; gap:8px;">
-            <code style="font-size:13px; font-weight:800; color:#065f46; background:#ecfdf5; border:1px solid #a7f3d0; padding:4px 10px; border-radius:6px; font-family:monospace;">${esc(t.nfc_uid)}</code>
-            <button type="button" onclick="navigator.clipboard.writeText('${esc(t.nfc_uid)}'); if(window.toast) window.toast('Đã copy mã UID: ${esc(t.nfc_uid)}');" title="Sao chép UID" style="border:none; background:transparent; color:#64748b; cursor:pointer; font-size:13px; padding:2px 4px;">
-              <i data-lucide="copy" class="lucide-sm"></i>
-            </button>
-          </div>
-        </td>
-        <td style="padding:12px 14px; text-align:center;">${statusPill}</td>
-        <td style="padding:12px 14px;">${plantInfo}</td>
-        <td style="padding:12px 14px; font-size:12.5px; color:#64748b; font-weight:600;">${timeStr}</td>
-      </tr>
-    `;
-  }).join('');
+  tbody.innerHTML = window.PBPlantsProfile.buildNfcInventoryRowsHtml(tags, esc);
 }
 
 export async function exportFarmerNfcCsv() {
@@ -1912,61 +1799,7 @@ export function toggleUserPlantCreateMode(mode) {
 window.toggleUserPlantCreateMode = toggleUserPlantCreateMode;
 
 export function updateUserRangePreview() {
-  if (_userPlantCreateMode !== 'range') return;
-  const prefix = (document.getElementById('user-plant-range-prefix')?.value || '').trim();
-  const rawStart = document.getElementById('user-plant-range-start')?.value;
-  const rawEnd = document.getElementById('user-plant-range-end')?.value;
-  const padZeros = document.getElementById('user-plant-range-pad-zeros')?.checked;
-  const previewEl = document.getElementById('user-plant-range-preview-text');
-  const btnText = document.getElementById('user-plant-save-btn-text');
-
-  const start = parseInt(rawStart, 10);
-  const end = parseInt(rawEnd, 10);
-
-  if (isNaN(start) || isNaN(end)) {
-    if (previewEl) {
-      previewEl.innerHTML = '<span style="display:inline-flex; align-items:center; gap:4px;"><i data-lucide="info" class="lucide-xs"></i> Nhập số bắt đầu và số kết thúc để xem trước danh sách cây.</span>';
-      if (window.lucide) { try { lucide.createIcons(); } catch (_) {} }
-    }
-    if (btnText) btnText.textContent = 'Tạo Cây Hàng Loạt';
-    return;
-  }
-
-  if (start > end) {
-    if (previewEl) {
-      previewEl.innerHTML = '<span style="color:#dc2626; font-weight:800; display:inline-flex; align-items:center; gap:4px;"><i data-lucide="alert-circle" class="lucide-xs"></i> Số bắt đầu phải nhỏ hơn hoặc bằng số kết thúc!</span>';
-      if (window.lucide) { try { lucide.createIcons(); } catch (_) {} }
-    }
-    if (btnText) btnText.textContent = 'Tạo Cây Hàng Loạt';
-    return;
-  }
-
-  const count = end - start + 1;
-  if (count > 500) {
-    if (previewEl) {
-      previewEl.innerHTML = `<span style="color:#dc2626; font-weight:800; display:inline-flex; align-items:center; gap:4px;"><i data-lucide="alert-triangle" class="lucide-xs"></i> Số lượng ${count} cây vượt quá giới hạn 500 cây mỗi lần!</span>`;
-      if (window.lucide) { try { lucide.createIcons(); } catch (_) {} }
-    }
-    return;
-  }
-
-  const padLen = padZeros ? Math.max(String(rawStart).length, String(rawEnd).length) : 0;
-  const formatNum = (num) => padLen > 1 ? String(num).padStart(padLen, '0') : String(num);
-
-  const firstCode = `${prefix}${formatNum(start)}`;
-  const lastCode = `${prefix}${formatNum(end)}`;
-  const secondCode = count > 2 ? `${prefix}${formatNum(start + 1)}` : '';
-
-  let previewStr = `<span style="display:inline-flex; align-items:center; gap:4px;"><i data-lucide="check-circle-2" class="lucide-xs" style="color:#059669;"></i> Sẽ tạo <strong>${count} cây</strong>: <code>${esc(firstCode)}</code></span>`;
-  if (secondCode) previewStr += `, <code>${esc(secondCode)}</code>`;
-  if (count > 3) previewStr += `, ...`;
-  if (count > 1) previewStr += `, <code>${esc(lastCode)}</code>`;
-
-  if (previewEl) {
-    previewEl.innerHTML = previewStr;
-    if (window.lucide) { try { lucide.createIcons(); } catch (_) {} }
-  }
-  if (btnText) btnText.textContent = `Tạo ${count} Cây Hàng Loạt`;
+  window.PBPlantsCreate.updateUserRangePreviewDom(_userPlantCreateMode, esc);
 }
 window.updateUserRangePreview = updateUserRangePreview;
 
@@ -2484,107 +2317,27 @@ export function closeUserCreatePlantModal() {
 window.closeUserCreatePlantModal = closeUserCreatePlantModal;
 
 export function togglePastDiseaseChip(btn, diseaseName) {
-  if (!btn) return;
-  const isBatch = btn.closest('#batch-past-disease-chips-container') !== null;
-  const container = isBatch ? document.getElementById('batch-past-disease-chips-container') : document.getElementById('past-disease-chips-container');
-  const customWrap = isBatch ? document.getElementById('user-batch-custom-disease-wrap') : document.getElementById('user-plant-custom-disease-wrap');
-
-  if (diseaseName === 'Chưa từng nhiễm bệnh') {
-    if (container) {
-      container.querySelectorAll('.past-disease-chip').forEach(chip => {
-        if (chip !== btn) chip.classList.remove('active');
-      });
-    }
-    btn.classList.toggle('active');
-    if (customWrap) customWrap.style.display = 'none';
-    return;
-  }
-
-  if (container) {
-    const healthyChip = Array.from(container.querySelectorAll('.past-disease-chip'))
-      .find(c => c.textContent.includes('Chưa từng nhiễm bệnh'));
-    if (healthyChip) healthyChip.classList.remove('active');
-  }
-
-  btn.classList.toggle('active');
-
-  if (diseaseName === 'Bệnh khác') {
-    if (customWrap) {
-      customWrap.style.display = btn.classList.contains('active') ? 'block' : 'none';
-      if (btn.classList.contains('active')) {
-        const inp = isBatch ? document.getElementById('user-batch-custom-past-disease') : document.getElementById('user-plant-custom-past-disease');
-        if (inp) inp.focus();
-      }
-    }
-  }
+  window.PBPlantsCreate.togglePastDiseaseChip(btn, diseaseName);
 }
 window.togglePastDiseaseChip = togglePastDiseaseChip;
 
 export function getSelectedPastDiseases() {
-  const container = document.getElementById('past-disease-chips-container');
-  if (!container) return [];
-  const selected = [];
-  container.querySelectorAll('.past-disease-chip.active').forEach(chip => {
-    const text = chip.querySelector('span')?.textContent?.trim() || chip.textContent.trim();
-    if (text === 'Bệnh khác...') {
-      const customVal = (document.getElementById('user-plant-custom-past-disease')?.value || '').trim();
-      if (customVal) selected.push(customVal);
-    } else if (text) {
-      selected.push(text);
-    }
-  });
-  return selected;
+  return window.PBPlantsCreate.getSelectedPastDiseases();
 }
 window.getSelectedPastDiseases = getSelectedPastDiseases;
 
 export function getSelectedBatchPastDiseases() {
-  const container = document.getElementById('batch-past-disease-chips-container');
-  if (!container) return [];
-  const selected = [];
-  container.querySelectorAll('.past-disease-chip.active').forEach(chip => {
-    const text = chip.querySelector('span')?.textContent?.trim() || chip.textContent.trim();
-    if (text === 'Bệnh khác...') {
-      const customVal = (document.getElementById('user-batch-custom-past-disease')?.value || '').trim();
-      if (customVal) selected.push(customVal);
-    } else if (text) {
-      selected.push(text);
-    }
-  });
-  return selected;
+  return window.PBPlantsCreate.getSelectedBatchPastDiseases();
 }
 window.getSelectedBatchPastDiseases = getSelectedBatchPastDiseases;
 
 export function resetPastDiseaseChips() {
-  const container = document.getElementById('past-disease-chips-container');
-  if (container) {
-    container.querySelectorAll('.past-disease-chip').forEach(chip => chip.classList.remove('active'));
-  }
-  const customWrap = document.getElementById('user-plant-custom-disease-wrap');
-  if (customWrap) customWrap.style.display = 'none';
-  const customInp = document.getElementById('user-plant-custom-past-disease');
-  if (customInp) customInp.value = '';
-  const yieldInp = document.getElementById('user-plant-initial-yield');
-  if (yieldInp) yieldInp.value = '';
+  window.PBPlantsCreate.resetPastDiseaseChips();
 }
 window.resetPastDiseaseChips = resetPastDiseaseChips;
 
 export function resetBatchPastDiseaseChips() {
-  const container = document.getElementById('batch-past-disease-chips-container');
-  if (container) {
-    container.querySelectorAll('.past-disease-chip').forEach(chip => chip.classList.remove('active'));
-  }
-  const customWrap = document.getElementById('user-batch-custom-disease-wrap');
-  if (customWrap) customWrap.style.display = 'none';
-  const customInp = document.getElementById('user-batch-custom-past-disease');
-  if (customInp) customInp.value = '';
-  const dateInp = document.getElementById('user-batch-planting-date');
-  if (dateInp) dateInp.value = '';
-  const ageInp = document.getElementById('user-batch-plant-age');
-  if (ageInp) ageInp.value = '';
-  const healthInp = document.getElementById('user-batch-health');
-  if (healthInp) healthInp.value = 'Tốt';
-  const yieldInp = document.getElementById('user-batch-initial-yield');
-  if (yieldInp) yieldInp.value = '';
+  window.PBPlantsCreate.resetBatchPastDiseaseChips();
 }
 window.resetBatchPastDiseaseChips = resetBatchPastDiseaseChips;
 

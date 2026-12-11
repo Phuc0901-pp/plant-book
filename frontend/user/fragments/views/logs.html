@@ -1,0 +1,391 @@
+<div class="page-section" id="page-logs">
+        <div class="royal-page-header">
+          <div style="position:relative; z-index:1;">
+            <div style="font-size:11px; color:#059669; font-weight:800; letter-spacing:0.6px; text-transform:uppercase; margin-bottom:4px; display:inline-flex; align-items:center; gap:6px; background:#ecfdf5; border:1px solid #a7f3d0; padding:2px 8px; border-radius:6px;">
+              <i data-lucide="book-open" class="lucide-sm" style="color:#059669;"></i> Sổ Ghi Chép Canh Tác Điện Tử
+            </div>
+            <h2 style="font-size:20px; font-weight:800; color:#064e3b; margin:4px 0 0 0; letter-spacing:-0.2px; display:flex; align-items:center; gap:8px;">
+              <i data-lucide="history" class="lucide-sm" style="color:#059669;"></i> Lịch Sử Hoạt Động Canh Tác
+            </h2>
+            <p style="margin:3px 0 0 0; font-size:13px; color:#64748b; line-height:1.4;">
+              Theo dõi toàn bộ nhật ký chăm sóc, bón phân, phun thuốc, thu hoạch và điều trị sâu bệnh của nông trại.
+            </p>
+          </div>
+
+          <div style="position:relative; z-index:1; display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
+            <button type="button" class="royal-pill-btn" id="btn-open-report-library" onclick="openUserReportLibraryModal()" style="border-color:#bae6fd; background:#f0f9ff; color:#0369a1 !important;" title="Xem và quản lý các báo cáo đã lưu trong thư viện ứng dụng">
+              <i data-lucide="folder-open" class="lucide-sm" style="color:#0284c7;"></i> Thư viện Báo cáo <span id="report-library-count-badge" style="background:#0284c7; color:#ffffff; font-size:11px; font-weight:800; padding:1px 7px; border-radius:999px; display:none;">0</span>
+            </button>
+            <button type="button" class="royal-pill-btn" id="btn-open-user-export-logs" onclick="openUserExportLogsModal()" style="border-color:#a7f3d0; background:#ecfdf5; color:#065f46 !important;" title="Xuất báo cáo & sổ nhật ký canh tác điện tử chuẩn VietGAP / Excel">
+              <i data-lucide="file-spreadsheet" class="lucide-sm" style="color:#059669;"></i> Xuất Báo Cáo / Excel
+            </button>
+            <button type="button" class="royal-pill-btn" id="btn-open-selective-log-delete" onclick="openSelectiveDeleteModal()" style="border-color:#fecaca; background:#fff1f2; color:#dc2626 !important;" title="Mở bộ lọc xóa mềm chọn lọc theo ngày, hoạt động, cây...">
+              <i data-lucide="trash-2" class="lucide-sm" style="color:#dc2626;"></i> Xóa chọn lọc
+            </button>
+          </div>
+        </div>
+
+        <div id="logs-role-scope-banner" style="display:none; margin-bottom:16px; padding:12px 18px; border-radius:14px; background:#f0f9ff; border:1px solid #bae6fd; color:#0369a1; font-size:13px; align-items:center; justify-content:space-between; box-shadow:0 2px 8px rgba(2,132,199,0.06);"></div>
+
+        <div class="card" style="border-radius:18px; border:1px solid #e2e8f0; box-shadow:0 4px 20px rgba(0,0,0,0.04); overflow:hidden;">
+          <div class="search-bar" style="display:flex; gap:10px; padding: 14px 18px; border-bottom:1px solid #e2e8f0; flex-wrap: wrap; align-items: center; background:#f8fafc;">
+            <input type="text" id="user-log-search" placeholder="Tìm mã cây, ghi chú, phân bón/thuốc..." oninput="filterUserLogs()" style="flex:2; min-width: 180px; padding:9px 14px; border:1.5px solid var(--gray-200); border-radius:10px; font-size:13px; outline:none; background:#ffffff;">
+
+            <select id="user-log-filter-farm" onchange="filterUserLogs()" style="flex:1; min-width: 140px; padding:9px 12px; border:1.5px solid var(--gray-200); border-radius:10px; font-size:13px; background:#fff; outline:none;">
+              <option value="all">Tất cả trang trại</option>
+            </select>
+
+            <select id="user-log-filter-type" onchange="filterUserLogs()" style="flex:1; min-width: 130px; padding:9px 12px; border:1.5px solid var(--gray-200); border-radius:10px; font-size:13px; background:#fff; outline:none;">
+              <option value="all">Tất cả hoạt động</option>
+              <option value="Tưới nước">Tưới nước</option>
+              <option value="Bón phân">Bón phân</option>
+              <option value="Phun thuốc">Phun thuốc BVTV</option>
+              <option value="Nhân công">Thuê nhân công (Cắt tỉa / Làm cỏ...)</option>
+              <option value="Kiểm toán quả">Kiểm toán quả (Đậu quả → Quả non → Quả chín)</option>
+              <option value="Bệnh cây">Bệnh cây &amp; Dịch hại</option>
+              <option value="Thu hoạch">Thu hoạch</option>
+            </select>
+
+            <select id="user-log-sort-by" onchange="filterUserLogs()" style="flex:1; min-width: 150px; padding:9px 12px; border:1.5px solid var(--gray-200); border-radius:10px; font-size:13px; background:#fff; outline:none; font-weight:600; color:#1e293b;">
+              <option value="date_desc">Mới nhất</option>
+              <option value="date_asc">Cũ nhất</option>
+              <option value="disease_first">Ưu tiên Cây bệnh</option>
+              <option value="plant_asc">Theo Mã cây (1 - n)</option>
+              <option value="activity_asc">Theo loại Hoạt động</option>
+            </select>
+
+            <button type="button" id="user-log-disease-toggle" onclick="toggleDiseaseOnlyFilter()" style="padding:9px 14px; border-radius:10px; border:1.5px solid #fca5a5; background:#fff1f2; color:#dc2626; font-size:12.5px; font-weight:700; cursor:pointer; display:flex; align-items:center; gap:6px;">
+              <i data-lucide="shield-alert" class="lucide-sm"></i> Chỉ Cây bệnh
+            </button>
+
+            <button type="button" id="btn-user-quick-export-csv" onclick="openUserExportLogsModal('csv')" style="padding:9px 14px; border-radius:10px; border:1.5px solid #a7f3d0; background:#f0fdf4; color:#047857; font-size:12.5px; font-weight:700; cursor:pointer; display:flex; align-items:center; gap:6px;" title="Chọn hạng mục canh tác và xuất file Excel chuẩn VietGAP / GlobalG.A.P.">
+              <i data-lucide="download" class="lucide-sm" style="color:#059669;"></i> Xuất Excel
+            </button>
+
+            <button type="button" id="btn-toggle-batch-log-mode" onclick="toggleBatchSelectMode()" style="padding:9px 14px; border-radius:10px; border:1.5px solid #cbd5e1; background:#ffffff; color:#334155; font-size:12.5px; font-weight:700; cursor:pointer; display:flex; align-items:center; gap:6px;" title="Bật chế độ tick chọn nhiều dòng để xóa hàng loạt">
+              <i data-lucide="check-square" class="lucide-sm" style="color:#0284c7;"></i> Chọn nhiều
+            </button>
+          </div>
+
+          <div id="user-logs-batch-action-bar" style="display:none; background:linear-gradient(135deg, #0f172a, #1e293b); color:#ffffff; padding:12px 18px; margin:0 16px 14px; border-radius:12px; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; box-shadow:0 6px 20px rgba(0,0,0,0.15);">
+            <div style="display:flex; align-items:center; gap:10px; font-size:13.5px; font-weight:700;">
+              <i data-lucide="clipboard-check" class="lucide-sm" style="color:#10b981; font-size:16px;"></i>
+              <span>Đã chọn: <strong id="user-logs-selected-count" style="color:#38bdf8; font-size:15px;">0</strong> nhật ký</span>
+            </div>
+            <div style="display:flex; align-items:center; gap:8px;">
+              <button type="button" class="btn btn-secondary btn-sm" onclick="clearAllLogSelection()" style="font-size:12px; background:rgba(255,255,255,0.15); border:1px solid rgba(255,255,255,0.25); color:#ffffff; padding:6px 12px; border-radius:8px;">
+                Bỏ chọn
+              </button>
+              <button type="button" class="btn btn-danger btn-sm" id="btn-delete-batch-selected" onclick="deleteSelectedBatchLogs()" style="font-size:12px; font-weight:800; background:#dc2626; border:none; padding:7px 14px; border-radius:8px; display:inline-flex; align-items:center; gap:6px;">
+                <i data-lucide="trash-2" class="lucide-sm"></i> Xóa mục đã chọn (<span id="user-logs-btn-del-count">0</span>)
+              </button>
+              <button type="button" onclick="toggleBatchSelectMode(false)" style="background:transparent; border:none; color:#94a3b8; cursor:pointer; font-size:16px; padding:4px;" title="Thoát chế độ chọn nhiều">
+                <i data-lucide="x" class="lucide-sm"></i>
+              </button>
+            </div>
+          </div>
+
+          <div id="user-logs-grouped-container" style="padding:16px; display:flex; flex-direction:column; gap:18px;">
+            <div class="empty-state" style="padding:40px; text-align:center;"><i data-lucide="loader-2" class="lucide-spin lucide-sm"></i> Đang tải nhật ký canh tác...</div>
+          </div>
+
+          <div id="user-logs-pagination" style="display:flex; justify-content:space-between; align-items:center; padding:12px 16px; border-top:1px solid #e2e8f0; background:#f8fafc; flex-wrap:wrap; gap:10px;">
+          </div>
+        </div>
+      </div>
+
+      <div id="selective-log-delete-modal" class="modal-overlay" style="display:none;" onclick="if(event.target===this)closeSelectiveDeleteModal()">
+        <div class="modal" style="background:#ffffff; border-radius:20px; max-width:580px; width:100%; box-shadow:0 25px 50px -12px rgba(0,0,0,0.25); border:1px solid #e2e8f0; overflow:hidden; animation:modalFadeIn 0.25s ease;">
+
+          <div style="background:linear-gradient(135deg, #1e293b, #0f172a); color:#ffffff; padding:18px 24px; display:flex; justify-content:space-between; align-items:center;">
+            <div style="display:flex; align-items:center; gap:12px;">
+              <div style="width:40px; height:40px; border-radius:10px; background:rgba(220,38,38,0.2); border:1px solid rgba(220,38,38,0.4); display:flex; align-items:center; justify-content:center; font-size:18px; color:#f87171;">
+                <i data-lucide="trash-2" class="lucide-sm"></i>
+              </div>
+              <div>
+                <h3 style="margin:0; font-size:16.5px; font-weight:800; color:#ffffff;">Xóa Dữ Liệu Canh Tác Chọn Lọc</h3>
+                <div style="font-size:12px; color:#94a3b8; margin-top:2px;">Cơ chế Xóa Mềm an toàn · Có thể khôi phục tại Lịch sử biến động</div>
+              </div>
+            </div>
+            <button type="button" class="modal-close" onclick="closeSelectiveDeleteModal()" aria-label="Đóng" title="Đóng">
+              <i data-lucide="x"></i>
+            </button>
+          </div>
+
+          <div style="padding:22px 24px; display:flex; flex-direction:column; gap:16px; max-height:75vh; overflow-y:auto;">
+
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px;">
+              <div>
+                <label style="display:block; font-size:12px; font-weight:700; color:#475569; margin-bottom:6px;"><i data-lucide="map-pin" class="lucide-xs"></i> Trang trại:</label>
+                <select id="modal-del-farm" onchange="onModalDelFarmChange()" style="width:100%; padding:9px 12px; border:1.5px solid #cbd5e1; border-radius:10px; font-size:13px; font-weight:600; outline:none; background:#ffffff;">
+                  <option value="all">Tất cả trang trại</option>
+                </select>
+              </div>
+
+              <div>
+                <label style="display:block; font-size:12px; font-weight:700; color:#475569; margin-bottom:6px;"><i data-lucide="sprout" class="lucide-xs"></i> Cây trồng:</label>
+                <select id="modal-del-plant" onchange="previewSelectiveDelete()" style="width:100%; padding:9px 12px; border:1.5px solid #cbd5e1; border-radius:10px; font-size:13px; font-weight:600; outline:none; background:#ffffff;">
+                  <option value="all">Tất cả cây trồng</option>
+                </select>
+              </div>
+            </div>
+
+            <div>
+              <label style="display:block; font-size:12px; font-weight:700; color:#475569; margin-bottom:6px;"><i data-lucide="activity" class="lucide-xs"></i> Loại hoạt động canh tác:</label>
+              <select id="modal-del-type" onchange="previewSelectiveDelete()" style="width:100%; padding:9px 12px; border:1.5px solid #cbd5e1; border-radius:10px; font-size:13px; font-weight:600; outline:none; background:#ffffff;">
+                <option value="all">Tất cả loại hoạt động</option>
+                <option value="Tưới nước">Tưới nước</option>
+                <option value="Bón phân">Bón phân</option>
+                <option value="Phun thuốc">Phun thuốc BVTV</option>
+                <option value="Nhân công">Thuê nhân công (Cắt tỉa / Làm cỏ...)</option>
+                <option value="Kiểm toán quả">Kiểm toán quả (Đậu quả → Quả non → Quả chín)</option>
+                <option value="Bệnh cây">Bệnh cây &amp; Dịch hại</option>
+                <option value="Thu hoạch">Thu hoạch</option>
+              </select>
+            </div>
+
+            <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:12px; padding:14px;">
+              <label style="display:block; font-size:12px; font-weight:800; color:#1e293b; margin-bottom:10px;"><i data-lucide="calendar" class="lucide-xs"></i> Phạm vi ngày canh tác:</label>
+
+              <div style="display:flex; gap:16px; margin-bottom:12px; flex-wrap:wrap;">
+                <label style="display:inline-flex; align-items:center; gap:6px; font-size:12.5px; font-weight:600; color:#334155; cursor:pointer;">
+                  <input type="radio" name="modal_del_date_mode" value="single" checked onchange="onModalDelDateModeChange()"> Một ngày cụ thể
+                </label>
+                <label style="display:inline-flex; align-items:center; gap:6px; font-size:12.5px; font-weight:600; color:#334155; cursor:pointer;">
+                  <input type="radio" name="modal_del_date_mode" value="range" onchange="onModalDelDateModeChange()"> Khoảng ngày (Từ - Đến)
+                </label>
+                <label style="display:inline-flex; align-items:center; gap:6px; font-size:12.5px; font-weight:600; color:#334155; cursor:pointer;">
+                  <input type="radio" name="modal_del_date_mode" value="all" onchange="onModalDelDateModeChange()"> Tất cả thời gian
+                </label>
+              </div>
+
+              <div id="modal-del-box-single" style="display:block;">
+                <input type="date" id="modal-del-date-single" onchange="previewSelectiveDelete()" style="width:100%; padding:8px 12px; border:1.5px solid #cbd5e1; border-radius:8px; font-size:13px; font-weight:600; outline:none; background:#ffffff;">
+              </div>
+
+              <div id="modal-del-box-range" style="display:none; grid-template-columns:1fr 1fr; gap:10px;">
+                <div>
+                  <span style="font-size:11px; color:#64748b; font-weight:600; display:block; margin-bottom:4px;">Từ ngày:</span>
+                  <input type="date" id="modal-del-date-from" onchange="previewSelectiveDelete()" style="width:100%; padding:8px 10px; border:1.5px solid #cbd5e1; border-radius:8px; font-size:12.5px; font-weight:600; outline:none; background:#ffffff;">
+                </div>
+                <div>
+                  <span style="font-size:11px; color:#64748b; font-weight:600; display:block; margin-bottom:4px;">Đến ngày:</span>
+                  <input type="date" id="modal-del-date-to" onchange="previewSelectiveDelete()" style="width:100%; padding:8px 10px; border:1.5px solid #cbd5e1; border-radius:8px; font-size:12.5px; font-weight:600; outline:none; background:#ffffff;">
+                </div>
+              </div>
+            </div>
+
+            <div>
+              <label style="display:block; font-size:12px; font-weight:700; color:#475569; margin-bottom:6px;"><i data-lucide="search" class="lucide-xs"></i> Từ khóa chi tiết (Ghi chú, tên vật tư, hoạt chất...):</label>
+              <input type="text" id="modal-del-keyword" placeholder="Để trống nếu muốn áp dụng toàn bộ..." oninput="previewSelectiveDelete()" style="width:100%; padding:9px 12px; border:1.5px solid #cbd5e1; border-radius:10px; font-size:13px; outline:none;">
+            </div>
+
+            <div style="background:#fff1f2; border:1.5px solid #fecaca; border-radius:12px; padding:14px; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px;">
+              <div>
+                <div style="font-size:11.5px; font-weight:800; color:#991b1b; text-transform:uppercase; letter-spacing:0.5px;">Kết quả đếm trước</div>
+                <div style="font-size:13px; color:#7f1d1d; margin-top:2px;">
+                  Khớp: <strong id="modal-del-count-preview" style="font-size:18px; color:#dc2626;">0</strong> bản ghi nhật ký
+                </div>
+              </div>
+              <div id="modal-del-preview-status" style="font-size:12px; font-weight:600; color:#991b1b;">
+                Sẵn sàng lọc
+              </div>
+            </div>
+
+          </div>
+
+          <div id="selective-log-delete-modal-footer" style="background:#f8fafc; border-top:1px solid #e2e8f0; padding:16px 24px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+            <button type="button" class="btn btn-secondary" onclick="closeSelectiveDeleteModal()" style="padding:9px 18px; font-size:13px; font-weight:700; border-radius:10px;">
+              Hủy bỏ
+            </button>
+
+            <button type="button" class="btn btn-danger" id="btn-modal-confirm-selective-delete" onclick="executeSelectiveDelete()" style="padding:9px 20px; font-size:13px; font-weight:800; border-radius:10px; background:#dc2626; border:none; display:inline-flex; align-items:center; gap:8px;">
+              <i data-lucide="trash-2" class="lucide-sm"></i> Xác nhận xóa mềm (<span id="btn-del-count-text">0</span> mục)
+            </button>
+          </div>
+
+        </div>
+      </div>
+
+      <div id="user-export-logs-modal" class="modal-overlay" style="display:none;" onclick="if(event.target===this)closeUserExportLogsModal()">
+        <div class="modal" style="background:#ffffff; border-radius:20px; max-width:620px; width:100%; max-height:min(90vh, 760px); display:flex; flex-direction:column; box-shadow:0 25px 50px -12px rgba(0,0,0,0.25); border:1px solid #e2e8f0; overflow:hidden; animation:modalFadeIn 0.25s ease;">
+
+          <div style="flex-shrink:0; background:linear-gradient(135deg, #064e3b, #047857); color:#ffffff; padding:14px 22px; display:flex; justify-content:space-between; align-items:center;">
+            <div style="display:flex; align-items:center; gap:12px;">
+              <div style="width:40px; height:40px; border-radius:10px; background:rgba(255,255,255,0.2); border:1px solid rgba(255,255,255,0.3); display:flex; align-items:center; justify-content:center; font-size:18px; color:#ffffff;">
+                <i data-lucide="file-spreadsheet" class="lucide-sm"></i>
+              </div>
+              <div>
+                <h3 style="margin:0; font-size:16.5px; font-weight:800; color:#ffffff;">Xuất Báo Cáo & Nhật Ký VietGAP</h3>
+                <div style="font-size:12px; color:#a7f3d0; margin-top:2px;">Trích xuất sổ canh tác điện tử · Chuẩn hóa file Excel & Bản in PDF</div>
+              </div>
+            </div>
+            <button type="button" class="modal-close" onclick="closeUserExportLogsModal()" aria-label="Đóng" title="Đóng">
+              <i data-lucide="x"></i>
+            </button>
+          </div>
+
+          <div id="user-export-logs-modal-body" style="flex:1 1 auto; min-height:0; overflow-y:auto; padding:16px 22px; display:flex; flex-direction:column; gap:12px;">
+
+            <div>
+              <label for="modal-export-report-title" style="display:block; font-size:12px; font-weight:700; color:#475569; margin-bottom:6px;"><i data-lucide="file-text" class="lucide-xs"></i> Tiêu đề báo cáo (bấm bút chì để đổi tên):</label>
+              <div style="display:flex; gap:8px; align-items:center;">
+                <input type="text" id="modal-export-report-title" value="SỔ NHẬT KÝ CANH TÁC & KIỂM ĐỊNH CHẤT LƯỢNG CÂY TRỒNG" style="flex:1; padding:9px 12px; border:1.5px solid #cbd5e1; border-radius:10px; font-size:13px; font-weight:700; color:#0f172a; outline:none; background:#ffffff;" placeholder="Nhập tên báo cáo...">
+                <button type="button" id="btn-focus-modal-export-title" onclick="var inp=document.getElementById('modal-export-report-title'); if(inp){inp.focus(); inp.select();}" style="padding:9px 12px; border-radius:10px; border:1.5px solid #cbd5e1; background:#f8fafc; color:#047857; cursor:pointer; display:inline-flex; align-items:center; justify-content:center;" title="Đổi tên báo cáo">
+                  <i data-lucide="pencil" class="lucide-sm"></i>
+                </button>
+              </div>
+            </div>
+
+            <div>
+              <label for="modal-export-standard" style="display:block; font-size:12px; font-weight:700; color:#475569; margin-bottom:6px;"><i data-lucide="shield-check" class="lucide-xs"></i> Tiêu chuẩn xuất hồ sơ quốc tế:</label>
+              <select id="modal-export-standard" style="width:100%; padding:9px 12px; border:1.5px solid #cbd5e1; border-radius:10px; font-size:13px; font-weight:600; outline:none; background:#ffffff;">
+                <option value="vietgap_globalgap_iso">Chuẩn Tổng Hợp: VietGAP (TCVN 11892-1:2017) + GlobalG.A.P. IFA v6.0 + ISO 22005</option>
+                <option value="vietgap">Chuẩn VietGAP Trồng Trọt (TCVN 11892-1:2017)</option>
+                <option value="globalgap_gacc">Chuẩn Xuất Khẩu GlobalG.A.P. + Nghị định thư GACC</option>
+              </select>
+            </div>
+
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px;">
+              <div>
+                <label style="display:block; font-size:12px; font-weight:700; color:#475569; margin-bottom:6px;"><i data-lucide="map-pin" class="lucide-xs"></i> Trang trại:</label>
+                <select id="modal-export-farm" onchange="onModalExportFarmChange(); if(window.updateUserExportMatchSummary)window.updateUserExportMatchSummary();" style="width:100%; padding:9px 12px; border:1.5px solid #cbd5e1; border-radius:10px; font-size:13px; font-weight:600; outline:none; background:#ffffff;">
+                  <option value="all">Tất cả trang trại</option>
+                </select>
+              </div>
+
+              <div>
+                <label style="display:block; font-size:12px; font-weight:700; color:#475569; margin-bottom:6px;"><i data-lucide="sprout" class="lucide-xs"></i> Cây trồng:</label>
+                <select id="modal-export-plant" onchange="if(window.updateUserExportMatchSummary)window.updateUserExportMatchSummary();" style="width:100%; padding:9px 12px; border:1.5px solid #cbd5e1; border-radius:10px; font-size:13px; font-weight:600; outline:none; background:#ffffff;">
+                  <option value="all">Tất cả cây trồng</option>
+                </select>
+              </div>
+              <div>
+                <label style="display:block; font-size:12px; font-weight:700; color:#475569; margin-bottom:6px;"><i data-lucide="layers" class="lucide-xs"></i> Lô / Khu vực:</label>
+                <select id="modal-export-plot-id" onchange="if(window.updateUserExportMatchSummary)window.updateUserExportMatchSummary();" style="width:100%; padding:9px 12px; border:1.5px solid #cbd5e1; border-radius:10px; font-size:13px; font-weight:600; outline:none; background:#ffffff;">
+                  <option value="all">Tất cả lô trồng</option>
+                </select>
+              </div>
+              <div>
+                <label style="display:block; font-size:12px; font-weight:700; color:#475569; margin-bottom:6px;"><i data-lucide="trees" class="lucide-xs"></i> Chủng loại cây:</label>
+                <select id="modal-export-plant-type" onchange="if(window.updateUserExportMatchSummary)window.updateUserExportMatchSummary();" style="width:100%; padding:9px 12px; border:1.5px solid #cbd5e1; border-radius:10px; font-size:13px; font-weight:600; outline:none; background:#ffffff;">
+                  <option value="all">Tất cả chủng loại</option>
+                </select>
+              </div>
+              <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+                <div>
+                  <label style="display:block; font-size:11.5px; font-weight:700; color:#475569; margin-bottom:5px;">Từ mã cây:</label>
+                  <input type="text" id="modal-export-tree-from" placeholder="VD: SR-01" oninput="if(window.updateUserExportMatchSummary)window.updateUserExportMatchSummary();" style="width:100%; padding:8px 10px; border:1.5px solid #cbd5e1; border-radius:8px; font-size:12.5px; font-weight:600; outline:none; background:#ffffff;">
+                </div>
+                <div>
+                  <label style="display:block; font-size:11.5px; font-weight:700; color:#475569; margin-bottom:5px;">Đến mã cây:</label>
+                  <input type="text" id="modal-export-tree-to" placeholder="VD: SR-50" oninput="if(window.updateUserExportMatchSummary)window.updateUserExportMatchSummary();" style="width:100%; padding:8px 10px; border:1.5px solid #cbd5e1; border-radius:8px; font-size:12.5px; font-weight:600; outline:none; background:#ffffff;">
+                </div>
+              </div>
+              <div>
+                <label style="display:block; font-size:12px; font-weight:700; color:#475569; margin-bottom:6px;"><i data-lucide="calendar" class="lucide-xs"></i> Kỳ báo cáo:</label>
+                <select id="modal-export-period-preset" onchange="if(window.applyUserExportPeriodPreset)window.applyUserExportPeriodPreset(this.value);" style="width:100%; padding:9px 12px; border:1.5px solid #cbd5e1; border-radius:10px; font-size:13px; font-weight:600; outline:none; background:#ffffff;">
+                  <option value="custom">Tùy chỉnh khoảng ngày</option>
+                  <option value="month">Tháng này</option>
+                  <option value="quarter">Quý này</option>
+                  <option value="year">Năm nay</option>
+                </select>
+              </div>
+              <div id="modal-export-finance-wrap" style="display:flex; align-items:flex-end; padding-bottom:4px;">
+                <label style="display:flex; align-items:center; gap:8px; font-size:12.5px; font-weight:700; color:#0f172a; cursor:pointer;">
+                  <input type="checkbox" id="modal-export-include-finance" checked style="width:16px; height:16px; accent-color:#059669;">
+                  <span>Bao gồm cột Chi phí (VNĐ)</span>
+                </label>
+              </div>
+            </div>
+
+            <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:12px; padding:14px;">
+              <label style="display:block; font-size:12px; font-weight:800; color:#1e293b; margin-bottom:8px;"><i data-lucide="calendar" class="lucide-xs"></i> Khoảng thời gian xuất báo cáo:</label>
+              <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+                <div>
+                  <span style="font-size:11px; color:#64748b; font-weight:600; display:block; margin-bottom:4px;">Từ ngày:</span>
+                  <input type="date" id="modal-export-date-from" onchange="if(window.updateUserExportMatchSummary)window.updateUserExportMatchSummary()" style="width:100%; padding:8px 10px; border:1.5px solid #cbd5e1; border-radius:8px; font-size:12.5px; font-weight:600; outline:none; background:#ffffff;">
+                </div>
+                <div>
+                  <span style="font-size:11px; color:#64748b; font-weight:600; display:block; margin-bottom:4px;">Đến ngày:</span>
+                  <input type="date" id="modal-export-date-to" onchange="if(window.updateUserExportMatchSummary)window.updateUserExportMatchSummary()" style="width:100%; padding:8px 10px; border:1.5px solid #cbd5e1; border-radius:8px; font-size:12.5px; font-weight:600; outline:none; background:#ffffff;">
+                </div>
+              </div>
+            </div>
+
+            <div>
+              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; flex-wrap:wrap; gap:6px;">
+                <label style="font-size:12px; font-weight:800; color:#1e293b; display:flex; align-items:center; gap:6px;">
+                  <i data-lucide="check-square" class="lucide-xs" style="color:#059669;"></i> Hạng mục canh tác cần xuất:
+                </label>
+                <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                  <button type="button" onclick="selectUserExportPreset('all')" style="background:none; border:none; color:#059669; font-size:12px; font-weight:700; cursor:pointer; text-decoration:underline;">Chọn hết</button>
+                  <button type="button" onclick="selectUserExportPreset('fruit_audit')" style="background:none; border:none; color:#0f766e; font-size:12px; font-weight:700; cursor:pointer; text-decoration:underline;">Kiểm toán quả &amp; Thu hoạch</button>
+                  <button type="button" onclick="selectUserExportPreset('phi_safety')" style="background:none; border:none; color:#d97706; font-size:12px; font-weight:700; cursor:pointer; text-decoration:underline;">Phun thuốc, Bón phân &amp; Bệnh cây</button>
+                  <button type="button" onclick="selectUserExportPreset('none')" style="background:none; border:none; color:#64748b; font-size:12px; font-weight:700; cursor:pointer; text-decoration:underline;">Bỏ chọn</button>
+                </div>
+              </div>
+
+              <div id="modal-export-categories-grid" style="display:grid; grid-template-columns:repeat(auto-fill, minmax(175px, 1fr)); gap:8px;">
+              </div>
+            </div>
+
+            <div id="modal-export-match-summary" style="background:#ecfdf5; border:1px solid #a7f3d0; color:#065f46; padding:9px 12px; border-radius:10px; font-size:12px; font-weight:700;">
+              Đang sẵn sàng xuất báo cáo chuẩn VietGAP / GlobalG.A.P.
+            </div>
+
+          </div>
+
+          <div id="user-export-logs-modal-footer" style="flex-shrink:0; background:#f8fafc; border-top:1px solid #e2e8f0; padding:14px 22px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+            <button type="button" class="btn btn-secondary" onclick="closeUserExportLogsModal()" style="padding:9px 18px; font-size:13px; font-weight:700; border-radius:10px;">
+              Hủy bỏ
+            </button>
+
+            <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
+              <button type="button" class="btn btn-secondary" onclick="executeUserExport('csv')" style="padding:9px 16px; font-size:13px; font-weight:800; border-radius:10px; background:#f0fdf4; border:1.5px solid #86efac; color:#166534; display:inline-flex; align-items:center; gap:6px;">
+                <i data-lucide="download" class="lucide-sm" style="color:#166534;"></i> Tải Excel (.CSV)
+              </button>
+
+              <button type="button" class="btn btn-secondary" onclick="executeUserExport('print')" style="padding:9px 16px; font-size:13px; font-weight:800; border-radius:10px; background:#f8fafc; border:1.5px solid #cbd5e1; color:#0f172a; display:inline-flex; align-items:center; gap:6px;">
+                <i data-lucide="printer" class="lucide-sm"></i> Xem &amp; In PDF
+              </button>
+
+              <button type="button" class="btn btn-primary" onclick="executeUserExport('save_pdf')" style="padding:9px 18px; font-size:13px; font-weight:800; border-radius:10px; background:linear-gradient(135deg, #059669, #047857); border:none; color:#ffffff; display:inline-flex; align-items:center; gap:6px;">
+                <i data-lucide="bookmark-check" class="lucide-sm"></i> Lưu &amp; Xuất PDF
+              </button>
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+      <div id="user-report-library-modal" class="modal-overlay" style="display:none;" onclick="if(event.target===this)closeUserReportLibraryModal()">
+        <div class="modal" style="background:#ffffff; border-radius:20px; max-width:780px; width:100%; max-height:min(90vh, 760px); display:flex; flex-direction:column; box-shadow:0 25px 50px -12px rgba(0,0,0,0.25); border:1px solid #e2e8f0; overflow:hidden; animation:modalFadeIn 0.25s ease;">
+          <div style="flex-shrink:0; background:linear-gradient(135deg, #0369a1, #0284c7); color:#ffffff; padding:14px 22px; display:flex; justify-content:space-between; align-items:center;">
+            <div style="display:flex; align-items:center; gap:12px;">
+              <div style="width:40px; height:40px; border-radius:10px; background:rgba(255,255,255,0.18); display:flex; align-items:center; justify-content:center; font-size:18px;">
+                <i data-lucide="folder-open" class="lucide-sm"></i>
+              </div>
+              <div>
+                <h3 style="margin:0; font-size:16px; font-weight:800; color:#ffffff;">Thư Viện Báo Cáo Ứng Dụng</h3>
+                <p style="margin:2px 0 0 0; font-size:12px; color:#e0f2fe;">Lưu trữ, đổi tên và xuất lại PDF các báo cáo VietGAP / GlobalG.A.P. / ISO 22005</p>
+              </div>
+            </div>
+            <button type="button" class="modal-close" onclick="closeUserReportLibraryModal()" aria-label="Đóng" title="Đóng">
+              <i data-lucide="x"></i>
+            </button>
+          </div>
+          <div style="flex-shrink:0; padding:14px 22px; border-bottom:1px solid #e2e8f0; background:#f8fafc; display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;">
+            <input type="text" id="report-library-search" oninput="renderUserReportLibraryList()" placeholder="Tìm tên báo cáo, trang trại, tiêu chuẩn..." style="flex:1; min-width:200px; padding:8px 12px; border:1.5px solid #cbd5e1; border-radius:9px; font-size:13px; outline:none; background:#ffffff;">
+            <button type="button" class="btn btn-primary btn-sm" onclick="closeUserReportLibraryModal(); openUserExportLogsModal('save_pdf');" style="padding:8px 14px; font-size:12.5px; font-weight:800; border-radius:9px; background:#059669; border:none; color:#ffffff; display:inline-flex; align-items:center; gap:6px;">
+              <i data-lucide="plus" class="lucide-sm"></i> Tạo báo cáo mới
+            </button>
+          </div>
+          <div id="user-report-library-list" style="flex:1 1 auto; min-height:0; overflow-y:auto; padding:16px 22px; display:flex; flex-direction:column; gap:12px;">
+            <div class="empty-state" style="padding:30px; text-align:center; color:#64748b;">Đang tải thư viện báo cáo...</div>
+          </div>
+          <div id="user-report-library-modal-footer" style="flex-shrink:0; background:#f8fafc; border-top:1px solid #e2e8f0; padding:14px 22px; display:flex; justify-content:flex-end;">
+            <button type="button" class="btn btn-secondary" onclick="closeUserReportLibraryModal()" style="padding:8px 18px; font-size:13px; font-weight:700; border-radius:10px;">Đóng</button>
+          </div>
+        </div>
+      </div>

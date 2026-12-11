@@ -4,6 +4,7 @@ const initDB = require('./db/init');
 const iotPullService = require('./services/iotPullService');
 const { startOutboxWorker } = require('./modules/gs1/vnuid.outbox.worker');
 const { startPiiAnonymizerWorker, stopPiiAnonymizerWorker } = require('./modules/legal/piiAnonymizer.worker');
+const { initWsPubSubBridge, publishWsEvent, closeWsPubSubBridge } = require('./services/wsPubSubBridge');
 
 let sessionTimer = null;
 let outboxTimer = null;
@@ -38,6 +39,10 @@ async function startWorkers() {
   if (typeof sessionTimer.unref === 'function') sessionTimer.unref();
   outboxTimer = startOutboxWorker({ pool, intervalMs: 30000 });
   startPiiAnonymizerWorker({ pool, intervalMs: 24 * 60 * 60 * 1000 });
+  await initWsPubSubBridge({ subscribe: false }).catch(() => {});
+  global.broadcastWS = (event, data) => {
+    publishWsEvent(event, data).catch(() => {});
+  };
   console.log('[Worker] Background workers started (IoT Pull, Session, VNUID Outbox, PII Anonymizer)');
 }
 
@@ -53,6 +58,7 @@ async function stopWorkers(signal = 'SIGTERM') {
     const qs = require('./services/queueService');
     if (qs && typeof qs.shutdown === 'function') qs.shutdown();
   } catch (_) {}
+  try { await closeWsPubSubBridge(); } catch (_) {}
   try {
     const rm = require('./config/redis');
     if (rm && rm.redisClient && typeof rm.redisClient.quit === 'function') await rm.redisClient.quit().catch(() => {});

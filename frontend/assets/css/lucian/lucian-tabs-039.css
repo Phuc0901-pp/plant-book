@@ -1,0 +1,25 @@
+/* Lucian UX/UI Prompt #039 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#039 */
+.u039-tabs {
+  position: relative;
+  display: flex;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  scrollbar-width: none;
+  border-bottom: 1.5px solid #e2e8f0 !important;
+}
+.u039-tabs::-webkit-scrollbar { display: none; }
+.u039-pill {
+  position: absolute; left: 0; bottom: 0; height: 3px; width: var(--w, 0px);
+  border-radius: 999px; background: #059669; pointer-events: none;
+  transform: translateX(var(--x, 0px));
+  transition: transform .26s cubic-bezier(.34, 1.45, .64, 1), width .26s cubic-bezier(.34, 1.45, .64, 1);
+}
+.u039-tabs > button {
+  position: relative; z-index: 1; white-space: nowrap; flex-shrink: 0;
+  border-bottom-color: transparent !important;
+  transition: color .2s ease;
+}
+.u039-tabs > button:focus-visible { outline: 2px solid #059669; outline-offset: 2px; border-radius: 8px; }
+@media (prefers-reduced-motion: reduce) {
+  .u039-pill, .u039-tabs > button { transition: none !important; }
+}

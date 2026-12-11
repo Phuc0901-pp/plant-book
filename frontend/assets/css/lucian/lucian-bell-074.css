@@ -1,0 +1,37 @@
+/* Lucian UX/UI Prompt #074 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#074 */
+.u074-bell svg, .u074-bell i[data-lucide="bell"] {
+  transform-origin: 50% 15%;
+  transition: transform .22s cubic-bezier(.22, 1, .36, 1);
+}
+.u074-bell.ring svg, .u074-bell.ring i[data-lucide="bell"] {
+  animation: u074-ring .85s cubic-bezier(.22, 1, .36, 1);
+}
+@keyframes u074-ring {
+  10% { transform: rotate(18deg); }
+  25% { transform: rotate(-16deg); }
+  40% { transform: rotate(12deg); }
+  55% { transform: rotate(-8deg); }
+  70% { transform: rotate(4deg); }
+}
+.u074-badge {
+  transition: transform .28s cubic-bezier(.34, 1.56, .64, 1), opacity .2s ease;
+  font-variant-numeric: tabular-nums;
+}
+.u074-badge.zero { transform: scale(0); opacity: 0; }
+.u074-badge.pop { animation: u074-pop .28s cubic-bezier(.34, 1.56, .64, 1); }
+@keyframes u074-pop { 0% { transform: scale(1); } 50% { transform: scale(1.38); } 100% { transform: scale(1); } }
+.notif-panel.u074-pan-fx {
+  transform-origin: calc(100% - 24px) -8px;
+  animation: u074-open .24s cubic-bezier(.22, 1, .36, 1);
+}
+@keyframes u074-open {
+  from { opacity: 0; transform: translateY(-6px) scale(.96); }
+  to { opacity: 1; transform: none; }
+}
+.u074-row { transition: opacity .22s ease, transform .22s cubic-bezier(.22, 1, .36, 1), background-color .18s ease; }
+.u074-row.u074-read-pulse { opacity: .68; transform: translateX(3px); }
+@media (prefers-reduced-motion: reduce) {
+  .u074-bell.ring svg, .u074-bell.ring i[data-lucide="bell"],
+  .u074-badge.pop, .notif-panel.u074-pan-fx { animation: none !important; }
+  .u074-bell svg, .u074-badge, .u074-row { transition: none !important; }
+}

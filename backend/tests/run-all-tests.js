@@ -63,8 +63,10 @@ require('./suites/59_iot_commercial_qc_grid_2027.test');
 require('./suites/60_alert_threshold_iso_gs1.test');
 require('./suites/61_alert_dedup_fcm_parity.test');
 require('./suites/62_legal_compliance_and_account_deletion.test');
-require('./suites/64_web_lazy_modals_and_modules.test');
 require('./suites/63_pii_anonymization_and_worker_isolation.test');
+require('./suites/64_web_lazy_modals_and_modules.test');
+require('./suites/65_ws_pubsub_and_scale_readiness.test');
+require('./suites/66_owasp_asvs_security_regression.test');
 
 async function main() {
   try {

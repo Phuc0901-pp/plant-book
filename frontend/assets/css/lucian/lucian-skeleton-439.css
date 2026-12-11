@@ -1,0 +1,42 @@
+/* Lucian UX/UI Prompt #439 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#439 */
+.ux.u439, .u439-wrap {
+  --ux-surface: #ffffff; --ux-surface-2: #f8fafc; --ux-surface-3: #e2e8f0;
+  --ux-line-2: #cbd5e1; --ux-shadow-strong: rgba(15, 23, 42, 0.14);
+  --ux-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  width: 100%;
+}
+.u439-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; width: 100%; }
+.u439-c {
+  display: grid; width: 100%; min-height: 176px; padding: 16px; border-radius: 18px;
+  background: var(--ux-surface); box-shadow: 0 0 0 1px var(--ux-line-2), 0 12px 28px -18px var(--ux-shadow-strong);
+}
+.u439-c > * { grid-area: 1 / 1; min-width: 0; }
+.u439-real > * {
+  opacity: 1; transform: none;
+  transition: opacity .26s var(--ux-ease), transform .28s var(--ux-ease);
+  transition-delay: var(--d, 0s);
+}
+.u439.is-loading .u439-real > * { opacity: 0; transform: translateY(4px); transition-duration: .15s; transition-delay: 0s; }
+.u439-sk { pointer-events: none; display: flex; flex-direction: column; gap: 10px; }
+.u439-sk > * { opacity: 0; transition: opacity .24s var(--ux-ease); }
+.u439.is-loading .u439-sk > * { opacity: 1; transition-duration: .15s; }
+.u439-sk i, .u439-bone {
+  display: block; border-radius: 8px; background: var(--ux-surface-3);
+  background-image: linear-gradient(100deg, transparent 30%, rgba(255, 255, 255, 0.78) 50%, transparent 70%);
+  background-size: 220% 100%; background-repeat: no-repeat;
+  animation: u439-sh 1.25s ease-in-out infinite;
+}
+@keyframes u439-sh { from { background-position: 130% 0; } to { background-position: -30% 0; } }
+.u439-sk .u439-im { height: 72px; border-radius: 12px; }
+.u439-sk .a { width: 38%; height: 12px; }
+.u439-sk .b { width: 88%; height: 16px; }
+.u439-sk .c { width: 64%; height: 13px; }
+.u439-row-sk { display: flex; align-items: center; gap: 12px; padding: 12px; border-radius: 12px; background: #ffffff; border: 1px solid #e2e8f0; min-height: 60px; }
+.u439-row-sk .av { width: 38px; height: 38px; border-radius: 10px; flex: none; }
+.u439-row-sk .lines { flex: 1; display: flex; flex-direction: column; gap: 7px; }
+.u439-iot-sk { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; min-height: 96px; }
+.u439-iot-sk > div { padding: 14px; border-radius: 14px; background: #ffffff; border: 1px solid #e2e8f0; display: flex; flex-direction: column; gap: 8px; }
+@media (prefers-reduced-motion: reduce) {
+  .u439-sk i, .u439-bone { animation: none !important; background-image: none !important; }
+  .u439-real > *, .u439-sk > * { transition: none !important; }
+}

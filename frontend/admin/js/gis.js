@@ -1,129 +1,13 @@
 function getFarmExactGpsCenter(farm, plants) {
-  if (!farm) return null;
-
-  let raw = farm.polygon_coordinates;
-  let coords = [];
-  try {
-    coords = typeof raw === 'string' ? JSON.parse(raw) : (raw || []);
-  } catch(e) { coords = []; }
-
-  while (Array.isArray(coords) && coords.length > 0 && Array.isArray(coords[0]) && Array.isArray(coords[0][0])) {
-    coords = coords[0];
-  }
-
-  if (Array.isArray(coords) && coords.length > 0) {
-    let sumLng = 0, sumLat = 0, count = 0;
-    coords.forEach(pt => {
-      if (Array.isArray(pt) && pt.length >= 2) {
-        let v1 = parseFloat(pt[0]);
-        let v2 = parseFloat(pt[1]);
-        if (!isNaN(v1) && !isNaN(v2)) {
-          let lng = v1 > 50 ? v1 : v2;
-          let lat = v2 < 50 ? v2 : v1;
-          sumLng += lng;
-          sumLat += lat;
-          count++;
-        }
-      }
-    });
-    if (count > 0) {
-      return [sumLng / count, sumLat / count];
-    }
-  }
-
-  if (farm.latitude && farm.longitude) {
-    let v1 = parseFloat(farm.longitude);
-    let v2 = parseFloat(farm.latitude);
-    if (!isNaN(v1) && !isNaN(v2)) {
-      let lng = v1 > 50 ? v1 : v2;
-      let lat = v2 < 50 ? v2 : v1;
-      return [lng, lat];
-    }
-  }
-
-  const farmPlants = (plants || []).filter(p => p.farm_id === farm.id && p.latitude && p.longitude);
-  if (farmPlants.length > 0) {
-    let sumLng = 0, sumLat = 0, count = 0;
-    farmPlants.forEach(p => {
-      let v1 = parseFloat(p.longitude);
-      let v2 = parseFloat(p.latitude);
-      if (!isNaN(v1) && !isNaN(v2)) {
-        let lng = v1 > 50 ? v1 : v2;
-        let lat = v2 < 50 ? v2 : v1;
-        sumLng += lng;
-        sumLat += lat;
-        count++;
-      }
-    });
-    if (count > 0) {
-      return [sumLng / count, sumLat / count];
-    }
-  }
-
-  return null;
+  return window.PBAdminGisGeom.getFarmExactGpsCenter(farm, plants);
 }
 
 function getFarmPolygonGeoJson(farm) {
-  let raw = farm.polygon_coordinates;
-  let coords = [];
-  try {
-    coords = typeof raw === 'string' ? JSON.parse(raw) : (raw || []);
-  } catch(e) { coords = []; }
-
-  while (Array.isArray(coords) && coords.length > 0 && Array.isArray(coords[0]) && Array.isArray(coords[0][0])) {
-    coords = coords[0];
-  }
-
-  if (!Array.isArray(coords) || coords.length < 3) return null;
-
-  const validRing = [];
-  coords.forEach(pt => {
-    if (Array.isArray(pt) && pt.length >= 2) {
-      let v1 = parseFloat(pt[0]);
-      let v2 = parseFloat(pt[1]);
-      if (!isNaN(v1) && !isNaN(v2)) {
-        let lng = v1 > 50 ? v1 : v2;
-        let lat = v2 < 50 ? v2 : v1;
-        validRing.push([lng, lat]);
-      }
-    }
-  });
-
-  if (validRing.length >= 3) {
-    if (validRing[0][0] !== validRing[validRing.length - 1][0] ||
-        validRing[0][1] !== validRing[validRing.length - 1][1]) {
-      validRing.push(validRing[0]);
-    }
-    return validRing;
-  }
-  return null;
+  return window.PBAdminGisGeom.getFarmPolygonGeoJson(farm);
 }
 
 function sanitizeCoordinates(rawCoords) {
-  let coords = [];
-  try {
-    coords = typeof rawCoords === 'string' ? JSON.parse(rawCoords) : (rawCoords || []);
-  } catch(e) { return []; }
-
-  while (Array.isArray(coords) && coords.length > 0 && Array.isArray(coords[0]) && Array.isArray(coords[0][0])) {
-    coords = coords[0];
-  }
-
-  if (!Array.isArray(coords)) return [];
-
-  const validPts = [];
-  coords.forEach(pt => {
-    if (Array.isArray(pt) && pt.length >= 2) {
-      let v1 = parseFloat(pt[0]);
-      let v2 = parseFloat(pt[1]);
-      if (!isNaN(v1) && !isNaN(v2)) {
-        let lng = v1 > 50 ? v1 : v2;
-        let lat = v2 < 50 ? v2 : v1;
-        validPts.push([lng, lat]);
-      }
-    }
-  });
-  return validPts;
+  return window.PBAdminGisGeom.sanitizeCoordinates(rawCoords);
 }
 
 function removeContourLinesFromMap(map) {
@@ -150,43 +34,15 @@ function removeContourLinesFromMap(map) {
 window.removeContourLinesFromMap = removeContourLinesFromMap;
 
 function getDist(p1, p2) {
-  if (!p1 || !p2) return 0;
-  const R = 6371000;
-  const rad = Math.PI / 180;
-  const dLat = (p2[1] - p1[1]) * rad;
-  const dLng = (p2[0] - p1[0]) * rad;
-  const a = Math.sin(dLat / 2) * Math.sin(dLat / 2) +
-            Math.cos(p1[1] * rad) * Math.cos(p2[1] * rad) *
-            Math.sin(dLng / 2) * Math.sin(dLng / 2);
-  return Math.round(R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)) * 10) / 10;
+  return window.PBAdminGisGeom.getDist(p1, p2);
 }
 
 function getShortTreeCode(treeCode, plantId) {
-  const code = String(treeCode || plantId || '').trim();
-  if (!code) return '';
-  const match = code.match(/(\d+)$/);
-  if (match) {
-    return String(parseInt(match[1], 10));
-  }
-  return code;
+  return window.PBAdminGisGeom.getShortTreeCode(treeCode, plantId);
 }
 
-const CUSTOMER_PALETTE = [
-  '#10b981',
-  '#3b82f6',
-  '#f59e0b',
-  '#8b5cf6',
-  '#ec4899',
-  '#06b6d4',
-  '#ef4444',
-  '#84cc16'
-];
-
 function getCustomerColor(userId) {
-  if (!userId) return '#10b981';
-  const idNum = parseInt(userId, 10);
-  if (isNaN(idNum)) return '#10b981';
-  return CUSTOMER_PALETTE[Math.abs(idNum) % CUSTOMER_PALETTE.length];
+  return window.PBAdminGisGeom.getCustomerColor(userId);
 }
 
 const DEFAULT_MAPBOX_TOKEN = typeof atob === 'function' ? atob('cGsuZXlKMUlqb2ljR2gxWTIxbGIyMWxieUlzSW1FaU9pSmpiWEYwT1RSNk9HTXdNbkk1TW5OelptZHVNekoxY210cUluMC5JWC1vWndJc1BVRXcxRzEwZVJfSnNR') : '';
@@ -1883,14 +1739,7 @@ async function selectFarm(farmId, syncUrl = true) {
 let currentSidebarPlantSearchQuery = '';
 
 function sortPlantsNaturally(plants) {
-  if (!Array.isArray(plants)) return [];
-  return [...plants].sort((a, b) => {
-    const codeA = String(a.tree_code || a.id || '').trim();
-    const codeB = String(b.tree_code || b.id || '').trim();
-    const cmp = codeA.localeCompare(codeB, 'vi', { numeric: true, sensitivity: 'base' });
-    if (cmp !== 0) return cmp;
-    return (Number(a.id) || 0) - (Number(b.id) || 0);
-  });
+  return window.PBAdminGisGeom.sortPlantsNaturally(plants);
 }
 
 function renderCurrentSidebarPlantList() {

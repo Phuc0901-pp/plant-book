@@ -486,6 +486,15 @@ window.triggerOfflineSync   = triggerOfflineSync;
 if (typeof window.installLazyModalHooks === 'function') {
   window.installLazyModalHooks();
 }
+if (typeof window.installLazyViewHooks === 'function') {
+  window.installLazyViewHooks();
+}
+if (window.LucianTabs039 && typeof window.LucianTabs039.init === 'function') {
+  window.LucianTabs039.init(document);
+}
+if (window.LucianBell074 && typeof window.LucianBell074.init === 'function') {
+  window.LucianBell074.init();
+}
 
 try {
   initWeatherClockWidget();

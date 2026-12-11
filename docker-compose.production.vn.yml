@@ -78,6 +78,22 @@ services:
     networks:
       - plantbook-vn
 
+  prometheus:
+    image: prom/prometheus:v2.55.1
+    container_name: plantbook-prometheus-vn
+    profiles: ["ops"]
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${PROMETHEUS_PORT:-9090}:9090"
+    volumes:
+      - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./ops/alert-rules.yml:/etc/prometheus/alert_rules.yml:ro
+    depends_on:
+      api:
+        condition: service_healthy
+    networks:
+      - plantbook-vn
+
 volumes:
   pg_data:
 

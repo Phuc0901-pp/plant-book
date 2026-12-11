@@ -1,0 +1,29 @@
+groups:
+  - name: plantbook-api-slo-alerts
+    rules:
+      - alert: PlantBookHighLatencyP95
+        expr: plantbook_http_request_duration_ms{quantile="0.95"} > 400
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Plant Book API p95 latency > 400ms"
+          description: "Observed p95 latency exceeded 400ms for 2 minutes."
+
+      - alert: PlantBookHigh5xxErrorRate
+        expr: rate(plantbook_http_errors_total[5m]) / clamp_min(rate(plantbook_http_requests_total[5m]), 0.001) > 0.01
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Plant Book HTTP 5xx error rate > 1%"
+          description: "5xx error rate exceeded 1% over 5m window."
+
+      - alert: PlantBookDbPoolSaturation
+        expr: (plantbook_db_pool_connections{state="total"} - plantbook_db_pool_connections{state="idle"}) / clamp_min(plantbook_db_pool_connections{state="total"}, 1) > 0.8
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "PostgreSQL pool utilization > 80%"
+          description: "Active DB pool connections exceeded 80% capacity."

@@ -7,6 +7,21 @@ describe('Suite 7: HTML Template Compilation, Tag Balance & Critical DOM IDs Ver
 
   const adminHtmlPath = path.join(__dirname, '../../../frontend/admin/index.html');
   const userHtmlPath = path.join(__dirname, '../../../frontend/user/index.html');
+  const userFragmentsDir = path.join(__dirname, '../../../frontend/user/fragments');
+
+  function readUserHtmlWithFragments() {
+    const parts = [fs.readFileSync(userHtmlPath, 'utf8')];
+    const walk = (dir) => {
+      if (!fs.existsSync(dir)) return;
+      for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+        const full = path.join(dir, entry.name);
+        if (entry.isDirectory()) walk(full);
+        else if (entry.name.endsWith('.html')) parts.push(fs.readFileSync(full, 'utf8'));
+      }
+    };
+    walk(userFragmentsDir);
+    return parts.join('\n');
+  }
 
   it('7.1 Should execute buildAll() and compile modular templates successfully', () => {
     const result = buildAll();
@@ -81,7 +96,7 @@ describe('Suite 7: HTML Template Compilation, Tag Balance & Critical DOM IDs Ver
   });
 
   it('7.5 Should verify presence of critical User Portal DOM element IDs (VietGAP & Care)', () => {
-    const content = fs.readFileSync(userHtmlPath, 'utf8');
+    const content = readUserHtmlWithFragments();
 
     const requiredUserIds = [
       'login-page',
@@ -137,7 +152,7 @@ describe('Suite 7: HTML Template Compilation, Tag Balance & Critical DOM IDs Ver
   });
 
   it('7.7 Should verify Farmer NFC 3-Metric Badges and role-based separation without data entry controls', () => {
-    const content = fs.readFileSync(userHtmlPath, 'utf8');
+    const content = readUserHtmlWithFragments();
 
     const farmerNfcIds = [
       'farmer-nfc-stats-strip',

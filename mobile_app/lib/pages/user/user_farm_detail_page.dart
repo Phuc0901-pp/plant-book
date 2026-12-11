@@ -1295,7 +1295,7 @@ class _UserFarmDetailPageState extends State<UserFarmDetailPage> with SingleTick
                                   style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13.5, color: Color(0xFF0F172A)),
                                 ),
                                 Text(
-                                  log.logDate ?? '',
+                                  log.logDate,
                                   style: const TextStyle(fontSize: 11, color: Color(0xFF94A3B8)),
                                 ),
                               ],
