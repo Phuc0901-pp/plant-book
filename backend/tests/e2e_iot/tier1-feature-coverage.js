@@ -842,6 +842,7 @@ async function runTier1(ctx) {
   const adminJsPath = path.join(REPO_ROOT, 'frontend/admin/js/iot-modules.js');
   const adminAppJsPath = path.join(REPO_ROOT, 'frontend/admin/js/app.js');
   const adminIndexPath = path.join(REPO_ROOT, 'frontend/admin/index.html');
+  const adminIotFragmentPath = path.join(REPO_ROOT, 'frontend/admin/fragments/views/iot-modules.html');
 
   await runCase('T1-F10-1', 'Admin sidebar includes Tich hop Module navigation', ['m3'], async () => {
     const sb = fs.readFileSync(adminSidebarPath, 'utf8');
@@ -851,7 +852,7 @@ async function runTier1(ctx) {
   await runCase('T1-F10-2', 'Admin view and compiled HTML include exact Tich hop Module header', ['m3'], async () => {
     assert.ok(fs.existsSync(adminViewPath), 'iot-modules.html missing');
     const view = fs.readFileSync(adminViewPath, 'utf8');
-    const built = fs.readFileSync(adminIndexPath, 'utf8');
+    const built = fs.readFileSync(adminIndexPath, 'utf8') + (fs.existsSync(adminIotFragmentPath) ? '\n' + fs.readFileSync(adminIotFragmentPath, 'utf8') : '');
     assert.ok(view.includes('Tích hợp Module thiết bị IoT cho khách hàng'));
     assert.ok(built.includes('Tích hợp Module thiết bị IoT cho khách hàng'));
   });
@@ -880,7 +881,10 @@ async function runTier1(ctx) {
   await runCase('T1-F10-5', 'GET /admin/ serves compiled Admin HTML with Tich hop Module', ['m3'], async () => {
     const res = await harness.apiRequest('GET', '/admin/');
     assert.strictEqual(res.status, 200);
-    assert.ok(res.text.includes('Tích hợp Module thiết bị IoT cho khách hàng'));
+    const fragRes = await harness.apiRequest('GET', '/admin/fragments/views/iot-modules.html');
+    assert.strictEqual(fragRes.status, 200);
+    assert.ok(res.text.includes('Tích hợp Module'));
+    assert.ok(fragRes.text.includes('Tích hợp Module thiết bị IoT cho khách hàng'));
   });
 
   const userPlantsHtmlPath = path.join(REPO_ROOT, 'frontend/user/src/views/plants.html');

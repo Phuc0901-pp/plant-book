@@ -1,0 +1,467 @@
+<div class="page-section" id="page-iot-modules" style="display:none;">
+  <div class="royal-page-header">
+    <div style="max-width:720px;">
+      <div class="royal-page-header-badge" style="font-size:11px; color:#059669; font-weight:800; letter-spacing:0.6px; text-transform:uppercase; margin-bottom:4px; display:inline-flex; align-items:center; gap:6px;">
+        <i data-lucide="plug-zap" class="lucide-sm"></i> Tích hợp Thiết bị IoT &amp; API Page
+      </div>
+      <h2 class="royal-page-header-title">
+        <i data-lucide="cpu" class="lucide-sm" style="color:#059669;"></i> Tích hợp Module thiết bị IoT cho khách hàng
+      </h2>
+      <p class="royal-page-header-desc">
+        Cấu hình luồng kéo dữ liệu IoT (Pull) theo từng khách hàng và trang trại, gắn API Page hiển thị trực tiếp và kiểm tra kết nối bảo mật.
+      </p>
+    </div>
+
+    <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+      <button type="button" id="iotm-btn-new-module" class="royal-pill-btn royal-pill-btn-primary">
+        <i data-lucide="plus" class="lucide-sm"></i> Tạo cấu hình mới
+      </button>
+      <button type="button" id="iotm-btn-refresh" class="royal-pill-btn">
+        <i data-lucide="refresh-cw" class="lucide-sm"></i> Làm mới
+      </button>
+    </div>
+  </div>
+
+  <div class="iotm-kpi-grid">
+    <div class="iotm-kpi-card">
+      <div class="iotm-kpi-icon is-emerald"><i data-lucide="layers" class="lucide-sm"></i></div>
+      <div>
+        <div class="iotm-kpi-label">Tổng Module đã gắn</div>
+        <div class="iotm-kpi-val" id="iotm-kpi-total">0</div>
+      </div>
+    </div>
+    <div class="iotm-kpi-card">
+      <div class="iotm-kpi-icon is-blue"><i data-lucide="activity" class="lucide-sm"></i></div>
+      <div>
+        <div class="iotm-kpi-label">Đang kích hoạt</div>
+        <div class="iotm-kpi-val" id="iotm-kpi-active">0</div>
+      </div>
+    </div>
+    <div class="iotm-kpi-card">
+      <div class="iotm-kpi-icon is-purple"><i data-lucide="app-window" class="lucide-sm"></i></div>
+      <div>
+        <div class="iotm-kpi-label">Page trong Page (Iframe)</div>
+        <div class="iotm-kpi-val" id="iotm-kpi-iframe">0</div>
+      </div>
+    </div>
+    <div class="iotm-kpi-card">
+      <div class="iotm-kpi-icon is-amber"><i data-lucide="database" class="lucide-sm"></i></div>
+      <div>
+        <div class="iotm-kpi-label">Telemetry / Lỗi</div>
+        <div class="iotm-kpi-val" id="iotm-kpi-fallback">0</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="iotm-workbench-grid">
+    <form id="iotm-config-form" class="card iotm-form-card" onsubmit="return false;" novalidate>
+      <input type="hidden" id="iotm-module-id" value="">
+
+      <div id="iotm-edit-banner" class="iotm-edit-banner" style="display:none;">
+        <span id="iotm-edit-banner-label">Đang chỉnh sửa Module</span>
+        <button type="button" id="iotm-btn-cancel-edit" class="btn btn-secondary btn-sm">Hủy chỉnh sửa</button>
+      </div>
+
+      <div class="iotm-step-section">
+        <div class="iotm-step-title">
+          <span class="iotm-step-num">1</span>
+          <span>1. Khách hàng</span>
+        </div>
+        <div class="form-group" style="margin-bottom:0;">
+          <label for="iotm-customer-id">Khách hàng sở hữu *</label>
+          <select id="iotm-customer-id" required>
+            <option value="">— Chọn khách hàng —</option>
+          </select>
+        </div>
+        <div id="iotm-customer-meta" class="iotm-meta-pill" style="display:none;"></div>
+      </div>
+
+      <div class="iotm-step-section">
+        <div class="iotm-step-title">
+          <span class="iotm-step-num">2</span>
+          <span>2. Trang trại khách hàng sở hữu</span>
+        </div>
+        <div class="form-group" style="margin-bottom:0;">
+          <label for="iotm-farm-id">Trang trại áp dụng *</label>
+          <select id="iotm-farm-id" disabled required>
+            <option value="">— Vui lòng chọn khách hàng trước —</option>
+          </select>
+        </div>
+        <div id="iotm-farm-warning" class="iotm-inline-warn" style="display:none;"></div>
+        <div id="iotm-farm-meta" class="iotm-meta-pill" style="display:none;"></div>
+      </div>
+
+      <div class="iotm-step-section">
+        <div class="iotm-step-title">
+          <span class="iotm-step-num">3</span>
+          <span>3. Chọn Sản phẩm IoT &amp; Thông tin thiết bị</span>
+        </div>
+
+        <div id="iotm-product-cards" class="iotm-prod-grp" role="radiogroup" aria-label="Chọn 1 trong 3 sản phẩm IoT chính">
+          <span class="iotm-prod-frame" aria-hidden="true"></span>
+          <button type="button" class="iotm-prod-opt" role="radio" aria-checked="true" data-device-type="weather_station" data-preset="tbsgagtech" data-vendor="Axistech / TBSG AgTech">
+            <span class="iotm-prod-dot" aria-hidden="true"></span>
+            <span class="iotm-prod-ic" style="--g:linear-gradient(135deg,#0ea5e9,#0284c7)" aria-hidden="true"><i data-lucide="cloud-sun" class="lucide-sm"></i></span>
+            <span class="iotm-prod-txt">
+              <b>1. Cảm biến Thời tiết <em>13 chỉ số</em></b>
+              <small>Nhiệt độ, Độ ẩm, Áp suất, Gió, Mưa, UV, Bức xạ · Column / Line / Radar</small>
+            </span>
+          </button>
+          <button type="button" class="iotm-prod-opt" role="radio" aria-checked="false" tabindex="-1" data-device-type="weather_forecast" data-preset="tbsgagtech" data-vendor="TBSG AgTech Forecast">
+            <span class="iotm-prod-dot" aria-hidden="true"></span>
+            <span class="iotm-prod-ic" style="--g:linear-gradient(135deg,#6366f1,#4f46e5)" aria-hidden="true"><i data-lucide="calendar-clock" class="lucide-sm"></i></span>
+            <span class="iotm-prod-txt">
+              <b>2. Dự báo Thời tiết theo điểm <em>14 chỉ số</em></b>
+              <small>Điểm tọa độ GPS · Hiện tại + Dự báo theo giờ (Mưa 1h/6h, Mây, Gió, UV)</small>
+            </span>
+          </button>
+          <button type="button" class="iotm-prod-opt" role="radio" aria-checked="false" tabindex="-1" data-device-type="soil_sensor" data-preset="tbsgagtech" data-vendor="Xiaoma / TBSG AgTech">
+            <span class="iotm-prod-dot" aria-hidden="true"></span>
+            <span class="iotm-prod-ic" style="--g:linear-gradient(135deg,#10b981,#059669)" aria-hidden="true"><i data-lucide="sprout" class="lucide-sm"></i></span>
+            <span class="iotm-prod-txt">
+              <b>3. Cảm biến Đất đa tầng <em>11 chỉ số · 3 tầng</em></b>
+              <small>Độ ẩm, Nhiệt độ, pH, EC, Độ mặn, NPK (10/20/30cm) · Line-Area đa tầng</small>
+            </span>
+          </button>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group" style="margin-bottom:0;">
+            <label for="iotm-device-name">Tên thiết bị *</label>
+            <input type="text" id="iotm-device-name" maxlength="160" required placeholder="VD: Trạm thời tiết Axistech Vườn A1">
+          </div>
+          <div class="form-group" style="margin-bottom:0;">
+            <label for="iotm-device-type">Loại thiết bị</label>
+            <select id="iotm-device-type">
+              <option value="weather_station">Trạm thời tiết (Weather Station)</option>
+              <option value="weather_forecast">Dự báo thời tiết theo điểm (Point Forecast)</option>
+              <option value="soil_sensor">Cảm biến đất đa tầng (Soil Probe)</option>
+              <option value="water_monitor">Giám sát nước &amp; tưới (Water Monitor)</option>
+              <option value="gateway">Bộ điều khiển / Gateway</option>
+              <option value="multi_sensor">Tổ hợp đa cảm biến</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group" style="margin-bottom:0;">
+            <label for="iotm-vendor-name">Thông tin hãng (Vendor)</label>
+            <input type="text" id="iotm-vendor-name" maxlength="120" placeholder="VD: Axistech / AxisStream, Xiaoma, TBSG AgTech">
+          </div>
+          <div class="form-group" style="margin-bottom:0;">
+            <label for="iotm-protocol-preset">Chuẩn giao thức (Protocol Preset)</label>
+            <select id="iotm-protocol-preset">
+              <option value="axistech">Axistech / AxisStream</option>
+              <option value="xiaoma">Xiaoma Cloud HTTP v6</option>
+              <option value="tbsgagtech">TBSG AgTech Module</option>
+              <option value="custom">Tùy chỉnh (Custom JSON / HTML)</option>
+            </select>
+            <div id="iotm-preset-hint" class="iotm-preset-hint">Hỗ trợ Axistech Cloud (recentData / soilprobe / waterflow / waterlevel).</div>
+          </div>
+        </div>
+
+        <div class="iotm-logo-row">
+          <div class="form-group">
+            <label for="iotm-vendor-logo-url">URL Logo hãng</label>
+            <input type="text" id="iotm-vendor-logo-url" placeholder="https://... hoặc /assets/...">
+          </div>
+          <div class="iotm-logo-preview-box" title="Xem trước Logo hãng">
+            <img id="iotm-logo-preview-img" style="display:none;" alt="Logo hãng">
+            <span id="iotm-logo-preview-fallback"><i data-lucide="image" class="lucide-sm"></i></span>
+          </div>
+        </div>
+
+        <div class="form-row" style="margin-bottom:0;">
+          <div class="form-group" style="margin-bottom:0;">
+            <label for="iotm-poll-interval">Chu kỳ kéo dữ liệu (giây, 15–86400)</label>
+            <input type="number" id="iotm-poll-interval" min="15" max="86400" value="300">
+          </div>
+          <div class="form-group" style="margin-bottom:0;">
+            <label>Trạng thái kích hoạt</label>
+            <label class="iotm-checkbox-wrap" for="iotm-is-active">
+              <input type="checkbox" id="iotm-is-active" checked>
+              <span>Kích hoạt đồng bộ tự động</span>
+            </label>
+          </div>
+        </div>
+      </div>
+
+      <div class="iotm-step-section">
+        <div class="iotm-step-title">
+          <span class="iotm-step-num">4</span>
+          <span>4. Studio REST API · Trường ISO · Import UID</span>
+        </div>
+
+        <div class="iotm-studio-tabs" role="tablist" aria-label="Cấu hình REST API và dữ liệu ISO">
+          <span class="iotm-studio-thumb" aria-hidden="true"></span>
+          <button type="button" class="iotm-studio-tab" id="iotm-tab-rest" role="tab" aria-selected="true" aria-controls="iotm-panel-rest">
+            <i data-lucide="plug" class="lucide-xs"></i> 1. Kết nối REST API
+          </button>
+          <button type="button" class="iotm-studio-tab" id="iotm-tab-iso" role="tab" aria-selected="false" tabindex="-1" aria-controls="iotm-panel-iso">
+            <i data-lucide="layers" class="lucide-xs"></i> 2. Trường ISO &amp; Đồ thị
+          </button>
+          <button type="button" class="iotm-studio-tab" id="iotm-tab-uid" role="tab" aria-selected="false" tabindex="-1" aria-controls="iotm-panel-uid">
+            <i data-lucide="qr-code" class="lucide-xs"></i> 3. Import UID &amp; Bảng
+          </button>
+        </div>
+
+        <div id="iotm-panel-rest" class="iotm-studio-panel is-on" role="tabpanel" aria-labelledby="iotm-tab-rest">
+          <div class="iotm-url-row">
+            <div class="form-group">
+              <label for="iotm-http-method">Phương thức</label>
+              <select id="iotm-http-method">
+                <option value="GET">GET</option>
+                <option value="POST">POST</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="iotm-telemetry-api-url">URL REST API (JSON) *</label>
+              <input type="url" id="iotm-telemetry-api-url" class="iotm-mono" placeholder="https://xiaomaiot.tbsgagtech.synology.me/tbsgagtech/v1/modules/devices/...">
+            </div>
+          </div>
+
+          <details class="iotm-advanced-details">
+            <summary>Tùy chọn tương thích cũ: URL API Page (Iframe nhúng trang)</summary>
+            <div class="form-group" style="margin-top:10px;margin-bottom:0;">
+              <label for="iotm-api-page-url">URL API Page (tùy chọn)</label>
+              <input type="url" id="iotm-api-page-url" class="iotm-mono" placeholder="Để trống nếu dùng hoàn toàn REST API JSON ở trên">
+            </div>
+          </details>
+
+          <div class="form-group" id="iotm-request-body-group" style="margin-top:14px;">
+            <label for="iotm-request-body">Request Body (dành cho POST, tùy chọn)</label>
+            <div id="iotm-request-body-status" class="iotm-body-status" style="display:none;">
+              <span id="iotm-request-body-status-text">Đã lưu Request Body được mã hóa. Để trống để giữ nguyên hoặc nhập nội dung mới.</span>
+              <button type="button" id="iotm-btn-clear-body" class="btn btn-secondary btn-sm">Xóa body đã lưu</button>
+            </div>
+            <textarea id="iotm-request-body" class="iotm-mono" rows="3" placeholder='{"device_mac":"..."}'></textarea>
+          </div>
+
+          <div>
+            <div class="iotm-headers-toolbar">
+              <label>HTTP Headers (Mã hóa AES-256-GCM khi lưu)</label>
+              <button type="button" id="iotm-btn-add-header" class="btn btn-secondary btn-sm">
+                <i data-lucide="plus" class="lucide-xs"></i> + Thêm Header
+              </button>
+            </div>
+            <div id="iotm-headers-list" class="iotm-headers-list"></div>
+            <div id="iotm-headers-empty" class="iotm-headers-empty">
+              Chưa có HTTP Header tùy chỉnh. Nhấn "+ Thêm Header" để thêm khóa xác thực (Authorization, X-API-Key...).
+            </div>
+          </div>
+        </div>
+
+        <div id="iotm-panel-iso" class="iotm-studio-panel" role="tabpanel" aria-labelledby="iotm-tab-iso">
+          <div class="iotm-iso-toolbar">
+            <div>
+              <strong>Phân tách trường dữ liệu chuẩn ISO 19156 / ISO 8601</strong>
+              <div style="font-size:12px;color:#64748b;">Nhấn "Đọc &amp; Phân tích API" để tự động đọc JSON và gợi ý đồ thị + cột bảng cho từng trường.</div>
+            </div>
+            <button type="button" id="iotm-btn-inspect-iso" class="btn btn-secondary btn-sm">
+              <i data-lucide="scan-search" class="lucide-xs"></i> Đọc &amp; Phân tích API
+            </button>
+          </div>
+          <div id="iotm-iso-fields-list" class="iotm-iso-fields-list"></div>
+          <div id="iotm-iso-fields-empty" class="iotm-headers-empty">
+            Chưa phân tích payload REST API. Nhấn "Đọc &amp; Phân tích API" hoặc "Kiểm tra kết nối API" để xem từng trường dữ liệu.
+          </div>
+
+          <div style="margin-top:16px;">
+            <div class="iotm-headers-toolbar">
+              <label>Quy tắc Đồ thị tùy chỉnh (REST API · Tùy chọn)</label>
+              <button type="button" id="iotm-btn-add-chart-rule" class="btn btn-secondary btn-sm">
+                <i data-lucide="bar-chart-2" class="lucide-xs"></i> + Thêm đồ thị
+              </button>
+            </div>
+            <div id="iotm-chart-rules-list" class="iotm-headers-list"></div>
+            <div id="iotm-chart-rules-empty" class="iotm-headers-empty">
+              Mặc định: Hệ thống tự động chọn đồ thị tối ưu (Line-Area đa tầng cho Cảm biến đất; 6 đồ thị khí tượng cho Trạm thời tiết).
+            </div>
+          </div>
+        </div>
+
+        <div id="iotm-panel-uid" class="iotm-studio-panel" role="tabpanel" aria-labelledby="iotm-tab-uid">
+          <div class="form-group">
+            <label for="iotm-uid-import-text">Import danh sách UID thiết bị cho Bảng dữ liệu (mỗi dòng 1 UID hoặc định dạng <code>UID,Nhãn</code>)</label>
+            <textarea id="iotm-uid-import-text" class="iotm-mono" rows="4" placeholder="DEV_SOIL_01,Đầu dò khu A&#10;DEV_SOIL_02,Đầu dò khu B"></textarea>
+          </div>
+          <div class="iotm-headers-toolbar" style="margin-bottom:10px;">
+            <input type="file" id="iotm-uid-file-input" accept=".csv,.txt" style="max-width:260px;">
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <button type="button" id="iotm-btn-parse-uids" class="btn btn-secondary btn-sm">
+                <i data-lucide="upload" class="lucide-xs"></i> Nạp UID vào danh sách
+              </button>
+              <button type="button" id="iotm-btn-clear-uids" class="btn btn-secondary btn-sm">Xóa danh sách UID</button>
+            </div>
+          </div>
+          <div id="iotm-uid-stats" class="iotm-uid-stats"></div>
+          <div id="iotm-uid-preview-list" class="iotm-uid-preview-list"></div>
+          <div id="iotm-uid-empty" class="iotm-headers-empty">
+            Chưa có UID gắn kết. Bạn có thể dán danh sách UID hoặc tải tệp CSV để lọc và gắn vào bảng dữ liệu 10 dòng/trang.
+          </div>
+        </div>
+      </div>
+
+      <div class="iotm-step-section">
+        <div class="iotm-step-title">
+          <span class="iotm-step-num">5</span>
+          <span>5. Kiểm tra kết nối &amp; Lưu cấu hình</span>
+        </div>
+        <div class="iotm-form-actions">
+          <button type="button" id="iotm-btn-test-connection" class="royal-pill-btn">
+            <i data-lucide="wifi" class="lucide-sm" style="color:#059669;"></i> Đọc &amp; Kiểm tra REST API
+          </button>
+          <button type="submit" id="iotm-btn-save" class="royal-pill-btn royal-pill-btn-primary">
+            <i data-lucide="save" class="lucide-sm"></i> Lưu cấu hình Module
+          </button>
+          <button type="button" id="iotm-btn-reset" class="btn btn-secondary">
+            Làm sạch form
+          </button>
+        </div>
+      </div>
+    </form>
+
+    <div class="card iotm-diag-card" id="iotm-diagnostic-panel">
+      <div class="card-header">
+        <h3><i data-lucide="stethoscope" class="lucide-sm" style="color:#059669;"></i> 5. Kết quả Kiểm tra kết nối API</h3>
+        <span class="badge badge-gray" id="iotm-diag-latency">Chưa kiểm tra</span>
+      </div>
+
+      <div id="iotm-diag-empty" class="iotm-diag-empty">
+        <div class="iotm-diag-empty-icon"><i data-lucide="shield-check" class="lucide-lg"></i></div>
+        <div><strong>Sẵn sàng kiểm tra kết nối bảo mật</strong></div>
+        <p style="margin-top:6px;">
+          Hệ thống sẽ kiểm tra chính sách SSRF, thực thi yêu cầu HTTP theo phương thức và Header đã nhập, phát hiện khả năng nhúng Iframe ("Page trong Page") và xem trước dữ liệu đo được.
+        </p>
+      </div>
+
+      <div id="iotm-diag-result" class="iotm-diag-body" style="display:none;">
+        <div id="iotm-diag-banner" class="iotm-diag-banner is-ok">
+          <div class="iotm-diag-banner-title" id="iotm-diag-banner-title"></div>
+          <div id="iotm-diag-banner-msg"></div>
+        </div>
+
+        <div class="iotm-diag-grid">
+          <div class="iotm-diag-item">
+            <div class="iotm-diag-key">HTTP Status</div>
+            <div class="iotm-diag-val" id="iotm-diag-http-status">—</div>
+          </div>
+          <div class="iotm-diag-item">
+            <div class="iotm-diag-key">Độ trễ (Latency)</div>
+            <div class="iotm-diag-val" id="iotm-diag-latency-val">—</div>
+          </div>
+          <div class="iotm-diag-item">
+            <div class="iotm-diag-key">Loại phản hồi</div>
+            <div class="iotm-diag-val" id="iotm-diag-response-kind">—</div>
+          </div>
+          <div class="iotm-diag-item">
+            <div class="iotm-diag-key">Chế độ hiển thị</div>
+            <div class="iotm-diag-val" id="iotm-diag-render-mode">—</div>
+          </div>
+          <div class="iotm-diag-item is-wide">
+            <div class="iotm-diag-key">Content-Type</div>
+            <div class="iotm-diag-val iotm-mono" id="iotm-diag-content-type">—</div>
+          </div>
+          <div class="iotm-diag-item is-wide">
+            <div class="iotm-diag-key">Khả năng nhúng Iframe</div>
+            <div class="iotm-diag-val" id="iotm-diag-iframe-status">—</div>
+          </div>
+          <div class="iotm-diag-item">
+            <div class="iotm-diag-key">Hãng nhận diện</div>
+            <div class="iotm-diag-val" id="iotm-diag-vendor">—</div>
+          </div>
+          <div class="iotm-diag-item">
+            <div class="iotm-diag-key">Chỉ số đọc được</div>
+            <div class="iotm-diag-val" id="iotm-diag-metrics-count">0</div>
+          </div>
+        </div>
+
+        <div id="iotm-diag-readings-wrap" class="iotm-diag-readings" style="display:none;">
+          <div class="iotm-diag-readings-head">Xem trước dữ liệu Telemetry chuẩn hóa</div>
+          <div class="iotm-diag-readings-scroll">
+            <table>
+              <thead>
+                <tr>
+                  <th>Chỉ số</th>
+                  <th>Giá trị</th>
+                  <th>Đơn vị</th>
+                  <th>Tầng / Thời gian</th>
+                </tr>
+              </thead>
+              <tbody id="iotm-diag-readings-body"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="iotm-security-note">
+          <i data-lucide="lock" class="lucide-xs" style="color:#059669; flex-shrink:0;"></i>
+          <span>Dữ liệu Header / Request Body nhạy cảm đã được che và không xuất hiện trong kết quả chẩn đoán.</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card" id="iotm-modules-list-card">
+    <div class="card-header">
+      <h3><i data-lucide="list-checks" class="lucide-sm" style="color:#059669;"></i> Danh sách Module IoT đã tích hợp</h3>
+      <span class="badge badge-green" id="iotm-list-count">0 module</span>
+    </div>
+
+    <div class="iotm-list-filters">
+      <input type="text" id="iotm-filter-search" placeholder="Tìm theo tên thiết bị, hãng, khách hàng, trang trại, URL...">
+      <select id="iotm-filter-customer">
+        <option value="all">Tất cả khách hàng</option>
+      </select>
+      <select id="iotm-filter-preset">
+        <option value="all">Tất cả chuẩn giao thức</option>
+        <option value="axistech">Axistech / AxisStream</option>
+        <option value="xiaoma">Xiaoma Cloud HTTP v6</option>
+        <option value="tbsgagtech">TBSG AgTech</option>
+        <option value="custom">Custom</option>
+      </select>
+      <select id="iotm-filter-status">
+        <option value="all">Tất cả trạng thái</option>
+        <option value="active">Đang bật</option>
+        <option value="inactive">Tạm dừng</option>
+      </select>
+    </div>
+
+    <div class="table-responsive">
+      <table>
+        <thead>
+          <tr>
+            <th>Thiết bị &amp; Hãng</th>
+            <th>Khách hàng &amp; Trang trại</th>
+            <th>API Page &amp; Bảo mật</th>
+            <th>Hiển thị &amp; Pull gần nhất</th>
+            <th>Trạng thái</th>
+            <th>Thao tác</th>
+          </tr>
+        </thead>
+        <tbody id="iotm-modules-tbody">
+          <tr>
+            <td colspan="6" class="empty-state">Đang tải danh sách Module IoT...</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="modal-overlay" id="iotm-delete-modal" style="display:none;">
+    <div class="modal" style="max-width:440px;">
+      <div class="modal-header">
+        <h2>Xác nhận xóa Module IoT</h2>
+        <button type="button" class="modal-close" data-action="close-delete-modal">&times;</button>
+      </div>
+      <div class="modal-body">
+        <p id="iotm-delete-msg" style="font-size:13.5px; color:#334155; line-height:1.5;">
+          Bạn có chắc chắn muốn xóa cấu hình Module IoT này không?
+        </p>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-action="close-delete-modal">Hủy</button>
+        <button type="button" id="iotm-btn-confirm-delete" class="btn btn-danger">Xóa Module</button>
+      </div>
+    </div>
+  </div>
+</div>

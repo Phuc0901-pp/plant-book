@@ -1,0 +1,323 @@
+<div class="tab-pane" id="db-pane-devices" style="display:none;">
+
+          <div class="db-iot-kpi-grid" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(200px, 1fr)); gap:16px; margin-bottom:20px;">
+            <div class="card stat-card" style="padding:16px 20px; border-radius:12px; border:1px solid #e2e8f0; background:#ffffff; box-shadow:0 1px 3px rgba(0,0,0,0.02); display:flex; align-items:center; gap:14px;">
+              <div style="width:44px; height:44px; border-radius:10px; background:#ecfdf5; color:#059669; display:flex; align-items:center; justify-content:center; font-size:20px; flex-shrink:0;">
+                <i data-lucide="cpu" class="lucide-sm"></i>
+              </div>
+              <div>
+                <div style="font-size:11px; font-weight:700; color:#64748b; text-transform:uppercase; letter-spacing:0.04em;">Tổng Thiết Bị IoT</div>
+                <div style="font-size:22px; font-weight:800; color:#0f172a; margin-top:2px;" id="kpi-iot-total">0</div>
+              </div>
+            </div>
+
+            <div class="card stat-card" style="padding:16px 20px; border-radius:12px; border:1px solid #e2e8f0; background:#ffffff; box-shadow:0 1px 3px rgba(0,0,0,0.02); display:flex; align-items:center; gap:14px;">
+              <div style="width:44px; height:44px; border-radius:10px; background:#ecfdf5; color:#059669; display:flex; align-items:center; justify-content:center; font-size:20px; flex-shrink:0;">
+                <i data-lucide="signal" class="lucide-sm"></i>
+              </div>
+              <div>
+                <div style="font-size:11px; font-weight:700; color:#059669; text-transform:uppercase; letter-spacing:0.04em;">Đang Online (Live)</div>
+                <div style="font-size:22px; font-weight:800; color:#059669; margin-top:2px;" id="kpi-iot-online">0</div>
+              </div>
+            </div>
+
+            <div class="card stat-card" style="padding:16px 20px; border-radius:12px; border:1px solid #e2e8f0; background:#ffffff; box-shadow:0 1px 3px rgba(0,0,0,0.02); display:flex; align-items:center; gap:14px;">
+              <div style="width:44px; height:44px; border-radius:10px; background:#fef2f2; color:#dc2626; display:flex; align-items:center; justify-content:center; font-size:20px; flex-shrink:0;">
+                <i data-lucide="alert-triangle" class="lucide-sm"></i>
+              </div>
+              <div>
+                <div style="font-size:11px; font-weight:700; color:#991b1b; text-transform:uppercase; letter-spacing:0.04em;">Mất Kết Nối</div>
+                <div style="font-size:22px; font-weight:800; color:#dc2626; margin-top:2px;" id="kpi-iot-offline">0</div>
+              </div>
+            </div>
+
+            <div class="card stat-card" style="padding:16px 20px; border-radius:12px; border:1px solid #e2e8f0; background:#ffffff; box-shadow:0 1px 3px rgba(0,0,0,0.02); display:flex; align-items:center; gap:14px;">
+              <div style="width:44px; height:44px; border-radius:10px; background:#f0fdf4; color:#16a34a; display:flex; align-items:center; justify-content:center; font-size:20px; flex-shrink:0;">
+                <i data-lucide="battery-medium" class="lucide-sm"></i>
+              </div>
+              <div>
+                <div style="font-size:11px; font-weight:700; color:#64748b; text-transform:uppercase; letter-spacing:0.04em;">Pin Đạt Chuẩn (&gt;80%)</div>
+                <div style="font-size:22px; font-weight:800; color:#0f172a; margin-top:2px;" id="kpi-iot-battery">0/0</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card" style="margin-bottom:20px; border-radius:12px; border:1px solid #e2e8f0;">
+            <div style="padding:16px 20px; background:#ffffff; display:flex; flex-direction:column; gap:12px;">
+              <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
+
+                <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap; flex:1; min-width:280px;" class="db-iot-filters-wrap">
+                  <div style="min-width:220px; flex:1.2;" class="db-filter-item">
+                    <select id="db-iot-filter-farm" onchange="filterDbDevices()" style="width:100%; padding:9px 12px; border:1.5px solid #cbd5e1; border-radius:8px; font-size:12.5px; font-weight:700; color:#064e3b; background:#f8fafc;">
+                      <option value="all"> Tất cả Trang trại (Toàn bộ IoT)</option>
+                    </select>
+                  </div>
+
+                  <div style="min-width:170px; flex:1;" class="db-filter-item">
+                    <select id="db-iot-filter-type" onchange="filterDbDevices()" style="width:100%; padding:9px 12px; border:1px solid #cbd5e1; border-radius:8px; font-size:12.5px; font-weight:600; background:#ffffff;">
+                      <option value="all">Tất cả phân loại</option>
+                      <option>Trạm thời tiết</option>
+                      <option>Cảm biến đất đa tầng</option>
+                      <option>Van tưới tự động</option>
+                    </select>
+                  </div>
+
+                  <div style="min-width:140px; flex:0.8;" class="db-filter-item">
+                    <select id="db-iot-filter-status" onchange="filterDbDevices()" style="width:100%; padding:9px 12px; border:1px solid #cbd5e1; border-radius:8px; font-size:12.5px; font-weight:600; background:#ffffff;">
+                      <option value="all">Tất cả trạng thái</option>
+                      <option>Hoạt động</option>
+                      <option>Mất kết nối</option>
+                      <option>Bảo trì</option>
+                    </select>
+                  </div>
+
+                  <div style="min-width:180px; flex:1;" class="db-filter-item">
+                    <input type="text" id="db-iot-search-input" placeholder=" Tìm theo IP, tên, mã..." oninput="filterDbDevices()" style="width:100%; padding:9px 12px; border:1px solid #cbd5e1; border-radius:8px; font-size:12.5px; outline:none; background:#ffffff;">
+                  </div>
+                </div>
+
+                <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;" class="db-iot-actions-wrap">
+                  <button class="btn btn-secondary btn-sm" onclick="loadDbDevicesTab()" style="display:inline-flex; align-items:center; gap:6px; font-weight:700; background:#f8fafc; border:1px solid #cbd5e1; border-radius:8px; padding:8px 12px; font-size:12px; cursor:pointer;">
+                    <i data-lucide="refresh-cw" class="lucide-sm" style="color:#059669;"></i> Làm mới
+                  </button>
+
+                  <button class="btn btn-primary btn-sm" onclick="openDeviceModal()" style="display:inline-flex; align-items:center; gap:6px; font-weight:800; background:#059669; border:none; border-radius:8px; padding:8px 14px; font-size:12px; box-shadow:0 1px 2px rgba(5,150,105,0.2); cursor:pointer;">
+                    <i data-lucide="plus" class="lucide-sm"></i> + Đăng Ký Thiết Bị Mới
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card" style="margin-bottom:20px; overflow:hidden; border-radius:12px; border:1px solid #e2e8f0;">
+            <div class="tabs u039-tabs" style="padding:0 20px; border-bottom:1px solid #e2e8f0; background:#f8fafc; display:flex; gap:10px; overflow-x:auto;">
+              <div class="tab active" id="iot-tab-devices" onclick="switchIotTab('devices')" style="padding:12px 16px; font-weight:700; font-size:13px; display:inline-flex; align-items:center; gap:6px; white-space:nowrap;">
+                <i data-lucide="list-tree" class="lucide-sm"></i> Module IoT &amp; Thiết Bị SSOT
+              </div>
+              <div class="tab" id="iot-tab-weather" onclick="switchIotTab('weather')" style="padding:12px 16px; font-weight:700; font-size:13px; display:inline-flex; align-items:center; gap:6px; white-space:nowrap;">
+                <i data-lucide="cloud-sun" class="lucide-sm"></i> Trạm Thời Tiết &amp; Dự Báo Khí Tượng
+              </div>
+              <div class="tab" id="iot-tab-soil" onclick="switchIotTab('soil')" style="padding:12px 16px; font-weight:700; font-size:13px; display:inline-flex; align-items:center; gap:6px; white-space:nowrap;">
+                <i data-lucide="layers" class="lucide-sm"></i> Cảm Biến Đất Đa Tầng (10-20-30cm)
+              </div>
+              <div class="tab" id="iot-tab-ai" onclick="switchIotTab('ai')" style="padding:12px 16px; font-weight:700; font-size:13px; display:inline-flex; align-items:center; gap:6px; white-space:nowrap;">
+                <i data-lucide="cpu" class="lucide-sm"></i> Khuyến Nghị Thuật Toán Canh Tác AI
+              </div>
+            </div>
+
+            <div id="iot-pane-weather" style="padding:20px; display:none;">
+              <div class="iot-weather-grid" style="display:flex; flex-direction:column; gap:18px;">
+
+                <div class="iot-weather-hero-card" style="background:#ffffff; border:1px solid #e2e8f0; border-radius:14px; padding:20px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:16px; box-shadow:0 1px 3px rgba(0,0,0,0.02);">
+                  <div>
+                    <div style="font-size:12px; color:#64748b; font-weight:600; display:flex; align-items:center; gap:6px;">
+                      <span id="iot-weather-location">Trạm Khí tượng Nông nghiệp · Live Sensor Station</span>
+                    </div>
+                    <div style="display:flex; align-items:center; gap:14px; margin-top:6px;">
+                      <span id="iot-weather-temp" style="font-size:42px; font-weight:900; color:#0f172a; line-height:1;">--°C</span>
+                      <div>
+                        <div style="font-size:15px; font-weight:800; color:#0f172a; display:flex; align-items:center; gap:6px;">
+                          <span id="iot-weather-icon"><i data-lucide="cloud-sun" class="lucide-sm"></i></span>
+                          <span id="iot-weather-desc">Đang tải khí tượng...</span>
+                        </div>
+                        <div id="iot-weather-summary" style="font-size:12px; color:#64748b; margin-top:2px;">Dữ liệu thời gian thực từ Open-Meteo</div>
+                      </div>
+                    </div>
+                  </div>
+                  <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+                    <button type="button" class="btn btn-sm" onclick="fetchDeviceWeatherTelemetry()" style="background:#f8fafc; border:1px solid #cbd5e1; border-radius:8px; padding:6px 12px; font-size:12px; font-weight:700; color:#0f172a; display:inline-flex; align-items:center; gap:5px; cursor:pointer;">
+                      <i data-lucide="rotate-cw" class="lucide-sm" style="color:#059669;"></i> Làm mới dữ liệu
+                    </button>
+                    <span id="iot-weather-updated-time" style="font-size:11px; color:#64748b; background:#f1f5f9; padding:6px 10px; border-radius:8px; font-weight:600;">Dữ liệu: Thời gian thực</span>
+                  </div>
+                </div>
+
+                <div class="iot-weather-metrics-grid" style="display:grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap:12px;">
+                  <div class="iot-metric-card" style="background:#ffffff; border:1px solid #e2e8f0; border-radius:12px; padding:12px 14px; box-shadow:0 1px 3px rgba(0,0,0,0.02);">
+                    <div style="font-size:11px; font-weight:700; color:#64748b; text-transform:uppercase; display:flex; align-items:center; gap:5px;">
+                      <i data-lucide="wind" class="lucide-sm" style="color:#0284c7;"></i> Tốc độ &amp; Hướng gió
+                    </div>
+                    <div id="iot-weather-wind" style="font-size:20px; font-weight:800; color:#0f172a; margin-top:3px;">-- <small style="font-size:12px; color:#64748b;">km/h</small></div>
+                    <div id="iot-weather-wind-dir" style="font-size:11.5px; color:#0369a1; font-weight:700; margin-top:2px;">Hướng: Đang nạp...</div>
+                    <div id="iot-weather-wind-gusts" style="font-size:10.5px; color:#64748b; margin-top:2px;">Gió giật max: -- km/h</div>
+                  </div>
+
+                  <div class="iot-metric-card" style="background:#ffffff; border:1px solid #e2e8f0; border-radius:12px; padding:12px 14px; box-shadow:0 1px 3px rgba(0,0,0,0.02);">
+                    <div style="font-size:11px; font-weight:700; color:#64748b; text-transform:uppercase; display:flex; align-items:center; gap:5px;">
+                      <i data-lucide="cloud-rain" class="lucide-sm" style="color:#059669;"></i> Lượng mưa &amp; Xác suất
+                    </div>
+                    <div id="iot-weather-rain" style="font-size:20px; font-weight:800; color:#0f172a; margin-top:3px;">-- <small style="font-size:12px; color:#64748b;">mm</small></div>
+                    <div id="iot-weather-rain-prob" style="font-size:11.5px; color:#047857; font-weight:700; margin-top:2px;">Xác suất mưa: --%</div>
+                    <div id="iot-weather-rain-sum" style="font-size:10.5px; color:#64748b; margin-top:2px;">Tổng mưa 24h: -- mm</div>
+                  </div>
+
+                  <div class="iot-metric-card" style="background:#ffffff; border:1px solid #e2e8f0; border-radius:12px; padding:12px 14px; box-shadow:0 1px 3px rgba(0,0,0,0.02);">
+                    <div style="font-size:11px; font-weight:700; color:#64748b; text-transform:uppercase; display:flex; align-items:center; gap:5px;">
+                      <i data-lucide="droplet" class="lucide-sm" style="color:#0284c7;"></i> Độ ẩm &amp; Điểm sương
+                    </div>
+                    <div id="iot-weather-humidity" style="font-size:20px; font-weight:800; color:#0f172a; margin-top:3px;">--%</div>
+                    <div id="iot-weather-apparent" style="font-size:11.5px; color:#0369a1; font-weight:700; margin-top:2px;">Cảm giác: --°C</div>
+                    <div id="iot-weather-dewpoint" style="font-size:10.5px; color:#64748b; margin-top:2px;">Điểm sương: --°C</div>
+                  </div>
+
+                  <div class="iot-metric-card" style="background:#ffffff; border:1px solid #e2e8f0; border-radius:12px; padding:12px 14px; box-shadow:0 1px 3px rgba(0,0,0,0.02);">
+                    <div style="font-size:11px; font-weight:700; color:#64748b; text-transform:uppercase; display:flex; align-items:center; gap:5px;">
+                      <i data-lucide="sprout" class="lucide-sm" style="color:#16a34a;"></i> Bốc thoát hơi nước (ET₀)
+                    </div>
+                    <div id="iot-weather-et0" style="font-size:20px; font-weight:800; color:#15803d; margin-top:3px;">-- <small style="font-size:12px; color:#64748b;">mm/ngày</small></div>
+                    <div id="iot-weather-et0-status" style="font-size:11.5px; color:#15803d; font-weight:700; margin-top:2px;">Nhu cầu nước: Vừa phải</div>
+                    <div id="iot-weather-irrigation-rec" style="font-size:10.5px; color:#64748b; margin-top:2px;">Tưới bù: ~-- Lít/cây</div>
+                  </div>
+
+                  <div class="iot-metric-card" style="background:#ffffff; border:1px solid #e2e8f0; border-radius:12px; padding:12px 14px; box-shadow:0 1px 3px rgba(0,0,0,0.02);">
+                    <div style="font-size:11px; font-weight:700; color:#64748b; text-transform:uppercase; display:flex; align-items:center; gap:5px;">
+                      <i data-lucide="sun" class="lucide-sm" style="color:#d97706;"></i> Chỉ số UV &amp; Bức xạ
+                    </div>
+                    <div id="iot-weather-uv" style="font-size:20px; font-weight:800; color:#b45309; margin-top:3px;">--</div>
+                    <div id="iot-weather-uv-level" style="font-size:11.5px; color:#b45309; font-weight:700; margin-top:2px;">Mức độ: Đang nạp...</div>
+                    <div id="iot-weather-solar-rad" style="font-size:10.5px; color:#64748b; margin-top:2px;">Bức xạ: -- W/m²</div>
+                  </div>
+
+                  <div class="iot-metric-card" style="background:#ffffff; border:1px solid #e2e8f0; border-radius:12px; padding:12px 14px; box-shadow:0 1px 3px rgba(0,0,0,0.02);">
+                    <div style="font-size:11px; font-weight:700; color:#64748b; text-transform:uppercase; display:flex; align-items:center; gap:5px;">
+                      <i data-lucide="layers" class="lucide-sm" style="color:#8b5cf6;"></i> Đất Vệ Tinh (0-30cm)
+                    </div>
+                    <div id="iot-weather-soil-moist" style="font-size:20px; font-weight:800; color:#6d28d9; margin-top:3px;">--%</div>
+                    <div id="iot-weather-soil-temp" style="font-size:11.5px; color:#6d28d9; font-weight:700; margin-top:2px;">Nhiệt độ đất: --°C</div>
+                    <div id="iot-weather-pressure" style="font-size:10.5px; color:#64748b; margin-top:2px;">Áp suất: -- hPa</div>
+                  </div>
+                </div>
+
+                <div id="iot-weather-agri-advisory-box" style="background:#f0fdf4; border:1px solid #bbf7d0; border-left:4px solid #059669; border-radius:12px; padding:14px 18px; display:flex; flex-direction:column; gap:6px;">
+                  <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+                    <span style="font-weight:800; font-size:13px; color:#15803d; display:inline-flex; align-items:center; gap:6px;">
+                      <i data-lucide="shield-check" class="lucide-sm"></i> ĐÁNH GIÁ ĐIỀU KIỆN CANH TÁC THỜI GIAN THỰC
+                    </span>
+                    <span id="iot-weather-spray-window" style="background:#ecfdf5; color:#047857; border:1px solid #a7f3d0; font-size:11px; font-weight:800; padding:2px 10px; border-radius:12px;">
+                      Cửa sổ Phun thuốc: Đang đánh giá...
+                    </span>
+                  </div>
+                  <div id="iot-weather-advisory-detail" style="font-size:12.5px; color:#166534; line-height:1.5;">
+                    Đang phân tích dữ liệu khí tượng Open-Meteo và độ ẩm đất...
+                  </div>
+                </div>
+
+                <div class="card" style="background:#ffffff; border:1px solid #e2e8f0; border-radius:14px; padding:18px; box-shadow:0 1px 3px rgba(0,0,0,0.02); display:flex; flex-direction:column; gap:14px;">
+                  <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; padding-bottom:10px; border-bottom:1px solid #f1f5f9;">
+                    <div>
+                      <h4 style="margin:0; font-size:14.5px; font-weight:800; color:#0f172a; display:flex; align-items:center; gap:6px;">
+                        <i data-lucide="clock" class="lucide-sm" style="color:#0284c7;"></i> DỰ BÁO CHI TIẾT 24 GIỜ LIÊN TỤC &amp; TỪNG KHUNG GIỜ
+                      </h4>
+                      <p id="iot-hourly-view-title" style="margin:2px 0 0; font-size:12px; color:#64748b;">Bắt đầu từ giờ kế tiếp theo thời gian thực (Trải dài 24 tiếng)</p>
+                    </div>
+                    <div id="iot-hourly-day-pills" style="display:flex; gap:6px; overflow-x:auto; max-width:100%; padding-bottom:4px;" class="scroll-pills">
+                    </div>
+                  </div>
+
+                  <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:10px; padding:12px 16px;">
+                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+                      <span style="font-size:11px; font-weight:700; color:#475569; text-transform:uppercase;">Biểu đồ Nhiệt độ (°C) &amp; Xác suất mưa (%) theo 24 khung giờ</span>
+                      <span style="font-size:11px; color:#059669; font-weight:700;"><i data-lucide="activity" class="lucide-xs"></i> 24 Điểm đo Vệ tinh</span>
+                    </div>
+                    <div style="height:140px; position:relative; width:100%;">
+                      <canvas id="weather-hourly-chart"></canvas>
+                    </div>
+                  </div>
+
+                  <div>
+                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+                      <span style="font-size:11.5px; font-weight:800; color:#334155; text-transform:uppercase;">Chi tiết từng giờ (Kéo ngang để xem trọn vẹn 24h)</span>
+                      <div style="display:flex; gap:6px;">
+                        <button type="button" class="btn btn-sm" onclick="scrollHourlyTrack('left')" style="padding:2px 8px; font-size:11px; background:#f1f5f9; border:1px solid #cbd5e1; border-radius:6px; cursor:pointer;" title="Kéo lùi">
+                          <i data-lucide="chevron-left" class="lucide-xs"></i>
+                        </button>
+                        <button type="button" class="btn btn-sm" onclick="scrollHourlyTrack('right')" style="padding:2px 8px; font-size:11px; background:#f1f5f9; border:1px solid #cbd5e1; border-radius:6px; cursor:pointer;" title="Kéo tới">
+                          <i data-lucide="chevron-right" class="lucide-xs"></i>
+                        </button>
+                      </div>
+                    </div>
+                    <div id="iot-24h-hourly-track" style="display:flex; gap:10px; overflow-x:auto; padding:6px 2px 12px; scroll-behavior:smooth;">
+                      <div style="padding:20px; text-align:center; color:#64748b; font-size:12px; width:100%;">
+                        <i data-lucide="loader-2" class="lucide-spin lucide-sm"></i> Đang tải 24 khung giờ dự báo thời gian thực...
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="card" style="background:#ffffff; border:1px solid #e2e8f0; border-radius:14px; padding:18px; box-shadow:0 1px 3px rgba(0,0,0,0.02); display:flex; flex-direction:column; gap:12px;">
+                  <div style="font-size:13.5px; font-weight:800; color:#0f172a; display:flex; align-items:center; justify-content:space-between; padding-bottom:8px; border-bottom:1px solid #f1f5f9; flex-wrap:wrap; gap:8px;">
+                    <span style="display:inline-flex; align-items:center; gap:6px;">
+                      <i data-lucide="calendar-days" class="lucide-sm" style="color:#059669;"></i> DỰ BÁO NÔNG VỤ 7 NGÀY TỚI (NHẤP VÀO TỪNG NGÀY ĐỂ XEM CHI TIẾT 24 KHUNG GIỜ)
+                    </span>
+                    <span style="font-size:11px; color:#059669; background:#ecfdf5; border:1px solid #a7f3d0; padding:2px 8px; border-radius:10px; font-weight:700;">
+                      Chạm chọn ngày để xem giờ
+                    </span>
+                  </div>
+                  <div id="iot-7day-forecast-list" style="display:flex; flex-direction:column; gap:8px;">
+                    <div style="padding:20px; text-align:center; color:#64748b; font-size:12px;">
+                      <i data-lucide="loader-2" class="lucide-spin lucide-sm"></i> Đang tải dữ liệu dự báo 7 ngày từ vệ tinh...
+                    </div>
+                  </div>
+                </div>
+
+              </div>
+            </div>
+
+            <div id="iot-pane-soil" style="padding:20px; display:none;">
+              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; flex-wrap:wrap; gap:12px;">
+                <div>
+                  <h4 style="font-size:14px; font-weight:800; color:#0f172a; margin:0;"><i data-lucide="layers" class="lucide-sm" style="color:#059669;"></i> Cảm biến Đất đa tầng (Multi-Depth Soil Telemetry)</h4>
+                  <p style="font-size:12px; color:#64748b; margin:2px 0 0;">Theo dõi pH, Nhiệt độ, Độ ẩm, EC, NPK và Độ mặn theo 3 độ sâu bộ rễ sầu riêng</p>
+                </div>
+                <div style="display:flex; gap:6px; background:#f1f5f9; padding:4px; border-radius:8px;" class="soil-depth-btn-group">
+                  <button class="btn btn-sm" id="soil-depth-btn-10" onclick="switchSoilDepth(10)" style="background:#ffffff; color:#0f172a; font-weight:800; border-radius:6px; border:none; box-shadow:0 1px 2px rgba(0,0,0,0.06); padding:4px 10px; font-size:11.5px; display:inline-flex; align-items:center; gap:4px;">
+                    <i data-lucide="arrow-down-circle" class="lucide-sm" style="color:#059669;"></i> Tầng 10cm
+                  </button>
+                  <button class="btn btn-sm" id="soil-depth-btn-20" onclick="switchSoilDepth(20)" style="background:transparent; color:#64748b; font-weight:700; border-radius:6px; border:none; padding:4px 10px; font-size:11.5px; display:inline-flex; align-items:center; gap:4px;">
+                    <i data-lucide="arrow-down-circle" class="lucide-sm" style="color:#64748b;"></i> Tầng 20cm
+                  </button>
+                  <button class="btn btn-sm" id="soil-depth-btn-30" onclick="switchSoilDepth(30)" style="background:transparent; color:#64748b; font-weight:700; border-radius:6px; border:none; padding:4px 10px; font-size:11.5px; display:inline-flex; align-items:center; gap:4px;">
+                    <i data-lucide="arrow-down-circle" class="lucide-sm" style="color:#64748b;"></i> Tầng 30cm
+                  </button>
+                </div>
+              </div>
+              <div class="iot-soil-metrics-grid" style="display:grid; grid-template-columns: repeat(3, 1fr); gap:14px;" id="soil-metrics-grid"></div>
+            </div>
+
+            <div id="iot-pane-ai" style="padding:20px; display:none;">
+              <div style="background:#f0fdf4; border:1px solid #bbf7d0; border-radius:12px; padding:16px; margin-bottom:18px;">
+                <div style="display:flex; align-items:center; gap:8px; font-size:14px; font-weight:800; color:#15803d; margin-bottom:6px;">
+                  <i data-lucide="cpu" class="lucide-sm"></i> KHUYẾN NGHỊ THUẬT TOÁN CANH TÁC AI
+                </div>
+                <div style="background:#ffffff; border-radius:8px; padding:12px; border:1px solid #dcfce7; font-size:13px; color:#14532d; line-height:1.6;">
+                  • Khuyến nghị canh tác AI sẽ được tính trực tiếp từ dữ liệu <code>farm_iot_sensors</code> khi trang trại có Module IoT hoạt động.<br>
+                  <div style="margin-top:8px; padding:8px 12px; background:#ecfdf5; border-left:3px solid #059669; border-radius:4px; font-weight:700;">
+                    Nguồn cấu hình hợp nhất (SSOT): mục <a href="#" onclick="showPage('iot-modules');return false;" style="color:#047857;text-decoration:underline;">Tích hợp Module</a>.
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div id="iot-pane-devices" style="padding:20px; display:block;">
+              <div id="ssot-iot-unified-host"></div>
+              <div id="legacy-devices-table-wrap" class="table-responsive" style="overflow-x:auto; display:none;">
+                <table style="width:100%; border-collapse:collapse;">
+                  <thead>
+                    <tr style="background:#f8fafc; font-size:12px; color:#64748b; text-align:left;">
+                      <th style="padding:10px 14px;">Tên thiết bị &amp; Node</th>
+                      <th>Phân loại</th>
+                      <th>Trang trại gán</th>
+                      <th>Mức Pin</th>
+                      <th>Trạng thái</th>
+                      <th>Lần kết nối</th>
+                      <th style="text-align:center; width:100px;">Thao tác</th>
+                    </tr>
+                  </thead>
+                  <tbody id="devices-table">
+                    <tr><td colspan="7" class="empty-state"><i data-lucide="loader-2" class="lucide-spin lucide-sm"></i> Đang tải danh sách...</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>

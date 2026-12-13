@@ -9,6 +9,20 @@ describe('Suite 13: AI Training Studio, Knowledge Base RAG & High-Grade Security
   const aiTrainingRoutePath = path.join(__dirname, '../../routes/ai_training.js');
   const aiRoutePath = path.join(__dirname, '../../routes/ai.js');
   const adminHtmlPath = path.join(__dirname, '../../../frontend/admin/index.html');
+  const adminFragmentsDir = path.join(__dirname, '../../../frontend/admin/fragments');
+  const readAdminHtmlWithFragments = () => {
+    const parts = [fs.readFileSync(adminHtmlPath, 'utf8')];
+    const walk = (dir) => {
+      if (!fs.existsSync(dir)) return;
+      for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+        const full = path.join(dir, entry.name);
+        if (entry.isDirectory()) walk(full);
+        else if (entry.name.endsWith('.html')) parts.push(fs.readFileSync(full, 'utf8'));
+      }
+    };
+    walk(adminFragmentsDir);
+    return parts.join('\n');
+  };
   const serverPath = path.join(__dirname, '../../server.js');
 
   it('13.1 Should verify Migration 006 and init.js contain valid schema for AI Knowledge Base & Q&A Fine-Tuning', () => {
@@ -142,7 +156,7 @@ describe('Suite 13: AI Training Studio, Knowledge Base RAG & High-Grade Security
   });
 
   it('13.5 Should verify presence of critical Admin AI Training Studio DOM elements and Modals in compiled HTML', () => {
-    const adminHtml = fs.readFileSync(adminHtmlPath, 'utf8');
+    const adminHtml = readAdminHtmlWithFragments();
 
     const requiredIds = [
       'page-ai-training',

@@ -23,6 +23,35 @@ const USER_LAZY_VIEWS = [
   'guide.html',
   'profile.html'
 ];
+const ADMIN_LAZY_MODALS = [
+  'plant-modal.html',
+  'schema-modal.html',
+  'user-modal.html',
+  'user-tier-modal.html',
+  'supply-modals.html',
+  'qr-modal.html',
+  'nfc-inventory-modal.html',
+  'nfc-import-modal.html',
+  'field-tagging-modal.html',
+  'utility-modals.html',
+  'ai-knowledge-modal.html',
+  'ai-qa-modal.html'
+];
+const ADMIN_LAZY_VIEWS = [
+  'users.html',
+  'ai-training.html',
+  'iot-modules.html',
+  'gs1-console.html',
+  'database/cultivation.html',
+  'database/nfc-inventory.html',
+  'database/devices.html',
+  'database/schemas.html',
+  'database/supplies.html',
+  'database/media.html',
+  'database/history.html',
+  'database/check.html',
+  'database/version.html'
+];
 
 function stripHtmlComments(html) {
   return String(html || '').replace(/<!--[\s\S]*?-->/g, '');
@@ -154,6 +183,32 @@ function normalizeHtmlOutput(html) {
     .trim() + '\n';
 }
 
+function buildAdminFragments(config, hashCache = new Map()) {
+  const outDir = path.join(FRONTEND_DIR, 'admin/fragments');
+  const viewOutDir = path.join(outDir, 'views');
+  fs.mkdirSync(outDir, { recursive: true });
+  fs.mkdirSync(viewOutDir, { recursive: true });
+  const built = [];
+  const emit = (srcDir, targetDir, list) => {
+    for (const rel of list) {
+      const srcPath = path.join(FRONTEND_DIR, srcDir, rel);
+      if (!fs.existsSync(srcPath)) continue;
+      let html = fs.readFileSync(srcPath, 'utf8');
+      html = applyPlaceholders(html, config);
+      html = injectContentHashes(html, config, FRONTEND_DIR, hashCache);
+      html = stripHtmlComments(html);
+      html = normalizeHtmlOutput(html);
+      const outPath = path.join(targetDir, rel);
+      fs.mkdirSync(path.dirname(outPath), { recursive: true });
+      fs.writeFileSync(outPath, html, 'utf8');
+      built.push(rel);
+    }
+  };
+  emit('admin/src/modals', outDir, ADMIN_LAZY_MODALS);
+  emit('admin/src/views', viewOutDir, ADMIN_LAZY_VIEWS);
+  return built;
+}
+
 function buildAdminHtml(config, hashCache = new Map()) {
   const templatePath = path.join(FRONTEND_DIR, 'admin/src/index.template.html');
   const outputPath = path.join(FRONTEND_DIR, 'admin/index.html');
@@ -167,10 +222,12 @@ function buildAdminHtml(config, hashCache = new Map()) {
   let assembled = resolveIncludes(templatePath);
   assembled = applyPlaceholders(assembled, config);
   assembled = injectContentHashes(assembled, config, FRONTEND_DIR, hashCache);
+  assembled = stripHtmlComments(assembled);
   assembled = normalizeHtmlOutput(assembled);
   fs.writeFileSync(outputPath, assembled, 'utf8');
+  const fragments = buildAdminFragments(config, hashCache);
   const elapsed = Date.now() - startTime;
-  console.log(`[build-html] Built admin/index.html (${assembled.length} bytes, ${assembled.split('\n').length} lines) in ${elapsed}ms`);
+  console.log(`[build-html] Built admin/index.html (${assembled.length} bytes, ${assembled.split('\n').length} lines) + ${fragments.length} fragments in ${elapsed}ms`);
 }
 
 function buildUserFragments(config, hashCache = new Map()) {
@@ -249,8 +306,11 @@ if (require.main === module) {
 module.exports = {
   buildAll,
   buildAdminHtml,
+  buildAdminFragments,
   buildUserHtml,
   buildUserFragments,
+  ADMIN_LAZY_MODALS,
+  ADMIN_LAZY_VIEWS,
   USER_LAZY_MODALS,
   USER_LAZY_VIEWS,
   stripHtmlComments,

@@ -1,0 +1,48 @@
+/* Lucian UX/UI Prompt #178 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#178 */
+.u178 {
+  position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); z-index: 99900;
+  width: min(560px, calc(100vw - 24px)); font-size: 14px; line-height: 1.45;
+  font-variant-numeric: tabular-nums; pointer-events: none;
+}
+.u178 .dock {
+  pointer-events: auto; display: flex; align-items: center; justify-content: space-between;
+  gap: 10px; flex-wrap: wrap; padding: 10px 14px; border-radius: 16px;
+  background: var(--ux-ink); color: var(--ux-page);
+  box-shadow: 0 18px 36px -14px var(--ux-shadow-strong);
+  transition: transform .32s var(--ux-spring), opacity .22s ease;
+}
+.u178 .u178-count { font-size: 13px; font-weight: 700; white-space: nowrap; }
+.u178 .u178-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-left: auto; }
+.u178 .u178-btn {
+  border: 1px solid rgba(255, 255, 255, .18); background: rgba(255, 255, 255, .1);
+  color: var(--ux-page); border-radius: 10px; padding: 6px 12px; min-height: 36px;
+  font-size: 12.5px; font-weight: 700; cursor: pointer;
+  transition: background .2s, transform .25s var(--ux-spring);
+}
+.u178 .u178-btn:hover { background: rgba(255, 255, 255, .2); }
+.u178 .u178-btn:active { transform: translateY(1px); }
+.u178 .u178-btn.primary { background: var(--ux-accent); border-color: transparent; color: var(--ux-accent-ink); }
+.u178 .u178-btn.danger { background: var(--ux-danger); border-color: transparent; color: #ffffff; }
+.u178 .u178-clear {
+  border: 0; background: none; color: rgba(255, 255, 255, .75); padding: 6px 8px;
+  min-height: 36px; font-size: 12px; font-weight: 600; cursor: pointer; border-radius: 8px;
+}
+.u178 .u178-clear:hover { color: #ffffff; background: rgba(255, 255, 255, .1); }
+.u178 .u178-restore {
+  pointer-events: auto; display: flex; align-items: center; justify-content: center; gap: 12px;
+  margin: 0 auto; width: fit-content; max-width: 100%; padding: 9px 16px; border-radius: 999px;
+  background: var(--ux-surface); color: var(--ux-ink);
+  box-shadow: 0 0 0 1px var(--ux-line-2), 0 16px 32px -14px var(--ux-shadow-strong);
+  font-size: 13px; font-weight: 600;
+}
+.u178 .u178-undo {
+  border: 0; background: var(--ux-accent-soft); color: var(--ux-accent);
+  border-radius: 999px; padding: 5px 12px; font-size: 12.5px; font-weight: 750; cursor: pointer;
+}
+.u178 .u178-undo:hover { background: var(--ux-accent); color: var(--ux-accent-ink); }
+.u178 :focus-visible { outline: 2px solid var(--ux-accent); outline-offset: 2px; }
+.u178 .dock[hidden], .u178 .u178-restore[hidden] { display: none !important; }
+@media (max-width: 768px) { .u178 { bottom: 76px; } }
+@media (prefers-reduced-motion: reduce) {
+  .u178 .dock, .u178 .u178-btn { transition: none !important; }
+}

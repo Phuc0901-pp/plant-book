@@ -6,11 +6,12 @@ const { buildAll } = require('../../scripts/build-html');
 describe('Suite 7: HTML Template Compilation, Tag Balance & Critical DOM IDs Verification', () => {
 
   const adminHtmlPath = path.join(__dirname, '../../../frontend/admin/index.html');
+  const adminFragmentsDir = path.join(__dirname, '../../../frontend/admin/fragments');
   const userHtmlPath = path.join(__dirname, '../../../frontend/user/index.html');
   const userFragmentsDir = path.join(__dirname, '../../../frontend/user/fragments');
 
-  function readUserHtmlWithFragments() {
-    const parts = [fs.readFileSync(userHtmlPath, 'utf8')];
+  function readHtmlWithFragments(entryPath, fragmentsDir) {
+    const parts = [fs.readFileSync(entryPath, 'utf8')];
     const walk = (dir) => {
       if (!fs.existsSync(dir)) return;
       for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
@@ -19,8 +20,16 @@ describe('Suite 7: HTML Template Compilation, Tag Balance & Critical DOM IDs Ver
         else if (entry.name.endsWith('.html')) parts.push(fs.readFileSync(full, 'utf8'));
       }
     };
-    walk(userFragmentsDir);
+    walk(fragmentsDir);
     return parts.join('\n');
+  }
+
+  function readAdminHtmlWithFragments() {
+    return readHtmlWithFragments(adminHtmlPath, adminFragmentsDir);
+  }
+
+  function readUserHtmlWithFragments() {
+    return readHtmlWithFragments(userHtmlPath, userFragmentsDir);
   }
 
   it('7.1 Should execute buildAll() and compile modular templates successfully', () => {
@@ -34,7 +43,7 @@ describe('Suite 7: HTML Template Compilation, Tag Balance & Critical DOM IDs Ver
     const adminStats = fs.statSync(adminHtmlPath);
     const userStats = fs.statSync(userHtmlPath);
 
-    expect(adminStats.size).toBeGreaterThan(100000);
+    expect(adminStats.size).toBeGreaterThan(50000);
     expect(userStats.size).toBeGreaterThan(100000);
   });
 
@@ -69,7 +78,7 @@ describe('Suite 7: HTML Template Compilation, Tag Balance & Critical DOM IDs Ver
   });
 
   it('7.4 Should verify presence of critical Admin Portal DOM element IDs', () => {
-    const content = fs.readFileSync(adminHtmlPath, 'utf8');
+    const content = readAdminHtmlWithFragments();
 
     const requiredAdminIds = [
       'login-page',
@@ -125,7 +134,7 @@ describe('Suite 7: HTML Template Compilation, Tag Balance & Critical DOM IDs Ver
   });
 
   it('7.6 Should verify Admin NFC Inventory Database sub-tab, page view and modal elements', () => {
-    const content = fs.readFileSync(adminHtmlPath, 'utf8');
+    const content = readAdminHtmlWithFragments();
 
     const adminNfcIds = [
       'db-tab-nfc',

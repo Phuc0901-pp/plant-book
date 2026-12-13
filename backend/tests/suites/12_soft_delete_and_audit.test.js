@@ -22,6 +22,20 @@ describe('Suite 12: Selective Soft-Delete for Farming Logs & Admin Audit Trail',
     return parts.join('\n');
   };
   const adminHtmlPath = path.join(__dirname, '../../../frontend/admin/index.html');
+  const adminFragmentsDir = path.join(__dirname, '../../../frontend/admin/fragments');
+  const readAdminHtmlWithFragments = () => {
+    const parts = [fs.readFileSync(adminHtmlPath, 'utf8')];
+    const walk = (dir) => {
+      if (!fs.existsSync(dir)) return;
+      for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
+        const full = path.join(dir, e.name);
+        if (e.isDirectory()) walk(full);
+        else if (e.name.endsWith('.html')) parts.push(fs.readFileSync(full, 'utf8'));
+      }
+    };
+    walk(adminFragmentsDir);
+    return parts.join('\n');
+  };
   const plantsRoutePath = path.join(__dirname, '../../routes/plants.js');
   const historyRoutePath = path.join(__dirname, '../../routes/history.js');
 
@@ -144,7 +158,7 @@ describe('Suite 12: Selective Soft-Delete for Farming Logs & Admin Audit Trail',
   });
 
   it('12.6 Should verify Admin Portal History View has DELETE_SOFT filter and action hooks', () => {
-    const adminContent = fs.readFileSync(adminHtmlPath, 'utf8');
+    const adminContent = readAdminHtmlWithFragments();
     const adminJsPath = path.join(__dirname, '../../../frontend/admin/js/database.js');
     const adminJsContent = fs.readFileSync(adminJsPath, 'utf8');
     expect(adminContent.includes('value="DELETE_SOFT"')).toBe(true);
