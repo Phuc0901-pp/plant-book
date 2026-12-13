@@ -2,9 +2,12 @@ name: Keep Render App Awake (PROD & DEV)
 
 on:
   schedule:
-    # Chạy mỗi 10 phút (Render Free tier tự động ngủ sau 15 phút không hoạt động)
     - cron: '*/10 * * * *'
-  workflow_dispatch: # Cho phép chạy thủ công từ giao diện GitHub Actions
+  workflow_dispatch:
+
+concurrency:
+  group: keep-awake
+  cancel-in-progress: true
 
 jobs:
   ping:
@@ -15,16 +18,15 @@ jobs:
           URLS=(
             "https://plant-book.onrender.com/api/health"
             "https://dev-plantbook.onrender.com/api/health"
-            "https://dev.plantbook.onrender.com/api/health"
           )
-          
+
           for URL in "${URLS[@]}"; do
             echo "----------------------------------------"
             echo "Pinging $URL..."
-            response=$(curl -s -L -w "%{http_code}" -o /dev/null "$URL")
-            if [ "$response" -eq 200 ]; then
-              echo "[SUCCESS] Ping thành công! Dịch vụ $URL đang hoạt động mượt mà."
+            response=$(curl -sS -L --connect-timeout 10 --max-time 30 --retry 2 --retry-delay 5 -w "%{http_code}" -o /dev/null "$URL" || echo "000")
+            if [ "$response" = "200" ]; then
+              echo "[SUCCESS] Ping OK ($response): $URL"
             else
-              echo "[WARNING] Cảnh báo: Phản hồi từ máy chủ $URL nhận được mã $response."
+              echo "[WARNING] Ping non-200 ($response): $URL"
             fi
           done
