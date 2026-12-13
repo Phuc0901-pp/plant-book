@@ -120,6 +120,9 @@ window.onerror = function(message, source, lineno, colno, error) {
   <link rel="stylesheet" href="/assets/css/lucian/lucian-bulk-178.css?v=v1.3.7-60e73ba7">
   <link rel="stylesheet" href="/assets/css/lucian/lucian-copy-008.css?v=v1.3.7-90d39bf3">
   <link rel="stylesheet" href="/assets/css/lucian/lucian-alert-072.css?v=v1.3.7-74ea3d8f">
+  <link rel="stylesheet" href="/assets/css/lucian/lucian-tour-197.css?v=v1.3.7-36ed5dfc">
+  <link rel="stylesheet" href="/assets/css/lucian/lucian-wizard-042.css?v=v1.3.7-12621ef2">
+  <link rel="stylesheet" href="/assets/css/lucian/lucian-faq-044.css?v=v1.3.7-8d38a342">
 <style>
 .lucide {
     width: calc(1.15em + 4px) !important;
@@ -697,6 +700,10 @@ window.onerror = function(message, source, lineno, colno, error) {
           <button type="button" data-lang-btn="en" onclick="if(window.switchExportLanguage)window.switchExportLanguage('en')" style="border:none; border-radius:7px; padding:4px 7px; font-size:11px; font-weight:700; cursor:pointer; background:transparent; color:#334155;">EN</button>
           <button type="button" data-lang-btn="zh" onclick="if(window.switchExportLanguage)window.switchExportLanguage('zh')" style="border:none; border-radius:7px; padding:4px 7px; font-size:11px; font-weight:700; cursor:pointer; background:transparent; color:#334155;">中文</button>
         </div>
+
+        <button type="button" id="btn-topbar-user-tour" data-pb-guide-action="start-tour" aria-label="Hướng dẫn tương tác 60s" data-ux-tooltip="Hướng dẫn tương tác 60s" style="background:#ffffff; border:1.5px solid #cbd5e1; border-radius:10px; width:38px; height:38px; cursor:pointer; display:inline-flex; align-items:center; justify-content:center; color:#059669; box-shadow:0 1px 2px rgba(0,0,0,0.05); transition:all 0.2s;">
+          <i data-lucide="compass" class="lucide-sm"></i>
+        </button>
 
         <div style="position:relative;">
           <button onclick="toggleNotificationDropdown()" title="Thông báo hệ thống" style="position:relative; background:#ffffff; border:1.5px solid #cbd5e1; border-radius:10px; width:38px; height:38px; cursor:pointer; display:inline-flex; align-items:center; justify-content:center; color:#334155; font-size:15px; box-shadow:0 1px 2px rgba(0,0,0,0.05); transition:all 0.2s;">
@@ -1723,9 +1730,12 @@ if ('serviceWorker' in navigator) {
 <script src="/assets/js/lucian/lucian-bulk-178.js?v=v1.3.7-50049eb0" defer></script>
 <script src="/assets/js/lucian/lucian-copy-008.js?v=v1.3.7-8b394957" defer></script>
 <script src="/assets/js/lucian/lucian-alert-072.js?v=v1.3.7-d3a5921e" defer></script>
+<script src="/assets/js/lucian/lucian-tour-197.js?v=v1.3.7-054449e1" defer></script>
+<script src="/assets/js/lucian/lucian-wizard-042.js?v=v1.3.7-2c1ca0b3" defer></script>
+<script src="/assets/js/lucian/lucian-faq-044.js?v=v1.3.7-87a1397e" defer></script>
 <script src="/user/js/core/lucian-route-loader.js?v=v1.3.7-44619c63"></script>
 <script src="/user/js/core/modal-loader.js?v=v1.3.7-481dae73"></script>
-<script src="/user/js/core/view-loader.js?v=v1.3.7-7d6212db"></script>
+<script src="/user/js/core/view-loader.js?v=v1.3.7-1672a306"></script>
 <script src="/user/js/modules/plants/plants-filter-helpers.js?v=v1.3.7-40bd47cf"></script>
 <script src="/user/js/modules/plants/plants-card-renderer.js?v=v1.3.7-0f05f798"></script>
 <script src="/user/js/modules/plants/plants-create-helpers.js?v=v1.3.7-45f720ba"></script>
@@ -1775,9 +1785,14 @@ if ('serviceWorker' in navigator) {
 <script src="/user/js/modules/logs/logs-report-store.js?v=v1.3.7-88042fbd"></script>
 <script src="/user/js/modules/logs/logs-report-library.js?v=v1.3.7-7b540389"></script>
 <script src="/assets/js/lucian-legal-ui.js?v=v1.3.7-791716e2"></script>
+<script src="/user/js/modules/guide/guide-sop-data.js?v=v1.3.7-3e20b700" defer></script>
+<script src="/user/js/modules/guide/guide-progress-engine.js?v=v1.3.7-c8f673c1" defer></script>
+<script src="/user/js/modules/guide/guide-tour-runner.js?v=v1.3.7-a2da3095" defer></script>
+<script src="/user/js/modules/guide/guide-print-a4.js?v=v1.3.7-b892aad1" defer></script>
+<script src="/user/js/modules/guide/guide-ui-controller.js?v=v1.3.7-1e0dc1a9" defer></script>
 <script type="module" src="/user/js/auth.js?v=v1.3.7-35869c3a"></script>
 
-<script type="module" src="/user/js/app.js?v=v1.3.7-75b1d487"></script>
+<script type="module" src="/user/js/app.js?v=v1.3.7-f490988d"></script>
 <script src="/user/js/router.js?v=v1.3.7-f337182b"></script>
 <script src="/assets/js/u417-collapsible-sidebar.js?v=v1.3.7-d48cef21"></script>
 <script src="/assets/js/u460-mascot-goo-menu.js?v=v1.3.7-0d641106"></script>

@@ -1,13 +1,13 @@
 {
   "standard": "ISO/IEC 29119-3 / ISO/IEC 25010 / ISO/IEC 27001",
-  "generatedAt": "2026-12-13T15:25:50.876Z",
+  "generatedAt": "2026-12-13T15:33:51.397Z",
   "summary": {
-    "totalSuites": 72,
-    "totalTests": 380,
-    "passed": 380,
+    "totalSuites": 73,
+    "totalTests": 385,
+    "passed": 385,
     "failed": 0,
     "passRate": "100.0%",
-    "durationMs": 26738,
+    "durationMs": 27108,
     "verdict": "PASSED (100% ISO COMPLIANT)"
   },
   "suites": [
@@ -16,19 +16,19 @@
       "total": 9,
       "passed": 9,
       "failed": 0,
-      "durationMs": 211,
+      "durationMs": 189,
       "tests": [
         {
           "name": "1.1 Should hash password securely and verify matching password with bcrypt",
           "passed": true,
           "error": null,
-          "durationMs": 204
+          "durationMs": 183
         },
         {
           "name": "1.2 Should generate valid JWT token with user payload and expiration",
           "passed": true,
           "error": null,
-          "durationMs": 5
+          "durationMs": 4
         },
         {
           "name": "1.3 Should reject expired or forged JWT tokens",
@@ -40,7 +40,7 @@
           "name": "1.4 Should enforce Role-Based Access Control (RBAC) rules",
           "passed": true,
           "error": null,
-          "durationMs": 1
+          "durationMs": 0
         },
         {
           "name": "1.5 Should normalize and validate user email format",
@@ -79,7 +79,7 @@
       "total": 8,
       "passed": 8,
       "failed": 0,
-      "durationMs": 12,
+      "durationMs": 16,
       "tests": [
         {
           "name": "2.1 Should validate farm polygon coordinates array structure",
@@ -127,7 +127,7 @@
           "name": "2.8 Should prevent duplicate farms fan-out when multiple sub-users share farm_id",
           "passed": true,
           "error": null,
-          "durationMs": 11
+          "durationMs": 15
         }
       ]
     },
@@ -136,13 +136,13 @@
       "total": 15,
       "passed": 15,
       "failed": 0,
-      "durationMs": 2,
+      "durationMs": 3,
       "tests": [
         {
           "name": "3.1 Should validate and format plant tree code safely for QR and URLs",
           "passed": true,
           "error": null,
-          "durationMs": 0
+          "durationMs": 1
         },
         {
           "name": "3.2 Should generate unique public QR slugs and verify URL composition",
@@ -166,7 +166,7 @@
           "name": "3.5 Should validate Non-Admin Plant Query Filter logic (Farm Owner, Assigned Farm, PRO Multi-farm)",
           "passed": true,
           "error": null,
-          "durationMs": 1
+          "durationMs": 0
         },
         {
           "name": "3.6 Should extract short numeric tree code for map marker pins",
@@ -196,7 +196,7 @@
           "name": "3.10 Should validate 3-segment URL format: https://plant-book.onrender.com/{farm_id}/{plant_id}/{nfc_uid}",
           "passed": true,
           "error": null,
-          "durationMs": 0
+          "durationMs": 1
         },
         {
           "name": "3.11 Should validate NFC Inventory batch insertion, duplicate detection & state management",
@@ -214,7 +214,7 @@
           "name": "3.13 Should enforce 1-Tree-1-Tag lifecycle: inventory check, duplicate prevention & old tag unassignment",
           "passed": true,
           "error": null,
-          "durationMs": 1
+          "durationMs": 0
         },
         {
           "name": "3.14 Should verify public access response: active tag allowed, old replaced tag frozen (revoked)",
@@ -226,7 +226,7 @@
           "name": "3.15 Should validate batch sequential tree range generation (XX -> XY) with shared metadata",
           "passed": true,
           "error": null,
-          "durationMs": 0
+          "durationMs": 1
         }
       ]
     },
@@ -286,7 +286,7 @@
       "total": 5,
       "passed": 5,
       "failed": 0,
-      "durationMs": 1,
+      "durationMs": 0,
       "tests": [
         {
           "name": "5.1 Should generate standardized VietGAP Harvest Batch Code (Mã Lô Nông Sản)",
@@ -304,7 +304,7 @@
           "name": "5.3 Should capture Operator Name and Equipment Used for VietGAP Field Diary audit trail",
           "passed": true,
           "error": null,
-          "durationMs": 1
+          "durationMs": 0
         },
         {
           "name": "5.4 Should validate tree and PUC batch traceability linkage for export standards",
@@ -325,7 +325,7 @@
       "total": 3,
       "passed": 3,
       "failed": 0,
-      "durationMs": 0,
+      "durationMs": 1,
       "tests": [
         {
           "name": "6.1 Should evaluate simple sensor thresholds correctly (< or >)",
@@ -343,7 +343,7 @@
           "name": "6.3 Should manage notification lifecycle: create, mark as read, and archive",
           "passed": true,
           "error": null,
-          "durationMs": 0
+          "durationMs": 1
         }
       ]
     },
@@ -352,61 +352,61 @@
       "total": 9,
       "passed": 9,
       "failed": 0,
-      "durationMs": 2082,
+      "durationMs": 2088,
       "tests": [
         {
           "name": "7.1 Should execute buildAll() and compile modular templates successfully",
           "passed": true,
           "error": null,
-          "durationMs": 1730
+          "durationMs": 1822
         },
         {
           "name": "7.2 Should verify HTML tag balance (div, form, section, select) in admin/index.html",
           "passed": true,
           "error": null,
-          "durationMs": 5
+          "durationMs": 4
         },
         {
           "name": "7.3 Should verify HTML tag balance (div, form, section, select) in user/index.html",
           "passed": true,
           "error": null,
-          "durationMs": 6
+          "durationMs": 5
         },
         {
           "name": "7.4 Should verify presence of critical Admin Portal DOM element IDs",
           "passed": true,
           "error": null,
-          "durationMs": 89
+          "durationMs": 73
         },
         {
           "name": "7.5 Should verify presence of critical User Portal DOM element IDs (VietGAP & Care)",
           "passed": true,
           "error": null,
-          "durationMs": 66
+          "durationMs": 50
         },
         {
           "name": "7.6 Should verify Admin NFC Inventory Database sub-tab, page view and modal elements",
           "passed": true,
           "error": null,
-          "durationMs": 91
+          "durationMs": 72
         },
         {
           "name": "7.7 Should verify Farmer NFC 3-Metric Badges and role-based separation without data entry controls",
           "passed": true,
           "error": null,
-          "durationMs": 75
+          "durationMs": 49
         },
         {
           "name": "7.8 Should verify Smart NFC Gateway (public/sub.html & sub-gateway.js) DOM integrity & click event binding",
           "passed": true,
           "error": null,
-          "durationMs": 13
+          "durationMs": 8
         },
         {
           "name": "7.9 Should verify sub.html forms prevent native GET reload and wire direct handler dispatchers",
           "passed": true,
           "error": null,
-          "durationMs": 7
+          "durationMs": 5
         }
       ]
     },
@@ -415,7 +415,7 @@
       "total": 7,
       "passed": 7,
       "failed": 0,
-      "durationMs": 2,
+      "durationMs": 1,
       "tests": [
         {
           "name": "8.1 Should validate 20-year-old Durian Ri6 tree morphology & biometric timeline from 2004 to 2026",
@@ -451,7 +451,7 @@
           "name": "8.6 Should validate VietGAP agronomic timeline logs and full supply usages cost synchronization",
           "passed": true,
           "error": null,
-          "durationMs": 1
+          "durationMs": 0
         },
         {
           "name": "8.7 Should validate multi-tree sample dataset for Durian trees #1, #2, #3, #4, #5 at farm LK",
@@ -466,25 +466,25 @@
       "total": 5,
       "passed": 5,
       "failed": 0,
-      "durationMs": 872,
+      "durationMs": 1009,
       "tests": [
         {
           "name": "9.1 Should verify Database Migration files (001, 002, 003) exist and contain valid SQL",
           "passed": true,
           "error": null,
-          "durationMs": 85
+          "durationMs": 53
         },
         {
           "name": "9.2 Should verify PostgreSQL GIN Indexes and Composite Index definitions in Migration and Init scripts",
           "passed": true,
           "error": null,
-          "durationMs": 5
+          "durationMs": 6
         },
         {
           "name": "9.3 Should verify Storage Service multi-driver upload, delete and safe local fallback",
           "passed": true,
           "error": null,
-          "durationMs": 766
+          "durationMs": 933
         },
         {
           "name": "9.4 Should verify Client Offline-First IndexedDB and Sync Engine files exist and are valid modules",
@@ -496,7 +496,7 @@
           "name": "9.5 Should verify Topbar has the Offline/Online Sync Badge DOM element",
           "passed": true,
           "error": null,
-          "durationMs": 6
+          "durationMs": 8
         }
       ]
     },
@@ -556,7 +556,7 @@
       "total": 8,
       "passed": 8,
       "failed": 0,
-      "durationMs": 2,
+      "durationMs": 3,
       "tests": [
         {
           "name": "11.1 Should validate and parse GPS coordinates accurately with boundary constraints",
@@ -598,7 +598,7 @@
           "name": "11.7 Should export NFC inventory to UTF-8 BOM CSV with complete column schema and quote escaping",
           "passed": true,
           "error": null,
-          "durationMs": 0
+          "durationMs": 1
         },
         {
           "name": "11.8 Should parse exported CSV symmetrically, handle various delimiters, normalize hex UIDs, detect duplicates, and extract tree codes & GPS coordinates",
@@ -619,7 +619,7 @@
           "name": "12.1 Should accurately calculate Haversine distance with millimetric precision",
           "passed": true,
           "error": null,
-          "durationMs": 1
+          "durationMs": 0
         },
         {
           "name": "12.2 Should correctly handle swapped coordinates (latitude > 90)",
@@ -649,7 +649,7 @@
           "name": "12.6 Should construct complete NTAG213 Mirror provisioning payload with password lock hints",
           "passed": true,
           "error": null,
-          "durationMs": 0
+          "durationMs": 1
         }
       ]
     },
@@ -658,43 +658,43 @@
       "total": 6,
       "passed": 6,
       "failed": 0,
-      "durationMs": 148,
+      "durationMs": 174,
       "tests": [
         {
           "name": "12.1 Should verify Migration 005 and init.js contain soft delete schema and index",
           "passed": true,
           "error": null,
-          "durationMs": 5
+          "durationMs": 6
         },
         {
           "name": "12.2 Should verify backend query endpoints filter out soft-deleted logs",
           "passed": true,
           "error": null,
-          "durationMs": 17
+          "durationMs": 23
         },
         {
           "name": "12.3 Should verify selective batch filter query generator accurately constructs SQL clauses",
           "passed": true,
           "error": null,
-          "durationMs": 1
+          "durationMs": 0
         },
         {
           "name": "12.4 Should verify Admin history routes support restore and purge operations",
           "passed": true,
           "error": null,
-          "durationMs": 1
+          "durationMs": 2
         },
         {
           "name": "12.5 Should verify User Portal contains Selective Delete modal, Batch Action Bar, and interactive controls",
           "passed": true,
           "error": null,
-          "durationMs": 50
+          "durationMs": 57
         },
         {
           "name": "12.6 Should verify Admin Portal History View has DELETE_SOFT filter and action hooks",
           "passed": true,
           "error": null,
-          "durationMs": 73
+          "durationMs": 86
         }
       ]
     },
@@ -703,7 +703,7 @@
       "total": 7,
       "passed": 7,
       "failed": 0,
-      "durationMs": 89,
+      "durationMs": 101,
       "tests": [
         {
           "name": "13.1 Should verify Migration 006 and init.js contain valid schema for AI Knowledge Base & Q&A Fine-Tuning",
@@ -727,25 +727,25 @@
           "name": "13.4 Should verify Dynamic RAG Matching Algorithm (prioritizes trained Q&A and extracts top-ranked Knowledge)",
           "passed": true,
           "error": null,
-          "durationMs": 1
+          "durationMs": 0
         },
         {
           "name": "13.5 Should verify presence of critical Admin AI Training Studio DOM elements and Modals in compiled HTML",
           "passed": true,
           "error": null,
-          "durationMs": 69
+          "durationMs": 80
         },
         {
           "name": "13.6 Should verify Security RBAC middleware protection and route registration in server.js",
           "passed": true,
           "error": null,
-          "durationMs": 7
+          "durationMs": 9
         },
         {
           "name": "13.7 Should verify MemoryCacheEngine flush(), flushAll(), clear(), and pattern invalidation",
           "passed": true,
           "error": null,
-          "durationMs": 3
+          "durationMs": 4
         }
       ]
     },
@@ -754,19 +754,19 @@
       "total": 4,
       "passed": 4,
       "failed": 0,
-      "durationMs": 15,
+      "durationMs": 26,
       "tests": [
         {
           "name": "13.1 Should format security alert email/in-app message with critical indicators, distance, and HTML escaping",
           "passed": true,
           "error": null,
-          "durationMs": 13
+          "durationMs": 26
         },
         {
           "name": "13.2 Should format agricultural advisory and sensor alert email/in-app message",
           "passed": true,
           "error": null,
-          "durationMs": 1
+          "durationMs": 0
         },
         {
           "name": "13.3 Should completely scrub confidential financial and formula fields from public logs",
@@ -793,7 +793,7 @@
           "name": "14.1 Should validate IoT telemetry ingestion, state transitions and event emission",
           "passed": true,
           "error": null,
-          "durationMs": 1
+          "durationMs": 0
         },
         {
           "name": "14.2 Should parse external weather telemetry stream and generate automated agronomic alerts",
@@ -844,7 +844,7 @@
       "total": 5,
       "passed": 5,
       "failed": 0,
-      "durationMs": 7,
+      "durationMs": 8,
       "tests": [
         {
           "name": "15.1 Should verify SSOT app.config.json defines rateLimit configuration with 50 req / 1000ms",
@@ -874,7 +874,7 @@
           "name": "15.5 Should verify server.js registers userRateLimiter for all /api routes",
           "passed": true,
           "error": null,
-          "durationMs": 1
+          "durationMs": 2
         }
       ]
     },
@@ -883,13 +883,13 @@
       "total": 6,
       "passed": 6,
       "failed": 0,
-      "durationMs": 291,
+      "durationMs": 296,
       "tests": [
         {
           "name": "16.1 Should verify Singleflight request deduplication collapses 50 concurrent queries to 1 DB execution",
           "passed": true,
           "error": null,
-          "durationMs": 6
+          "durationMs": 4
         },
         {
           "name": "16.2 Should verify range chunk filtering splits 80 plants accurately (1..20, 21..40, 41..60, 61..80)",
@@ -901,7 +901,7 @@
           "name": "16.3 Should verify EventBus cache invalidation and WebSocket packet dispatching",
           "passed": true,
           "error": null,
-          "durationMs": 263
+          "durationMs": 265
         },
         {
           "name": "16.4 Should verify Haversine GPS proximity formula sorts trees by physical distance",
@@ -913,13 +913,13 @@
           "name": "16.5 Should verify Soft Delete and Restore lifecycle structure in backend routes",
           "passed": true,
           "error": null,
-          "durationMs": 21
+          "durationMs": 25
         },
         {
           "name": "16.6 Should verify Smart Agronomic Reminders cycle calculation engine",
           "passed": true,
           "error": null,
-          "durationMs": 0
+          "durationMs": 1
         }
       ]
     },
@@ -928,13 +928,13 @@
       "total": 4,
       "passed": 4,
       "failed": 0,
-      "durationMs": 83,
+      "durationMs": 86,
       "tests": [
         {
           "name": "17.1 Should verify Idempotent Startup Flag (legacy_data_normalization_v135) and Migration 008 exist",
           "passed": true,
           "error": null,
-          "durationMs": 4
+          "durationMs": 5
         },
         {
           "name": "17.2 Should verify Per-Farm Hash-Chain Mutex Lock (withFarmHashChainLock) prevents concurrent hash forks",
@@ -946,13 +946,13 @@
           "name": "17.3 Should verify Offline Batch Sync uses created_by column and supports /:id/logs + /:id/care-log aliases",
           "passed": true,
           "error": null,
-          "durationMs": 22
+          "durationMs": 23
         },
         {
           "name": "17.4 Should verify 100% SSOT Version synchronization across platform config files",
           "passed": true,
           "error": null,
-          "durationMs": 16
+          "durationMs": 18
         }
       ]
     },
@@ -961,7 +961,7 @@
       "total": 5,
       "passed": 5,
       "failed": 0,
-      "durationMs": 70,
+      "durationMs": 71,
       "tests": [
         {
           "name": "18.1 Pure-Dart NIST FIPS 180-4 SHA-256 & FIPS 198-1 HMAC-SHA256 Engine present in crypto_security_service.dart",
@@ -973,7 +973,7 @@
           "name": "18.2 Enterprise 4-Sub-Role RBAC & Finance Redaction Policy present in rbac_policy.dart",
           "passed": true,
           "error": null,
-          "durationMs": 8
+          "durationMs": 7
         },
         {
           "name": "18.3 Models (Plant, PlantLog, Farm, Supply) synchronized with Web App v1.3.5 & IPCC Carbon MRV",
@@ -991,7 +991,7 @@
           "name": "18.5 4-Tab Enterprise Tree Profile & 5-Layer NFC/QR Scanner verified",
           "passed": true,
           "error": null,
-          "durationMs": 8
+          "durationMs": 9
         }
       ]
     },
@@ -1000,37 +1000,37 @@
       "total": 6,
       "passed": 6,
       "failed": 0,
-      "durationMs": 78,
+      "durationMs": 75,
       "tests": [
         {
           "name": "19.1 Backend route analytics.js implements 4 BI endpoints + i18n dictionary endpoint with RBAC finance redaction",
           "passed": true,
           "error": null,
-          "durationMs": 3
+          "durationMs": 2
         },
         {
           "name": "19.2 Multi-language dictionaries (vi.json, en.json, zh.json) contain complete export & BI keys",
           "passed": true,
           "error": null,
-          "durationMs": 7
+          "durationMs": 10
         },
         {
           "name": "19.3 Universal i18n-engine.js & bi-analytics-widget.js are integrated across Public QR, Farmer, and Admin portals",
           "passed": true,
           "error": null,
-          "durationMs": 16
+          "durationMs": 13
         },
         {
           "name": "19.4 BI Overview isolates metrics per farm_id and year, prevents null-farm leakage, and differentiates concurrent singleflight keys",
           "passed": true,
           "error": null,
-          "durationMs": 25
+          "durationMs": 24
         },
         {
           "name": "19.5 Plot ROI Matrix separates identical plot codes by farm_id and supports ?farm_id filtering",
           "passed": true,
           "error": null,
-          "durationMs": 16
+          "durationMs": 15
         },
         {
           "name": "19.6 BI widget renders Farm/Year dropdowns, passes ?farm_id & ?year to APIs, and shows Farm column in Plot ROI Matrix",
@@ -1045,25 +1045,25 @@
       "total": 6,
       "passed": 6,
       "failed": 0,
-      "durationMs": 28,
+      "durationMs": 21,
       "tests": [
         {
           "name": "20.1 Should verify Migration 009 exists and is compatible with migrate.js transaction wrapper",
           "passed": true,
           "error": null,
-          "durationMs": 6
+          "durationMs": 4
         },
         {
           "name": "20.2 Module SEC: Should harden rls_auto_enable, RLS policies, RESTRICT FKs, and pgcrypto helpers",
           "passed": true,
           "error": null,
-          "durationMs": 5
+          "durationMs": 2
         },
         {
           "name": "20.3 Module AUTH: Should enforce SHA-256 hash-chain, NFC anti-replay, and Append-Only audits",
           "passed": true,
           "error": null,
-          "durationMs": 3
+          "durationMs": 2
         },
         {
           "name": "20.4 Module ISO: Should enforce ISO 6709 WGS84, ISO 4217 currency, W3C DID, and ISO 8601 age",
@@ -1081,7 +1081,7 @@
           "name": "20.6 Backend Routes: Should handle Append-Only (403) and RESTRICT FK (409 / 23503) cleanly",
           "passed": true,
           "error": null,
-          "durationMs": 10
+          "durationMs": 9
         }
       ]
     },
@@ -1096,7 +1096,7 @@
           "name": "21.1 [QC][DB-SEC-01..04] Every SQL function in Migration 009 enforces explicit SET search_path & no deprecated auth.role()",
           "passed": true,
           "error": null,
-          "durationMs": 1
+          "durationMs": 0
         },
         {
           "name": "21.2 [QC][DB-SEC-02] RLS policies cover all 29 tables (service_role + public QR + authenticated multi-tenant)",
@@ -1120,7 +1120,7 @@
           "name": "21.5 [QA][OP-API-01] history.js DELETE /:id and DELETE / reject mutation with HTTP 403 ISO Append-Only",
           "passed": true,
           "error": null,
-          "durationMs": 3
+          "durationMs": 4
         },
         {
           "name": "21.6 [QA][OP-API-02] farms.js, supplies.js, users.js contain zero unguarded DELETE FROM data_audit_logs in transactions and handle 23503 -> 409",
@@ -1132,7 +1132,7 @@
           "name": "21.7 [QA][ISO-6709 & ISO-4217 & W3C-DID] Boundary & negative validation matches DB CHECK constraints",
           "passed": true,
           "error": null,
-          "durationMs": 1
+          "durationMs": 0
         },
         {
           "name": "21.8 [QA][ISO-8601] Duration format P{Y}Y{M}M{D}D matches PostgreSQL calc_plant_age_iso8601 specification",
@@ -1183,7 +1183,7 @@
       "total": 4,
       "passed": 4,
       "failed": 0,
-      "durationMs": 63,
+      "durationMs": 61,
       "tests": [
         {
           "name": "22.1 [ISO-19111/19115] normalizeGpsPayload normalizes flat & nested GPS payloads with UTC timestamp & EPSG:4326",
@@ -1201,13 +1201,13 @@
           "name": "22.3 [RFC-7946] validateGeoJsonPolygon enforces closed ring & WGS 84 bounds for GeoJSON and legacy arrays",
           "passed": true,
           "error": null,
-          "durationMs": 1
+          "durationMs": 0
         },
         {
           "name": "22.4 [BE-GPS-WIRE] Backend plants.js & farms.js integrate geoIsoValidator & Mobile api_service.dart sends ISO 19115 metadata",
           "passed": true,
           "error": null,
-          "durationMs": 61
+          "durationMs": 60
         }
       ]
     },
@@ -1216,19 +1216,19 @@
       "total": 4,
       "passed": 4,
       "failed": 0,
-      "durationMs": 293,
+      "durationMs": 274,
       "tests": [
         {
           "name": "23.1 [BE-MODULAR] Backend plants router is modularized into <= 2.500 LOC domain files",
           "passed": true,
           "error": null,
-          "durationMs": 29
+          "durationMs": 26
         },
         {
           "name": "23.2 [FE-MODULAR] All Frontend JS business modules are <= 3.500 LOC (Zero Monolith Risk)",
           "passed": true,
           "error": null,
-          "durationMs": 200
+          "durationMs": 190
         },
         {
           "name": "23.3 [HTML-SW-PARITY] HTML templates & Service Worker include all modular JS assets",
@@ -1240,7 +1240,7 @@
           "name": "23.4 [DB-MIGRATIONS] All SQL migration files exist and contain valid DDL statements",
           "passed": true,
           "error": null,
-          "durationMs": 57
+          "durationMs": 51
         }
       ]
     },
@@ -1249,7 +1249,7 @@
       "total": 14,
       "passed": 14,
       "failed": 0,
-      "durationMs": 23,
+      "durationMs": 21,
       "tests": [
         {
           "name": "24.1 [OWASP-LLM01] Guardrail blocks Prompt Injection & SQL/Script injection attempts",
@@ -1309,19 +1309,19 @@
           "name": "24.10 [MIGRATION-013] Verify Migration 013 & AI routes wire Be Mam Agent Engine v2.0",
           "passed": true,
           "error": null,
-          "durationMs": 8
+          "durationMs": 6
         },
         {
           "name": "24.11 [EASY-QUERY-FARM] Natural farm-count query answers accurately without RAG /sub noise",
           "passed": true,
           "error": null,
-          "durationMs": 1
+          "durationMs": 0
         },
         {
           "name": "24.12 [CHIBI-ICONS & EASY-PLANTS] Verify Chibi ISO chat icons & total plants/greeting tools",
           "passed": true,
           "error": null,
-          "durationMs": 2
+          "durationMs": 3
         },
         {
           "name": "24.13 [ISO-80000 & ISO-26514] Area normalization, crop deduplication, 4-tier KPI headers and supply consolidation",
@@ -1342,43 +1342,43 @@
       "total": 6,
       "passed": 6,
       "failed": 0,
-      "durationMs": 221,
+      "durationMs": 209,
       "tests": [
         {
           "name": "25.1 [SEC-01] Farm IoT endpoints block cross-tenant IDOR (403), invalid IDs (400), missing farms (404), and allow authorized owners/admin",
           "passed": true,
           "error": null,
-          "durationMs": 33
+          "durationMs": 26
         },
         {
           "name": "25.2 [SEC-02] /api/costs enforces RBAC finance redaction, cross-farm isolation, and positive amount validation",
           "passed": true,
           "error": null,
-          "durationMs": 16
+          "durationMs": 14
         },
         {
           "name": "25.3 [SEC-03] Tight CORS whitelist blocks spoofed *.onrender.com & emits COOP/CORP headers at high throughput",
           "passed": true,
           "error": null,
-          "durationMs": 37
+          "durationMs": 33
         },
         {
           "name": "25.4 [SEC-04] Auth enforces 5-attempt account lockout, token_version revocation, and /refresh rotation",
           "passed": true,
           "error": null,
-          "durationMs": 85
+          "durationMs": 81
         },
         {
           "name": "25.5 [SEC-05] NFC HMAC guard rejects missing production secret, prevents timingSafeEqual RangeError, and achieves high throughput",
           "passed": true,
           "error": null,
-          "durationMs": 43
+          "durationMs": 49
         },
         {
           "name": "25.6 [SEC-06] Migration 014 & init.js keep schema parity for saved_reports and auth hardening columns",
           "passed": true,
           "error": null,
-          "durationMs": 6
+          "durationMs": 5
         }
       ]
     },
@@ -1387,43 +1387,43 @@
       "total": 6,
       "passed": 6,
       "failed": 0,
-      "durationMs": 3919,
+      "durationMs": 4072,
       "tests": [
         {
           "name": "26.1 [ERP-SUB-01] Sub-account real-time batch care attribution, LATERAL latest care & supply tracking",
           "passed": true,
           "error": null,
-          "durationMs": 64
+          "durationMs": 63
         },
         {
           "name": "26.2 [SEC-07 & SEC-08] AES-256-GCM vault roundtrip, SQLi allowlist, password_hash removal & public scrubbing",
           "passed": true,
           "error": null,
-          "durationMs": 75
+          "durationMs": 70
         },
         {
           "name": "26.3 [SEC-09 & SEC-10] Zero-Trust IDOR, bounded buckets, JWT WS scoping & production error masking",
           "passed": true,
           "error": null,
-          "durationMs": 1775
+          "durationMs": 1927
         },
         {
           "name": "26.4 [SEC-11] Flutter NTAG213 HMAC guard, NDEF URI 0x01..0x04, SecureStorage & Frontend XSS/single-flight refresh",
           "passed": true,
           "error": null,
-          "durationMs": 70
+          "durationMs": 74
         },
         {
           "name": "26.5 [ERP-01 & ERP-02] Hard PHI gate (409), 15m sealed SHA-256 chain (409), moving-avg restock & expired supply block (400)",
           "passed": true,
           "error": null,
-          "durationMs": 68
+          "durationMs": 82
         },
         {
           "name": "26.6 [ERP-03, ERP-04 & OPS-01] Plot direct/overhead BI, Carbon MRV, zero fake IoT, device ingest, Redis SCAN, queueService, /api/health & SW",
           "passed": true,
           "error": null,
-          "durationMs": 1866
+          "durationMs": 1855
         }
       ]
     },
@@ -1432,7 +1432,7 @@
       "total": 7,
       "passed": 7,
       "failed": 0,
-      "durationMs": 89,
+      "durationMs": 97,
       "tests": [
         {
           "name": "27.1 [ISO-01] Migration 016, init.js schema parity, ENABLE_DEMO_SEED gate & /full-dataset fields",
@@ -1444,7 +1444,7 @@
           "name": "27.2 [ISO-02] Transactional /offline-batch-sync, SAVEPOINT, PHI/Expiry gate & Web/Mobile parity",
           "passed": true,
           "error": null,
-          "durationMs": 12
+          "durationMs": 15
         },
         {
           "name": "27.3 [ISO-03] RBAC UI flags, real GPS enforcement, NFC locks, Admin 401 refresh & guard usability",
@@ -1462,19 +1462,19 @@
           "name": "27.5 [ISO-05] 3-portal ISO-22005 report filters, CSV injection guard, popup fix & dynamic PHI",
           "passed": true,
           "error": null,
-          "durationMs": 15
+          "durationMs": 16
         },
         {
           "name": "27.6 [ISO-06] URL deep-linking, SW scope pinning, Escape modal close, deduplicated server routes & Flutter vi_VN",
           "passed": true,
           "error": null,
-          "durationMs": 12
+          "durationMs": 14
         },
         {
           "name": "27.7 [ISO-07 & ISO-08] Auth active-ping throttle, BI singleflight, plot cache & shared unit/RBAC services",
           "passed": true,
           "error": null,
-          "durationMs": 14
+          "durationMs": 16
         }
       ]
     },
@@ -1483,13 +1483,13 @@
       "total": 3,
       "passed": 3,
       "failed": 0,
-      "durationMs": 25,
+      "durationMs": 26,
       "tests": [
         {
           "name": "28.3 [ENT-03] APM Telemetry computes p50/p95/p99, OpenMetrics /metrics & protects access",
           "passed": true,
           "error": null,
-          "durationMs": 6
+          "durationMs": 7
         },
         {
           "name": "28.4 [ENT-04] Real PostgreSQL 16 + Playwright Chromium CI workflow & E2E scripts verified",
@@ -1510,31 +1510,31 @@
       "total": 4,
       "passed": 4,
       "failed": 0,
-      "durationMs": 169,
+      "durationMs": 176,
       "tests": [
         {
           "name": "29.1 [SEC-ISO-01] RFC 6238 TOTP MFA, AES-256-GCM vault, Migration 018 & Session Kill-Switch",
           "passed": true,
           "error": null,
-          "durationMs": 77
+          "durationMs": 79
         },
         {
           "name": "29.2 [SEC-ISO-02] adminIpGuard IP/CIDR allowlist blocks unauthorized IPs & server mounts security-incidents API",
           "passed": true,
           "error": null,
-          "durationMs": 15
+          "durationMs": 16
         },
         {
           "name": "29.3 [SEC-ISO-03] dlpAntiExfiltration throttles bulk export, logs incidents & auto-revokes token_version",
           "passed": true,
           "error": null,
-          "durationMs": 17
+          "durationMs": 19
         },
         {
           "name": "29.4 [SEC-ISO-04] Admin JWT 30m + HttpOnly cookie, CSP header & env-aware right-click/F12 UI guard",
           "passed": true,
           "error": null,
-          "durationMs": 58
+          "durationMs": 62
         }
       ]
     },
@@ -1543,19 +1543,19 @@
       "total": 4,
       "passed": 4,
       "failed": 0,
-      "durationMs": 114,
+      "durationMs": 122,
       "tests": [
         {
           "name": "30.1 [NOTIF-01] Migration 019, notificationDispatcher ringtones, 60s batching, Quiet Hours & WS target isolation",
           "passed": true,
           "error": null,
-          "durationMs": 18
+          "durationMs": 23
         },
         {
           "name": "30.2 [NOTIF-02] Business & security notification hooks wired across NFC, care logs, auth, IP/DLP guards & IoT",
           "passed": true,
           "error": null,
-          "durationMs": 25
+          "durationMs": 24
         },
         {
           "name": "30.3 [NOTIF-03] Web User & Admin real-time bell, 4 Web Audio ringtones, WS JWT & Service Worker push",
@@ -1567,7 +1567,7 @@
           "name": "30.4 [NOTIF-04] Flutter Mobile NotificationService, 2 Android channels, WS Bearer JWT & 2-tab AlertsPage",
           "passed": true,
           "error": null,
-          "durationMs": 52
+          "durationMs": 57
         }
       ]
     },
@@ -1576,13 +1576,13 @@
       "total": 7,
       "passed": 7,
       "failed": 0,
-      "durationMs": 28,
+      "durationMs": 29,
       "tests": [
         {
           "name": "31.1 AES-256-GCM payload encryption/decryption uses unique IVs and rejects tampered ciphertexts",
           "passed": true,
           "error": null,
-          "durationMs": 1
+          "durationMs": 0
         },
         {
           "name": "31.2 PII redactor, indirect DB prompt-injection sanitizer, and output DLP leak scanner work reliably",
@@ -1594,31 +1594,31 @@
           "name": "31.3 Agronomy biosecurity & PHI post-verifier enforces 10-15 day microbial gap and quarantine harvest warning",
           "passed": true,
           "error": null,
-          "durationMs": 0
+          "durationMs": 1
         },
         {
           "name": "31.4 Resilience primitives enforce tier quotas, bulkhead concurrency limits, and circuit breaker state transitions",
           "passed": true,
           "error": null,
-          "durationMs": 1
+          "durationMs": 0
         },
         {
           "name": "31.5 Data transfer optimizer compacts payloads, budgets history, normalizes L0 cache keys, and dedupes parallel tools",
           "passed": true,
           "error": null,
-          "durationMs": 2
+          "durationMs": 3
         },
         {
           "name": "31.6 Native Agent Tools enforce Zero-Trust cross-tenant isolation and hideFinance stripping",
           "passed": true,
           "error": null,
-          "durationMs": 1
+          "durationMs": 0
         },
         {
           "name": "31.7 End-to-end /api/ai/chat runs ReAct Function Calling with systemInstruction, PII redaction & L0 cache",
           "passed": true,
           "error": null,
-          "durationMs": 20
+          "durationMs": 22
         }
       ]
     },
@@ -1627,31 +1627,31 @@
       "total": 4,
       "passed": 4,
       "failed": 0,
-      "durationMs": 1743,
+      "durationMs": 1782,
       "tests": [
         {
           "name": "32.1 Content-hash cache-busting injects deterministic SHA-256 asset hashes, ignores CDNs, and changes when files change",
           "passed": true,
           "error": null,
-          "durationMs": 1693
+          "durationMs": 1735
         },
         {
           "name": "32.2 auditAndNormalizeFarmArea fixes ha-in-m2 inputs, huge outliers, and computes polygon areas accurately",
           "passed": true,
           "error": null,
-          "durationMs": 0
+          "durationMs": 1
         },
         {
           "name": "32.3 POST /api/farms/audit-normalize-areas repairs anomalies and BI /bi-overview uses normalized areas",
           "passed": true,
           "error": null,
-          "durationMs": 41
+          "durationMs": 39
         },
         {
           "name": "32.4 SmartAutoRefresh skips refresh during active user interaction, modals, typing, GIS drawing, and hidden tabs",
           "passed": true,
           "error": null,
-          "durationMs": 9
+          "durationMs": 7
         }
       ]
     },
@@ -1660,13 +1660,13 @@
       "total": 4,
       "passed": 4,
       "failed": 0,
-      "durationMs": 48,
+      "durationMs": 52,
       "tests": [
         {
           "name": "33.1 AES-256-GCM v2 enforces AAD binding (blocks cipher-swap) and detects bit tampering",
           "passed": true,
           "error": null,
-          "durationMs": 1
+          "durationMs": 2
         },
         {
           "name": "33.2 Key rotation migrates ciphertext from k1 to k2 without plaintext exposure",
@@ -1684,7 +1684,7 @@
           "name": "33.4 Performance budget: 1000 AES-256-GCM encrypt+decrypt operations complete in < 150ms",
           "passed": true,
           "error": null,
-          "durationMs": 46
+          "durationMs": 49
         }
       ]
     },
@@ -1693,7 +1693,7 @@
       "total": 3,
       "passed": 3,
       "failed": 0,
-      "durationMs": 21,
+      "durationMs": 20,
       "tests": [
         {
           "name": "34.1 extractTrustedClientIp blocks X-Forwarded-For spoofing from untrusted public peers & leftmost proxy spoofs",
@@ -1711,7 +1711,7 @@
           "name": "34.3 Production CORS blocks localhost, CSP strips unsafe-eval, and DLP auto-revoke defaults true in production",
           "passed": true,
           "error": null,
-          "durationMs": 1
+          "durationMs": 0
         }
       ]
     },
@@ -1726,7 +1726,7 @@
           "name": "35.1 database_init_nas.sql & migration 020 provide native PG16 parity without Supabase dependencies or hardcoded secrets",
           "passed": true,
           "error": null,
-          "durationMs": 3
+          "durationMs": 2
         },
         {
           "name": "35.2 db.js enforces query/idle-tx timeouts and executes pg_advisory_xact_lock with clean commit and rollback",
@@ -1774,19 +1774,19 @@
       "total": 3,
       "passed": 3,
       "failed": 0,
-      "durationMs": 18,
+      "durationMs": 15,
       "tests": [
         {
           "name": "37.1 detectFileType validates JPEG/PNG/PDF magic bytes and rejects spoofed polyglot scripts",
           "passed": true,
           "error": null,
-          "durationMs": 0
+          "durationMs": 1
         },
         {
           "name": "37.2 StorageService performs non-blocking parallel sharded uploads without event-loop freeze",
           "passed": true,
           "error": null,
-          "durationMs": 17
+          "durationMs": 13
         },
         {
           "name": "37.3 StorageService blocks path traversal and builds valid Nginx X-Accel-Redirect headers",
@@ -1801,7 +1801,7 @@
       "total": 4,
       "passed": 4,
       "failed": 0,
-      "durationMs": 35,
+      "durationMs": 36,
       "tests": [
         {
           "name": "38.1 encodeCursor/decodeCursor prevents tampering and iterates datasets without duplicates or skips on concurrent inserts",
@@ -1819,13 +1819,13 @@
           "name": "38.3 hashChain.service serializes concurrent locks, leaks zero Map entries, and uses pg_advisory_xact_lock with DB client",
           "passed": true,
           "error": null,
-          "durationMs": 16
+          "durationMs": 15
         },
         {
           "name": "38.4 Performance budget gate: combined middleware/crypto/DLP/cursor pipeline averages < 2ms per op",
           "passed": true,
           "error": null,
-          "durationMs": 18
+          "durationMs": 20
         }
       ]
     },
@@ -1834,13 +1834,13 @@
       "total": 4,
       "passed": 4,
       "failed": 0,
-      "durationMs": 90,
+      "durationMs": 85,
       "tests": [
         {
           "name": "39.1 Admin csrf-client.js sends credentials=include and attaches X-CSRF-Token only on mutating methods",
           "passed": true,
           "error": null,
-          "durationMs": 11
+          "durationMs": 9
         },
         {
           "name": "39.2 enterprise-security-guard.js allows right-click on selected text & inputs while blocking generic prod right-click",
@@ -1852,13 +1852,13 @@
           "name": "39.3 routes/media.js enforces auth, blocks path traversal (400), and emits X-Accel-Redirect for Nginx offload",
           "passed": true,
           "error": null,
-          "durationMs": 15
+          "durationMs": 14
         },
         {
           "name": "39.4 GET /api/plants supports Keyset Cursor Pagination and Conditional ETag 304 Not Modified",
           "passed": true,
           "error": null,
-          "durationMs": 61
+          "durationMs": 58
         }
       ]
     },
@@ -1867,13 +1867,13 @@
       "total": 3,
       "passed": 3,
       "failed": 0,
-      "durationMs": 28,
+      "durationMs": 19,
       "tests": [
         {
           "name": "40.1 backup-crypto encrypts/decrypts with AES-256-GCM, verifies SHA-256, rejects tampered payloads & short keys",
           "passed": true,
           "error": null,
-          "durationMs": 17
+          "durationMs": 7
         },
         {
           "name": "40.2 init-nas-roles.sql enforces least-privilege DB roles and revokes audit mutation on plantbook_app",
@@ -1885,7 +1885,7 @@
           "name": "40.3 Flutter Mobile P1 fixes: geolocator GPS, zero 5733.9 fallback, and PBKDF2-HMAC-SHA256 100k iterations",
           "passed": true,
           "error": null,
-          "durationMs": 9
+          "durationMs": 10
         }
       ]
     },
@@ -1894,13 +1894,13 @@
       "total": 7,
       "passed": 7,
       "failed": 0,
-      "durationMs": 95,
+      "durationMs": 91,
       "tests": [
         {
           "name": "43.1 F1: 021_iot_module_integrations.sql & init.js schema parity and zero-comment SQL guard",
           "passed": true,
           "error": null,
-          "durationMs": 4
+          "durationMs": 6
         },
         {
           "name": "43.2 F2: iotModuleCrypto encrypts headers with AES-256-GCM v2 & farm AAD and blocks tampering",
@@ -1918,13 +1918,13 @@
           "name": "43.4 F3: isBlockedIp blocks private/loopback/link-local/metadata/CGNAT/IPv6/hex-mapped IPs",
           "passed": true,
           "error": null,
-          "durationMs": 1
+          "durationMs": 0
         },
         {
           "name": "43.5 F3: validateOutboundUrl enforces scheme, credentials, hostnames, obfuscated IPs, ports & DNS",
           "passed": true,
           "error": null,
-          "durationMs": 1
+          "durationMs": 2
         },
         {
           "name": "43.6 F3: safeFetch pins DNS, blocks SSRF redirects, strips cross-origin auth headers, and enforces size/timeout",
@@ -1936,7 +1936,7 @@
           "name": "43.7 F4: securityHeaders emits CSP frame-src & NAS env/compose files expose IoT Pull/SSRF vars",
           "passed": true,
           "error": null,
-          "durationMs": 8
+          "durationMs": 3
         }
       ]
     },
@@ -1945,13 +1945,13 @@
       "total": 5,
       "passed": 5,
       "failed": 0,
-      "durationMs": 407,
+      "durationMs": 416,
       "tests": [
         {
           "name": "44.1 F5: Normalizes Axistech Cloud, tbsgagtech JSON, Bridge, and Generic JSON with edge-case & prototype guards",
           "passed": true,
           "error": null,
-          "durationMs": 4
+          "durationMs": 5
         },
         {
           "name": "44.2 F6: Normalizes Xiaoma end_data/one, interval_one, special_device, business codes, MAC trim & Asia/Shanghai TZ",
@@ -1963,19 +1963,19 @@
           "name": "44.3 F7: Pull service detects framing, probes tbsgagtech companion JSON, redacts secrets, deduplicates single-flight & honors test scheduler guard",
           "passed": true,
           "error": null,
-          "durationMs": 226
+          "durationMs": 232
         },
         {
           "name": "44.4 F8: /api/admin/iot-modules enforces RBAC, CSRF, SSRF, encrypted storage, keep_existing & secret-free diagnostics",
           "passed": true,
           "error": null,
-          "durationMs": 61
+          "durationMs": 66
         },
         {
           "name": "44.5 F9: /api/farms/:id/iot-data & /refresh integrate active pull while preserving NO_DEVICE_CONNECTED, server.js mount & zero-comment guard",
           "passed": true,
           "error": null,
-          "durationMs": 113
+          "durationMs": 109
         }
       ]
     },
@@ -1984,13 +1984,13 @@
       "total": 7,
       "passed": 7,
       "failed": 0,
-      "durationMs": 1898,
+      "durationMs": 1786,
       "tests": [
         {
           "name": "45.1 groupReadingsByTimestamp pivots multiple metrics per timestamp and sorts newest first",
           "passed": true,
           "error": null,
-          "durationMs": 5
+          "durationMs": 6
         },
         {
           "name": "45.2 paginateTimelineRows enforces 10 records per page and clamps boundaries",
@@ -2008,25 +2008,25 @@
           "name": "45.4 User Portal HTML & CSS include Chart.js, 6 chart canvases, pagination, and ISO/SEO semantics",
           "passed": true,
           "error": null,
-          "durationMs": 1809
+          "durationMs": 1718
         },
         {
           "name": "45.5 partitionKpiCards, getMetricVisualMeta & filterAndAggregateTimeline enforce 4+N KPIs, icons, and period/sort",
           "passed": true,
           "error": null,
-          "durationMs": 5
+          "durationMs": 6
         },
         {
           "name": "45.6 buildMultiDepthSoilCharts builds Line-Area per soil metric across N depth levels & respects chart_config",
           "passed": true,
           "error": null,
-          "durationMs": 16
+          "durationMs": 13
         },
         {
           "name": "45.7 Global SEO, OpenGraph, JSON-LD & WCAG 2.2 AA compliance across Admin, User & Public portals",
           "passed": true,
           "error": null,
-          "durationMs": 51
+          "durationMs": 33
         }
       ]
     },
@@ -2035,19 +2035,19 @@
       "total": 6,
       "passed": 6,
       "failed": 0,
-      "durationMs": 68,
+      "durationMs": 57,
       "tests": [
         {
           "name": "46.1 [P0-SEC] Blocks direct static access to /assets/uploads/private and enforces ownership in media.js",
           "passed": true,
           "error": null,
-          "durationMs": 6
+          "durationMs": 3
         },
         {
           "name": "46.2 [P0-AUTH] Reset password enforces POST confirmation, 24h TTL, CSPRNG, HTML escaping & blind-index wiring",
           "passed": true,
           "error": null,
-          "durationMs": 6
+          "durationMs": 4
         },
         {
           "name": "46.3 [P0-RBAC] Enforces auditor_readonly guard on plant batch-range, gps update & reorder-by-gps",
@@ -2059,13 +2059,13 @@
           "name": "46.4 [P0-FE] Fixes toast XSS sink, inline onclick injection, hardcoded domain and missing saveOfflineCareLog import",
           "passed": true,
           "error": null,
-          "durationMs": 9
+          "durationMs": 8
         },
         {
           "name": "46.5 [P0-DR] Streaming backup-crypto roundtrip, tamper detection & safe backup-nas.ps1 without binary pipeline",
           "passed": true,
           "error": null,
-          "durationMs": 36
+          "durationMs": 32
         },
         {
           "name": "46.6 [P1-ISO] Preserves WGS84/ISO-4217/DID checks on NAS migration, boots migrateUp & exposes OpenAPI 3.1 + validator",
@@ -2080,13 +2080,13 @@
       "total": 5,
       "passed": 5,
       "failed": 0,
-      "durationMs": 69,
+      "durationMs": 71,
       "tests": [
         {
           "name": "47.1 [FE-DS] Shared tokens.css, pinned self-hosted vendor JS (>1KB) & removal of duplicate hydrator/unpkg @latest",
           "passed": true,
           "error": null,
-          "durationMs": 17
+          "durationMs": 18
         },
         {
           "name": "47.2 [FE-A11Y] Public portals include skip-link, <main id=\"main-content\">, tokens.css & bugfixes",
@@ -2098,7 +2098,7 @@
           "name": "47.3 [BE-OBS-WS] Structured JSON logger redacts secrets; server correlates X-Request-Id & enforces WS tv/anon cap",
           "passed": true,
           "error": null,
-          "durationMs": 4
+          "durationMs": 5
         },
         {
           "name": "47.4 [BE-LOGIC] Quiet hours Asia/Ho_Chi_Minh, Hash-Chain Advisory Lock, unified global_did, /onboard-lead tv & scheduler lock",
@@ -2110,7 +2110,7 @@
           "name": "47.5 [INFRA-GOV] Nginx X-Accel-Redirect, Synology Compose limits/logs, Dependabot, iOS CI gate & Data Governance docs",
           "passed": true,
           "error": null,
-          "durationMs": 11
+          "durationMs": 12
         }
       ]
     },
@@ -2119,13 +2119,13 @@
       "total": 4,
       "passed": 4,
       "failed": 0,
-      "durationMs": 24,
+      "durationMs": 28,
       "tests": [
         {
           "name": "48.1 [SLSA-PIN] Dockerfile & Compose files pin immutable @sha256: digests; render.yaml uses npm ci; SECURITY.md exists",
           "passed": true,
           "error": null,
-          "durationMs": 5
+          "durationMs": 6
         },
         {
           "name": "48.2 [SBOM-CDX] Generates valid CycloneDX 1.5 SBOM with purls & hashes and wires CI artifact upload",
@@ -2137,13 +2137,13 @@
           "name": "48.3 [SRE-ALERT] Prometheus config loads alert_rules.yml with 4 SLO rules (Down, ErrorRate, P95, EventLoopLag)",
           "passed": true,
           "error": null,
-          "durationMs": 2
+          "durationMs": 3
         },
         {
           "name": "48.4 [ISO-GOV] Enterprise Governance doc covers ISO 22301, ISO/IEC 27031 (RTO/RPO + Drill), ISO/IEC 20000-1 & SRE/SLO",
           "passed": true,
           "error": null,
-          "durationMs": 1
+          "durationMs": 2
         }
       ]
     },
@@ -2152,25 +2152,25 @@
       "total": 3,
       "passed": 3,
       "failed": 0,
-      "durationMs": 45,
+      "durationMs": 52,
       "tests": [
         {
           "name": "49.1 [PERF-FE] Zero FA/BI CDN & Tesseract eager load; Lucian/UX refinements (toast, rAF resize, 1x refreshIcons, h3 selector)",
           "passed": true,
           "error": null,
-          "durationMs": 30
+          "durationMs": 34
         },
         {
           "name": "49.2 [DB-GOV] Migration 025 adds time-series indexes & purge_expired_operational_data; Compose mounts init-nas-roles; supplies /usages uses tx",
           "passed": true,
           "error": null,
-          "durationMs": 5
+          "durationMs": 8
         },
         {
           "name": "49.3 [SEC-CI] TRUST_PROXY_HOPS configurable, /api/nfc DLP-protected, Admin cookie DLP actor, CSP form-action & CodeQL + npm audit",
           "passed": true,
           "error": null,
-          "durationMs": 9
+          "durationMs": 10
         }
       ]
     },
@@ -2179,13 +2179,13 @@
       "total": 4,
       "passed": 4,
       "failed": 0,
-      "durationMs": 22,
+      "durationMs": 25,
       "tests": [
         {
           "name": "50.1 [QUEUE-XAUTOCLAIM] Reclaims stuck Redis PEL entries, executes handler, XACKs & routes exhausted retries to DLQ",
           "passed": true,
           "error": null,
-          "durationMs": 2
+          "durationMs": 5
         },
         {
           "name": "50.2 [WEBPUSH-ISOLATION] Sends Web Push strictly to target user_id, deactivates 410 gone tokens & skips safely without VAPID",
@@ -2212,19 +2212,19 @@
       "total": 4,
       "passed": 4,
       "failed": 0,
-      "durationMs": 117,
+      "durationMs": 41,
       "tests": [
         {
           "name": "51.1 [FCM-HTTP-V1] Signs RS256 JWT, sends strictly to target user_id & deactivates UNREGISTERED tokens",
           "passed": true,
           "error": null,
-          "durationMs": 101
+          "durationMs": 27
         },
         {
           "name": "51.2 [NOTIF-DLQ] deliverWithRetry retries transient failures 3 times then routes to Dead-Letter Queue",
           "passed": true,
           "error": null,
-          "durationMs": 7
+          "durationMs": 5
         },
         {
           "name": "51.3 [DB-PARTITIONING] Migration 026 starts with -- +migrate Up and defines monthly range partitions",
@@ -2236,7 +2236,7 @@
           "name": "51.4 [DRILL-AND-MOBILE] Restore drill scripts and Flutter NotificationService push hook exist cleanly",
           "passed": true,
           "error": null,
-          "durationMs": 6
+          "durationMs": 5
         }
       ]
     },
@@ -2251,13 +2251,13 @@
           "name": "52.1 [CSP-NONCE] Generates unique CSP nonces, drops unsafe-inline in strict script-src & attaches res.locals.cspNonce",
           "passed": true,
           "error": null,
-          "durationMs": 2
+          "durationMs": 3
         },
         {
           "name": "52.2 [CHAOS-QUEUE] Falls back cleanly to in-memory stream and delivers 100% when Redis fails",
           "passed": true,
           "error": null,
-          "durationMs": 3
+          "durationMs": 2
         },
         {
           "name": "52.3 [OPS-ALERT-CI] Alertmanager routing, Prometheus alerting target, CI IoT E2E gate & jsconfig exist",
@@ -2290,7 +2290,7 @@
           "name": "53.2 [MEDIA-REAL-API] AdminMediaPage removes fake Unsplash URLs and loads /api/plants/media/all via ApiService",
           "passed": true,
           "error": null,
-          "durationMs": 43
+          "durationMs": 40
         },
         {
           "name": "53.3 [WEBVIEW-GIS-GUARD] InteractiveGisMapWidget guards WebViewController behind kIsWeb",
@@ -2302,7 +2302,7 @@
           "name": "53.4 [IOT-AND-USERS-PARITY] AdminDrawer & AdminDevicePage use \"Gắn thiết bị IoT\" + /admin/iot-modules, AdminUserPage builds parent-sub tree",
           "passed": true,
           "error": null,
-          "durationMs": 43
+          "durationMs": 46
         }
       ]
     },
@@ -2344,25 +2344,25 @@
       "total": 4,
       "passed": 4,
       "failed": 0,
-      "durationMs": 46,
+      "durationMs": 50,
       "tests": [
         {
           "name": "55.1 [MIGRATION] 027_gs1_vnuid_identities.sql is pure PostgreSQL and idempotent",
           "passed": true,
           "error": null,
-          "durationMs": 1
+          "durationMs": 2
         },
         {
           "name": "55.2 [DUAL-DB-IDEMPOTENT] upserts gs1_identities & rfid_epc_mapping twice without duplicating rows or shifting origin path",
           "passed": true,
           "error": null,
-          "durationMs": 1
+          "durationMs": 0
         },
         {
           "name": "55.3 [API-PARITY] /api/gs1 routes enforce Mod-10 + ISO 11784 and keep 5/page default pagination",
           "passed": true,
           "error": null,
-          "durationMs": 39
+          "durationMs": 44
         },
         {
           "name": "55.4 [BACKFILL] generates valid Mod-10 GLN/GTIN-14 and runs idempotent farm/plant/animal/RFID backfill",
@@ -2377,7 +2377,7 @@
       "total": 4,
       "passed": 4,
       "failed": 0,
-      "durationMs": 31,
+      "durationMs": 32,
       "tests": [
         {
           "name": "56.1 [I18N-3LANG] resolves vi, en, zh via query & Accept-Language and translates care events",
@@ -2389,13 +2389,13 @@
           "name": "56.2 [SEO-SCHEMA-DLP] escapes XSS, builds valid Schema.org JSON-LD, and leaks 0 finance/PII",
           "passed": true,
           "error": null,
-          "durationMs": 1
+          "durationMs": 0
         },
         {
           "name": "56.3 [SSR-UX-A11Y] renders 3-tier WCAG AA HTML in vi/en/zh with 0 emoji & dynamic canonical",
           "passed": true,
           "error": null,
-          "durationMs": 0
+          "durationMs": 1
         },
         {
           "name": "56.4 [RESOLVER-HTTP-PERF] enforces 200/301/304/404/410, robots.txt, sitemap, and <20ms LRU cache hit",
@@ -2416,7 +2416,7 @@
           "name": "57.1 [EPCIS-4W-DLP] produces 4W EPCIS 2.0 +07:00 JSON-LD and scrubs finance/PII fields",
           "passed": true,
           "error": null,
-          "durationMs": 1
+          "durationMs": 0
         },
         {
           "name": "57.2 [OUTBOX-IDEMPOTENT-WORKER] enforces VNUID_SYNC_WORKER_ENABLED flag, dry_run tx_hash, and retry backoff",
@@ -2428,7 +2428,7 @@
           "name": "57.3 [ADMIN-API-5-PER-PAGE] validates LGTIN Mod-10, enqueues outbox in transaction, and caps Outbox at 5/page",
           "passed": true,
           "error": null,
-          "durationMs": 44
+          "durationMs": 45
         }
       ]
     },
@@ -2437,7 +2437,7 @@
       "total": 3,
       "passed": 3,
       "failed": 0,
-      "durationMs": 11,
+      "durationMs": 12,
       "tests": [
         {
           "name": "58.1 [GS1-LINKTYPE-NFC] resolves certificationInfo and locationInfo SSR & JSON linkTypes",
@@ -2455,7 +2455,7 @@
           "name": "58.3 [ADMIN-DEEPLINK-GS1] standardizes /admin/... URLs, retains /adm-* compat, and exposes GS1 direct links",
           "passed": true,
           "error": null,
-          "durationMs": 7
+          "durationMs": 8
         }
       ]
     },
@@ -2476,13 +2476,13 @@
           "name": "59.2 [REGION-GRID-ANON] quantizes WGS-84 coordinates into ~5.5km grids and strips farm/device identity",
           "passed": true,
           "error": null,
-          "durationMs": 1
+          "durationMs": 0
         },
         {
           "name": "59.3 [DUAL-DB-VIEW-SPEC] verifies 029 migration k-anonymity (>=3 farms), partial index, and spec parity",
           "passed": true,
           "error": null,
-          "durationMs": 3
+          "durationMs": 4
         }
       ]
     },
@@ -2491,7 +2491,7 @@
       "total": 6,
       "passed": 6,
       "failed": 0,
-      "durationMs": 21,
+      "durationMs": 25,
       "tests": [
         {
           "name": "60.1 SSOT resolves all 25+ IoT metrics with UN/CEFACT Rec 20 units and GS1 types",
@@ -2503,7 +2503,7 @@
           "name": "60.2 validateRulePayload rejects NaN, invalid operators, and out-of-range physical values",
           "passed": true,
           "error": null,
-          "durationMs": 0
+          "durationMs": 1
         },
         {
           "name": "60.3 evaluateAlertRule handles Web threshold_value, AND/OR combinations, and excludes qc_flag=BAD",
@@ -2515,19 +2515,19 @@
           "name": "60.4 PUT & DELETE /api/notifications/rules/:id block auditor_readonly with HTTP 403 and log audit trail",
           "passed": true,
           "error": null,
-          "durationMs": 11
+          "durationMs": 10
         },
         {
           "name": "60.5 GET /rule-sources returns owned farm IoT fields/GLN/cache and blocks ALL sub-users (403)",
           "passed": true,
           "error": null,
-          "durationMs": 10
+          "durationMs": 13
         },
         {
           "name": "60.6 UserRouter deep-links /user/settings?tab=thresholds&modal=threshold-rule[&id=42]",
           "passed": true,
           "error": null,
-          "durationMs": 0
+          "durationMs": 1
         }
       ]
     },
@@ -2536,19 +2536,19 @@
       "total": 2,
       "passed": 2,
       "failed": 0,
-      "durationMs": 71,
+      "durationMs": 64,
       "tests": [
         {
           "name": "61.1 Cooldown deduplicates 5 consecutive telemetry alerts into 1 DB row & 1 Push/FCM while WS emits silent_update=true",
           "passed": true,
           "error": null,
-          "durationMs": 6
+          "durationMs": 5
         },
         {
           "name": "61.2 FCM payload emits Flutter-aligned tbsg_* channels, dedup_key, collapse_key, and APNs metadata",
           "passed": true,
           "error": null,
-          "durationMs": 65
+          "durationMs": 59
         }
       ]
     },
@@ -2557,13 +2557,13 @@
       "total": 4,
       "passed": 4,
       "failed": 0,
-      "durationMs": 859,
+      "durationMs": 882,
       "tests": [
         {
           "name": "62.1 Removes unverified certification claims across user web, public pages & mobile app",
           "passed": true,
           "error": null,
-          "durationMs": 553
+          "durationMs": 557
         },
         {
           "name": "62.2 Serves privacy.html & terms.html with Decree 13/2023/ND-CP, u044 & clean user index.html",
@@ -2575,13 +2575,13 @@
           "name": "62.3 POST /register rejects consent_accepted=false (400) and records consent when true",
           "passed": true,
           "error": null,
-          "durationMs": 239
+          "durationMs": 259
         },
         {
           "name": "62.4 POST /delete-account validates XOA, password, blocks admin (403), and revokes farmer session",
           "passed": true,
           "error": null,
-          "durationMs": 35
+          "durationMs": 34
         }
       ]
     },
@@ -2590,7 +2590,7 @@
       "total": 5,
       "passed": 5,
       "failed": 0,
-      "durationMs": 11,
+      "durationMs": 10,
       "tests": [
         {
           "name": "63.1 Skips accounts whose deletion_requested_at is younger than 30 days",
@@ -2620,7 +2620,7 @@
           "name": "63.5 Verifies hardened iOS CI workflow, production.vn compose & k6 local-only safety guard",
           "passed": true,
           "error": null,
-          "durationMs": 6
+          "durationMs": 5
         }
       ]
     },
@@ -2629,31 +2629,31 @@
       "total": 4,
       "passed": 4,
       "failed": 0,
-      "durationMs": 1840,
+      "durationMs": 1914,
       "tests": [
         {
           "name": "64.1 modal-loader.js & view-loader.js (<110 lines) handle cache, dedup & skeleton/reduced-motion",
           "passed": true,
           "error": null,
-          "durationMs": 13
+          "durationMs": 14
         },
         {
           "name": "64.2 buildAll() outputs comment-free fragments & keeps user/index.html under 180 KB",
           "passed": true,
           "error": null,
-          "durationMs": 1721
+          "durationMs": 1774
         },
         {
           "name": "64.3 Lucian #439/#074/#435/#039/#098 assets respect line limits, reduced-motion & load cleanly",
           "passed": true,
           "error": null,
-          "durationMs": 48
+          "durationMs": 54
         },
         {
           "name": "64.4 Strangler Wave 1 & 2 helper modules are <175 lines, ordered before monoliths & run cleanly",
           "passed": true,
           "error": null,
-          "durationMs": 57
+          "durationMs": 70
         }
       ]
     },
@@ -2662,7 +2662,7 @@
       "total": 4,
       "passed": 4,
       "failed": 0,
-      "durationMs": 14,
+      "durationMs": 16,
       "tests": [
         {
           "name": "65.1 Fan-outs events across API nodes and deduplicates same origin_instance_id",
@@ -2680,13 +2680,13 @@
           "name": "65.3 Falls back smoothly to local_only when Redis is absent or publish throws",
           "passed": true,
           "error": null,
-          "durationMs": 0
+          "durationMs": 1
         },
         {
           "name": "65.4 Verifies readPool+singleflight, encrypted backup/restore, ops alerts, CI globs, DPIA & k6 coop guard",
           "passed": true,
           "error": null,
-          "durationMs": 13
+          "durationMs": 14
         }
       ]
     },
@@ -2695,19 +2695,19 @@
       "total": 5,
       "passed": 5,
       "failed": 0,
-      "durationMs": 80,
+      "durationMs": 85,
       "tests": [
         {
           "name": "66.1 Blocks cross-tenant IDOR on GET /api/farms/:id/iot-data (403) and auditor_readonly rule writes (403)",
           "passed": true,
           "error": null,
-          "durationMs": 35
+          "durationMs": 38
         },
         {
           "name": "66.2 Rejects revoked JWT (stale token_version) with 401 TOKEN_REVOKED",
           "passed": true,
           "error": null,
-          "durationMs": 21
+          "durationMs": 24
         },
         {
           "name": "66.3 Enforces double-submit X-CSRF-Token on cookie-authenticated Admin mutations (403 CSRF_TOKEN_INVALID)",
@@ -2734,25 +2734,25 @@
       "total": 4,
       "passed": 4,
       "failed": 0,
-      "durationMs": 10,
+      "durationMs": 13,
       "tests": [
         {
           "name": "67.1 [DB-SSOT] backend/routes/database.js includes farm_iot_modules and protects auth_config_enc",
           "passed": true,
           "error": null,
-          "durationMs": 1
+          "durationMs": 2
         },
         {
           "name": "67.2 [NO-MOCK-SOIL] frontend/admin/js/devices.js removes hardcoded mock soilDepthData",
           "passed": true,
           "error": null,
-          "durationMs": 4
+          "durationMs": 5
         },
         {
           "name": "67.3 [SSOT-MODULE] devices-iot-ssot.js < 180 lines, queries /admin/iot-modules & uses Lucian #439/#039",
           "passed": true,
           "error": null,
-          "durationMs": 4
+          "durationMs": 5
         },
         {
           "name": "67.4 [LEGACY-COMPAT] backend/routes/devices.js preserves legacy telemetry-ingest and list routes",
@@ -2767,25 +2767,25 @@
       "total": 5,
       "passed": 5,
       "failed": 0,
-      "durationMs": 1919,
+      "durationMs": 1904,
       "tests": [
         {
           "name": "68.1 buildAll() outputs admin/index.html < 115,000 bytes (>=70% reduction) with 0 HTML comments",
           "passed": true,
           "error": null,
-          "durationMs": 1692
+          "durationMs": 1695
         },
         {
           "name": "68.2 All ADMIN_LAZY_MODALS (12) and ADMIN_LAZY_VIEWS (13) exist in fragments/ with 0 comments & balanced div tags",
           "passed": true,
           "error": null,
-          "durationMs": 103
+          "durationMs": 96
         },
         {
           "name": "68.3 ui-pro-polish.css, loaders & 12 Lucian v2 files exist, meet line limits, MIT banners, reduced-motion & 0 onclick=",
           "passed": true,
           "error": null,
-          "durationMs": 112
+          "durationMs": 101
         },
         {
           "name": "68.4 LucianPager449.computeWindow(cur, total) always returns 7 slots across edge cases",
@@ -2806,31 +2806,31 @@
       "total": 4,
       "passed": 4,
       "failed": 0,
-      "durationMs": 2258,
+      "durationMs": 2315,
       "tests": [
         {
           "name": "69.1 All 4 User legacy JS files are < 1,500 lines and preserve comment-free INFRA-09 parity",
           "passed": true,
           "error": null,
-          "durationMs": 57
+          "durationMs": 58
         },
         {
           "name": "69.2 All User Strangler sub-modules are <= 175 lines, 0 comments, 0 onclick=, and ordered before app.js",
           "passed": true,
           "error": null,
-          "durationMs": 2172
+          "durationMs": 2232
         },
         {
           "name": "69.3 Unit tests: PBPlantsFarm.dedupeById, GS1 Digital Link URLs, XSS escape & #449 pager hook",
           "passed": true,
           "error": null,
-          "durationMs": 11
+          "durationMs": 9
         },
         {
           "name": "69.4 User legacy files wire #449/#178/#008/#072/#076 & preserve Lucian UX guards",
           "passed": true,
           "error": null,
-          "durationMs": 18
+          "durationMs": 16
         }
       ]
     },
@@ -2839,31 +2839,31 @@
       "total": 4,
       "passed": 4,
       "failed": 0,
-      "durationMs": 2250,
+      "durationMs": 2352,
       "tests": [
         {
           "name": "70.1 All 4 Admin legacy JS files are < 1,500 lines and have 0 comments",
           "passed": true,
           "error": null,
-          "durationMs": 38
+          "durationMs": 35
         },
         {
           "name": "70.2 All 51 Admin Strangler sub-modules are <= 175 lines, 0 comments, 0 onclick= & ordered before orchestrators",
           "passed": true,
           "error": null,
-          "durationMs": 2185
+          "durationMs": 2289
         },
         {
           "name": "70.3 Unit tests: DB auth_config_enc guard, GIS toolbar aria-label/#076/#046, Bulk selection & CSV neutralization",
           "passed": true,
           "error": null,
-          "durationMs": 11
+          "durationMs": 12
         },
         {
           "name": "70.4 CI syntax check covers Admin 3-level nested JS & Admin orchestrators wire Lucian v2 modules",
           "passed": true,
           "error": null,
-          "durationMs": 16
+          "durationMs": 15
         }
       ]
     },
@@ -2872,31 +2872,31 @@
       "total": 4,
       "passed": 4,
       "failed": 0,
-      "durationMs": 3282,
+      "durationMs": 3199,
       "tests": [
         {
           "name": "71.1 All 8 legacy Web JS files are < 1,500 lines (<= 1,200 target) and comment-free",
           "passed": true,
           "error": null,
-          "durationMs": 83
+          "durationMs": 84
         },
         {
           "name": "71.2 All Strangler sub-modules (93+ new) are < 180 lines (<= 175), 0 comments & Strict CSP 0 onclick=",
           "passed": true,
           "error": null,
-          "durationMs": 1388
+          "durationMs": 1254
         },
         {
           "name": "71.3 Lucian Pack CSS @keyframes use GPU transform/opacity only (zero layout-thrashing width/height/top/left)",
           "passed": true,
           "error": null,
-          "durationMs": 71
+          "durationMs": 69
         },
         {
           "name": "71.4 WCAG 2.2 AA, Core Web Vitals & Legal Compliance: compiled shells + fragments pass size, zero-comment & non-deceptive copy",
           "passed": true,
           "error": null,
-          "durationMs": 1739
+          "durationMs": 1792
         }
       ]
     },
@@ -2905,19 +2905,19 @@
       "total": 5,
       "passed": 5,
       "failed": 0,
-      "durationMs": 124,
+      "durationMs": 118,
       "tests": [
         {
           "name": "72.1 All 6 Lucian v3 files exist, < 140 lines, MIT banner, reduced-motion, GPU keyframes & 0 onclick=",
           "passed": true,
           "error": null,
-          "durationMs": 37
+          "durationMs": 32
         },
         {
           "name": "72.2 All 4 guide modules are <= 175 lines, 0 comments, 0 onclick=, and legally compliant",
           "passed": true,
           "error": null,
-          "durationMs": 49
+          "durationMs": 47
         },
         {
           "name": "72.3 PBUserGuideProgress computes 0%/50%/100% and enforces RBAC Owner (6 steps) vs Sub-users (5 steps)",
@@ -2936,6 +2936,45 @@
           "passed": true,
           "error": null,
           "durationMs": 12
+        }
+      ]
+    },
+    {
+      "name": "Suite 73: User Guide Sprint 2 Integration, Line Caps & Lucian Interactive Gate",
+      "total": 5,
+      "passed": 5,
+      "failed": 0,
+      "durationMs": 40,
+      "tests": [
+        {
+          "name": "73.1 Compiled user/index.html is < 180KB, 0 HTML comments, 0 onclick= on tour button, includes Lucian v3 & 5 guide scripts",
+          "passed": true,
+          "error": null,
+          "durationMs": 8
+        },
+        {
+          "name": "73.2 Fragment views/guide.html has 0 HTML comments, balanced divs, SOP/FAQ hosts, 4 legacy subtabs, and no deceptive cert wording",
+          "passed": true,
+          "error": null,
+          "durationMs": 5
+        },
+        {
+          "name": "73.3 guide-ui-controller.js is <= 160 lines, 0 comments, 0 onclick=, and Suite 73 has 0 comments",
+          "passed": true,
+          "error": null,
+          "durationMs": 12
+        },
+        {
+          "name": "73.4 LucianTour197 handles missing targets via onEmpty safely and closes active tour on Escape",
+          "passed": true,
+          "error": null,
+          "durationMs": 6
+        },
+        {
+          "name": "73.5 LucianWizard042 and LucianFaq044 manage aria-current, aria-expanded, and CTA callbacks cleanly",
+          "passed": true,
+          "error": null,
+          "durationMs": 9
         }
       ]
     }

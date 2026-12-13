@@ -63,6 +63,41 @@
             </div>
           </div>
 
+        <section id="user-guide-sop-shell" aria-label="Quy trình vận hành chuẩn SOP và xử lý sự cố" style="margin:18px 0 22px; display:grid; grid-template-columns:1fr; gap:16px;">
+          <div style="background:#ffffff; border:1px solid #e2e8f0; border-radius:18px; padding:18px 20px; box-shadow:0 10px 28px -18px rgba(15,23,42,0.18);">
+            <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:12px; margin-bottom:14px;">
+              <div style="min-width:220px; flex:1;">
+                <div style="font-size:11px; font-weight:800; color:#059669; text-transform:uppercase; letter-spacing:0.5px;">Lộ Trình Thực Hành Chuẩn Hóa (ISO 26514 · TCVN 11892-1)</div>
+                <h3 style="margin:3px 0 2px; font-size:17px; font-weight:800; color:#0f172a;">Quy Trình 6 Bước SOP Nông Hộ</h3>
+                <div style="font-size:12.5px; color:#64748b;" id="user-guide-sop-count">0/6 bước hoàn thành</div>
+              </div>
+              <div style="display:flex; flex-wrap:wrap; align-items:center; gap:8px;">
+                <span id="user-guide-sop-percent" style="background:#ecfdf5; color:#047857; border:1px solid #a7f3d0; font-size:12.5px; font-weight:800; padding:6px 10px; border-radius:10px; font-variant-numeric:tabular-nums;">0%</span>
+                <button type="button" id="btn-user-start-tour" data-pb-guide-action="start-tour" style="background:#059669; color:#ffffff; border:none; border-radius:10px; padding:9px 14px; font-size:12.5px; font-weight:800; cursor:pointer; display:inline-flex; align-items:center; gap:6px;">
+                  <i data-lucide="play-circle" class="lucide-xs"></i> Hướng dẫn 60s
+                </button>
+                <button type="button" id="btn-user-print-a4" data-pb-guide-action="print-a4" style="background:#f8fafc; color:#0f172a; border:1.5px solid #cbd5e1; border-radius:10px; padding:8px 13px; font-size:12.5px; font-weight:700; cursor:pointer; display:inline-flex; align-items:center; gap:6px;">
+                  <i data-lucide="printer" class="lucide-xs"></i> In sổ tay A4
+                </button>
+              </div>
+            </div>
+            <div id="user-guide-sop-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-label="Tiến độ hoàn thành quy trình SOP" style="width:100%; height:7px; background:#e2e8f0; border-radius:999px; overflow:hidden; margin-bottom:14px;">
+              <div id="user-guide-sop-fill" style="width:0%; height:100%; background:linear-gradient(90deg,#059669,#10b981); border-radius:999px; transition:width .35s ease;"></div>
+            </div>
+            <div id="user-guide-sop-wizard"></div>
+          </div>
+
+          <div style="background:#ffffff; border:1px solid #e2e8f0; border-radius:18px; padding:18px 20px; box-shadow:0 10px 28px -18px rgba(15,23,42,0.14);">
+            <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:8px; margin-bottom:12px;">
+              <div>
+                <div style="font-size:11px; font-weight:800; color:#0284c7; text-transform:uppercase; letter-spacing:0.5px;">Xử Lý Sự Cố Thực Địa · Chuẩn WCAG 2.2 AA</div>
+                <h3 style="margin:3px 0 0; font-size:16px; font-weight:800; color:#0f172a;">Hỏi Đáp Nhanh (GPS, RBAC, Offline 4G, NFC/GS1, PHI)</h3>
+              </div>
+            </div>
+            <div id="user-guide-faq-root"></div>
+          </div>
+        </section>
+
         <div class="wiki-subtabs-nav">
           <button class="wiki-subtab active" id="btn-wiki-sub-roles" onclick="switchWikiSubtab('roles')">
             <span class="wiki-subtab-badge" style="background:#059669; color:#fff;">01 · THEO VAI TRÒ</span>

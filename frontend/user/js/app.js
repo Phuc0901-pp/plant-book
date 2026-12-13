@@ -343,6 +343,10 @@ window.searchGuideContent = function(query) {
       card.style.display = 'none';
     }
   });
+
+  if (window.PBUserGuideUI && typeof window.PBUserGuideUI.filterGuide === 'function') {
+    window.PBUserGuideUI.filterGuide(query);
+  }
 };
 
 window.filterGuideTopics = function(topic, btnEl) {

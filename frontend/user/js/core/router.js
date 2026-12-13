@@ -205,6 +205,7 @@ export function showPage(page, updateHash = true) {
   if (targetPage === 'wiki') {
     if (typeof window.switchWikiSubtab === 'function') window.switchWikiSubtab('roles');
     if (typeof window.initGuideRoleView === 'function') window.initGuideRoleView();
+    if (window.PBUserGuideUI && typeof window.PBUserGuideUI.init === 'function') window.PBUserGuideUI.init();
   }
 
   if (targetPage === 'settings') {

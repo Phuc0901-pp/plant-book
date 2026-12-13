@@ -36,6 +36,9 @@
     });
     if (root.LucianTabs039 && typeof root.LucianTabs039.init === 'function') root.LucianTabs039.init(host);
     if (typeof root.initLucianAccordions === 'function') root.initLucianAccordions(host);
+    if (typeof host.querySelector === 'function' && host.querySelector('#user-guide-sop-wizard') && root.PBUserGuideUI && typeof root.PBUserGuideUI.init === 'function') {
+      root.PBUserGuideUI.init();
+    }
     if (typeof root.refreshIcons === 'function') root.refreshIcons();
     else if (root.lucide && typeof root.lucide.createIcons === 'function') root.lucide.createIcons();
   }
