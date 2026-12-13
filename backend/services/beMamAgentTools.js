@@ -117,6 +117,19 @@ const AGENT_TOOL_DECLARATIONS = [
       },
       required: ['query']
     }
+  },
+  {
+    name: 'get_farm_iot_readings',
+    description: 'Đọc số liệu cảm biến IoT thực địa (độ ẩm đất, pH, EC, nhiệt độ, độ ẩm không khí) và trạng thái trạm IoT đang kết nối tại trang trại.',
+    parameters: {
+      type: 'OBJECT',
+      properties: {
+        farm_id: {
+          type: 'INTEGER',
+          description: 'ID trang trại cần đọc cảm biến IoT (bỏ trống để kiểm tra toàn bộ trang trại được phép)'
+        }
+      }
+    }
   }
 ];
 
@@ -544,6 +557,64 @@ async function executeNativeToolCall(name, args = {}, ctx = {}) {
         },
         agro: weatherData.agro
       });
+    }
+
+    if (name === 'get_farm_iot_readings') {
+      const [sensorsRes, modulesRes] = await Promise.all([
+        runTimedQuery(
+          pool,
+          `SELECT s.id, s.farm_id, f.name as farm_name, s.air_data, s.soil_data, s.water_data, s.normalized_readings, s.updated_at
+           FROM farm_iot_sensors s
+           JOIN farms f ON s.farm_id = f.id
+           WHERE COALESCE(f.is_deleted, false) = false
+             AND ($1::int IS NULL OR s.farm_id = $1)
+             AND ($2::int[] IS NULL OR s.farm_id = ANY($2::int[]))
+           ORDER BY s.updated_at DESC NULLS LAST
+           LIMIT 10`,
+          [filterFarmId, allowedIdsParam]
+        ),
+        runTimedQuery(
+          pool,
+          `SELECT m.id, m.farm_id, f.name as farm_name, m.device_name, m.device_type, m.vendor_name, m.is_active, m.last_pulled_at
+           FROM farm_iot_modules m
+           JOIN farms f ON m.farm_id = f.id
+           WHERE COALESCE(f.is_deleted, false) = false
+             AND ($1::int IS NULL OR m.farm_id = $1)
+             AND ($2::int[] IS NULL OR m.farm_id = ANY($2::int[]))
+           ORDER BY m.is_active DESC, m.last_pulled_at DESC NULLS LAST
+           LIMIT 12`,
+          [filterFarmId, allowedIdsParam]
+        )
+      ]);
+
+      const sensors = (sensorsRes.rows || []).map(row => ({
+        farm_id: row.farm_id,
+        farm_name: sanitizeUntrustedDbText(row.farm_name, 100),
+        air_data: row.air_data || {},
+        soil_data: row.soil_data || {},
+        water_data: row.water_data || {},
+        normalized_readings: Array.isArray(row.normalized_readings) ? row.normalized_readings.slice(0, 6) : [],
+        updated_at: row.updated_at || undefined
+      }));
+
+      const modules = (modulesRes.rows || []).map(m => ({
+        id: m.id,
+        farm_id: m.farm_id,
+        farm_name: sanitizeUntrustedDbText(m.farm_name, 100),
+        device_name: sanitizeUntrustedDbText(m.device_name, 100),
+        device_type: sanitizeUntrustedDbText(m.device_type, 60),
+        vendor_name: sanitizeUntrustedDbText(m.vendor_name, 80),
+        is_active: Boolean(m.is_active),
+        last_pulled_at: m.last_pulled_at || undefined
+      }));
+
+      return compactToolPayload({
+        ok: true,
+        sensor_count: sensors.length,
+        module_count: modules.length,
+        sensors,
+        modules
+      }, 2200);
     }
 
     return compactToolPayload({ ok: false, error: 'UNKNOWN_TOOL', message: `Công cụ "${name}" không được hỗ trợ.` });

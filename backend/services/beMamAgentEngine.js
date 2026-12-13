@@ -421,6 +421,144 @@ function calculateAgroDosageTool(rawQuery) {
   return null;
 }
 
+function tokenizeArithmeticExpr(expr) {
+  const tokens = [];
+  let i = 0;
+  while (i < expr.length) {
+    const ch = expr[i];
+    if (ch === ' ') {
+      i += 1;
+      continue;
+    }
+    if ('+-*/()'.includes(ch)) {
+      tokens.push(ch);
+      i += 1;
+      continue;
+    }
+    if ((ch >= '0' && ch <= '9') || ch === '.') {
+      let numStr = '';
+      while (i < expr.length && ((expr[i] >= '0' && expr[i] <= '9') || expr[i] === '.')) {
+        numStr += expr[i];
+        i += 1;
+      }
+      const val = Number(numStr);
+      if (!Number.isFinite(val)) return null;
+      tokens.push(val);
+      continue;
+    }
+    return null;
+  }
+  return tokens;
+}
+
+function parseArithmeticTokens(tokens) {
+  let pos = 0;
+  function parseExpr() {
+    let left = parseTerm();
+    while (pos < tokens.length && (tokens[pos] === '+' || tokens[pos] === '-')) {
+      const op = tokens[pos++];
+      const right = parseTerm();
+      left = op === '+' ? left + right : left - right;
+    }
+    return left;
+  }
+  function parseTerm() {
+    let left = parseFactor();
+    while (pos < tokens.length && (tokens[pos] === '*' || tokens[pos] === '/')) {
+      const op = tokens[pos++];
+      const right = parseFactor();
+      if (op === '/') {
+        if (right === 0) throw new Error('DIV_ZERO');
+        left = left / right;
+      } else {
+        left = left * right;
+      }
+    }
+    return left;
+  }
+  function parseFactor() {
+    if (pos >= tokens.length) throw new Error('UNEXPECTED_END');
+    const tok = tokens[pos];
+    if (tok === '+' || tok === '-') {
+      pos += 1;
+      const v = parseFactor();
+      return tok === '-' ? -v : v;
+    }
+    if (tok === '(') {
+      pos += 1;
+      const v = parseExpr();
+      if (tokens[pos] !== ')') throw new Error('MISSING_PAREN');
+      pos += 1;
+      return v;
+    }
+    if (typeof tok === 'number') {
+      pos += 1;
+      return tok;
+    }
+    throw new Error('UNEXPECTED_TOKEN');
+  }
+  const result = parseExpr();
+  if (pos !== tokens.length || !Number.isFinite(result)) throw new Error('INVALID_EXPR');
+  return result;
+}
+
+function evaluateSafeMathQuery(rawQuery) {
+  if (!rawQuery || typeof rawQuery !== 'string') return null;
+  const haToM2Match = rawQuery.match(/(\d+(?:[.,]\d+)?)\s*(?:ha|hecta|héc-ta)\s*(?:sang|ra|đổi|bằng|=|là)?\s*(?:bao\s*nhiêu\s*)?(?:m2|m²|mét\s*vuông)/i);
+  if (haToM2Match) {
+    const haVal = parseFloat(haToM2Match[1].replace(',', '.'));
+    if (Number.isFinite(haVal) && haVal >= 0) {
+      const m2Val = Number((haVal * 10000).toFixed(2));
+      return {
+        toolName: 'tool_safe_calculator',
+        expression: `${haVal} ha → m²`,
+        result: m2Val,
+        summary: `🧮 **Tính Toán & Quy Đổi (Offline Safe-Math):**\n• **${haVal.toLocaleString('vi-VN')} ha** = **${m2Val.toLocaleString('vi-VN')} m²**.`
+      };
+    }
+  }
+  const m2ToHaMatch = rawQuery.match(/(\d+(?:[.,]\d+)?)\s*(?:m2|m²|mét\s*vuông)\s*(?:sang|ra|đổi|bằng|=|là)?\s*(?:bao\s*nhiêu\s*)?(?:ha|hecta|héc-ta)/i);
+  if (m2ToHaMatch) {
+    const m2Val = parseFloat(m2ToHaMatch[1].replace(',', '.'));
+    if (Number.isFinite(m2Val) && m2Val >= 0) {
+      const haVal = Number((m2Val / 10000).toFixed(4));
+      return {
+        toolName: 'tool_safe_calculator',
+        expression: `${m2Val} m² → ha`,
+        result: haVal,
+        summary: `🧮 **Tính Toán & Quy Đổi (Offline Safe-Math):**\n• **${m2Val.toLocaleString('vi-VN')} m²** = **${haVal.toLocaleString('vi-VN')} ha**.`
+      };
+    }
+  }
+
+  let exprText = rawQuery
+    .replace(/×/g, '*')
+    .replace(/÷/g, '/')
+    .replace(/\bnhân\b/gi, '*')
+    .replace(/\bchia\b/gi, '/')
+    .replace(/\bcộng\b/gi, '+')
+    .replace(/\btrừ\b/gi, '-')
+    .replace(/,/g, '.');
+  const exprMatch = exprText.match(/(-?\s*(?:\(\s*)*\d+(?:\.\d+)?(?:\s*[+\-*/]\s*(?:\(\s*)*-?\d+(?:\.\d+)?(?:\s*\))*)+)/);
+  if (!exprMatch) return null;
+  const candidate = exprMatch[1].trim();
+  if (!/[+\-*/]/.test(candidate) || /^(?:\d{1,2}[-/]\d{1,2}[-/]\d{2,4}|\d{4}[-/]\d{1,2}[-/]\d{1,2})$/.test(candidate)) return null;
+  const tokens = tokenizeArithmeticExpr(candidate);
+  if (!tokens || tokens.length < 3) return null;
+  try {
+    const value = parseArithmeticTokens(tokens);
+    const rounded = Number.isInteger(value) ? value : Number(value.toFixed(4));
+    return {
+      toolName: 'tool_safe_calculator',
+      expression: candidate,
+      result: rounded,
+      summary: `🧮 **Tính Toán Nhanh (Offline Safe-Math):**\n• \`${candidate}\` = **${rounded.toLocaleString('vi-VN')}**.`
+    };
+  } catch (_) {
+    return null;
+  }
+}
+
 function executeAgentTools(rawQuery, context = {}) {
   const { normalizedText } = normalizeAgroQuery(rawQuery);
   const {
@@ -466,6 +604,12 @@ function executeAgentTools(rawQuery, context = {}) {
   if (dosageRes) {
     triggeredTools.push(dosageRes.toolName);
     toolSections.push(dosageRes.summary);
+  } else {
+    const mathRes = evaluateSafeMathQuery(rawQuery);
+    if (mathRes) {
+      triggeredTools.push(mathRes.toolName);
+      toolSections.push(mathRes.summary);
+    }
   }
 
   if (
@@ -801,7 +945,8 @@ function synthesizeGroundedAgentReply({
     'tool_get_recent_cultivation_logs',
     'tool_greeting_and_account_summary',
     'tool_get_nfc_status_report',
-    'tool_get_iot_and_weather_status'
+    'tool_get_iot_and_weather_status',
+    'tool_safe_calculator'
   ]);
   const hasPersonalDataAnswer = (toolExecResult.triggeredTools || []).some(t => PERSONAL_DATA_TOOLS.has(t));
   const shouldIncludeRagArticles = !matchedQAResult &&
@@ -871,6 +1016,7 @@ module.exports = {
   cleanAndDedupeCrops,
   formatLogDetailSummary,
   calculateAgroDosageTool,
+  evaluateSafeMathQuery,
   executeAgentTools,
   synthesizeGroundedAgentReply,
   BUILTIN_ENCYCLOPEDIA_ARTICLES

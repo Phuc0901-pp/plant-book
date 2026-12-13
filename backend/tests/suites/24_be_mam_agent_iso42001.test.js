@@ -140,7 +140,8 @@ describe('Suite 24: Be Mam Hybrid Autonomous Agent v2.0 (ISO/IEC 42001, ISO/IEC 
 
     const aiRoute = fs.readFileSync(path.join(rootDir, 'backend/routes/ai.js'), 'utf8');
     expect(aiRoute).toContain('beMamAgentEngine');
-    expect(aiRoute).toContain('gemini-2.5-flash');
+    expect(aiRoute).toContain('beMamVercelAgent');
+    expect(aiRoute).toContain('/chat/stream');
 
     const aiTrainingRoute = fs.readFileSync(path.join(rootDir, 'backend/routes/ai_training.js'), 'utf8');
     expect(aiTrainingRoute).toContain('/seed-encyclopedia');

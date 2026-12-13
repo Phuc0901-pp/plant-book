@@ -626,15 +626,18 @@ export function renderMascot() {
                 box-shadow: 0 2px 6px rgba(0,0,0,0.04);
                 white-space: ${item.role === 'user' ? 'pre-wrap' : 'normal'};
                 word-break: break-word;
-              ">${item.role === 'user' ? _escapeChatHtml(item.text) : `${_formatAiChatMessageHtml(item.text)}<div style="margin-top:8px; padding-top:5px; border-top:1px dashed #e2e8f0; display:flex; align-items:center; justify-content:space-between; font-size:10.5px; color:#64748b; font-weight:600;"><span>✓ Chuẩn ISO 26514</span><span>Bé Mầm AgTech Agent</span></div>`}</div>
+              ">${item.role === 'user' ? _escapeChatHtml(item.text) : `${_formatAiChatMessageHtml(item.text)}<div style="margin-top:8px; padding-top:5px; border-top:1px dashed #e2e8f0; display:flex; align-items:center; justify-content:space-between; font-size:10.5px; color:#64748b; font-weight:600;"><span>✓ Chuẩn ISO 26514${item.offline ? ' · Ngoại tuyến' : ''}</span><span>Bé Mầm AgTech Agent</span></div>`}</div>
             </div>
           `).join('')}
 
+          ${!_isUserAiResponding && _userChatHistory.length > 0 && Array.isArray(_userChatHistory[_userChatHistory.length - 1]?.followUps) && _userChatHistory[_userChatHistory.length - 1].followUps.length > 0 ? `<div id="user-ai-followup-slot" class="pb-ai-followup-wrap"></div>` : ''}
+
           ${_isUserAiResponding ? `
-            <div style="display: flex; gap: 8px; align-items: center;">
-              <div style="width: 30px; height: 30px; border-radius: 50%; display: flex; align-items: center; justify-content: center;">${_getChibiIcon('chibi-bot', 30) || '🌱'}</div>
-              <div style="background: #ffffff; border: 1px solid #e2e8f0; padding: 8px 14px; border-radius: 14px; font-size: 12.5px; color: #64748b; display:flex; align-items:center;">
-                <i data-lucide="loader-2" class="lucide-spin lucide-sm" style="color:#10b981; margin-right:6px;"></i> Bé Mầm đang tra cứu giải đáp cho Bác...
+            <div style="display: flex; gap: 8px; align-items: flex-start;">
+              <div style="width: 30px; height: 30px; border-radius: 50%; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">${_getChibiIcon('chibi-bot', 30) || '🌱'}</div>
+              <div style="background: #ffffff; border: 1px solid #e2e8f0; padding: 10px 14px; border-radius: 14px; max-width: 85%; box-shadow: 0 2px 6px rgba(0,0,0,0.04);">
+                <div id="user-ai-stream-status" class="pb-ai-status-pill"><span class="pb-ai-dot-pulse"></span><span>Bé Mầm đang tra cứu...</span></div>
+                <div id="user-ai-stream-text" class="pb-ai-stream-body"><span class="pb-ai-stream-cursor"></span></div>
               </div>
             </div>
           ` : ''}
@@ -784,6 +787,11 @@ export function renderMascot() {
   } else if (_isUserChatOpen) {
     const chatEl = document.getElementById('user-ai-chat-box');
     _adjustPopupPlacement(chatEl, container);
+    const slotEl = document.getElementById('user-ai-followup-slot');
+    const lastMsg = _userChatHistory[_userChatHistory.length - 1];
+    if (slotEl && lastMsg && Array.isArray(lastMsg.followUps) && window.BeMamStreamUI) {
+      window.BeMamStreamUI.renderFollowUpChips(slotEl, lastMsg.followUps, (q) => sendUserPrompt(q));
+    }
   }
 }
 
@@ -806,22 +814,57 @@ export async function handleUserAiSubmit(e) {
   renderMascot();
 
   try {
-    const res = await fetch('/api/ai/chat', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'Authorization': `Bearer ${localStorage.getItem('pb_token') || ''}`
-      },
-      body: JSON.stringify({
+    let finalData = null;
+    if (window.BeMamStreamUI && typeof window.BeMamStreamUI.streamChat === 'function') {
+      let pendingRaf = 0;
+      let latestText = '';
+      finalData = await window.BeMamStreamUI.streamChat({
         message: userText,
         history: _userChatHistory.slice(-8),
-        userRole: 'user'
-      })
-    });
+        userRole: 'user',
+        onStatus: (label) => {
+          const stEl = document.getElementById('user-ai-stream-status');
+          const txtNode = stEl && stEl.querySelector('span:last-child');
+          if (txtNode) txtNode.textContent = label;
+        },
+        onDelta: (_chunk, accum) => {
+          latestText = accum;
+          if (!pendingRaf) {
+            pendingRaf = requestAnimationFrame(() => {
+              pendingRaf = 0;
+              const bodyEl = document.getElementById('user-ai-stream-text');
+              if (bodyEl) {
+                bodyEl.innerHTML = `${_formatAiChatMessageHtml(latestText)}<span class="pb-ai-stream-cursor"></span>`;
+              }
+              const box = document.getElementById('user-ai-chat-messages');
+              if (box) box.scrollTop = box.scrollHeight;
+            });
+          }
+        }
+      });
+    } else {
+      const res = await fetch('/api/ai/chat', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${localStorage.getItem('pb_token') || ''}`
+        },
+        body: JSON.stringify({
+          message: userText,
+          history: _userChatHistory.slice(-8),
+          userRole: 'user'
+        })
+      });
+      finalData = await res.json();
+    }
 
-    const data = await res.json();
-    const botReply = data.reply || 'Dạ, Bé Mầm đã nhận được thông tin!';
-    _userChatHistory.push({ role: 'model', text: botReply });
+    const botReply = (finalData && finalData.reply) || 'Dạ, Bé Mầm đã nhận được thông tin!';
+    _userChatHistory.push({
+      role: 'model',
+      text: botReply,
+      followUps: (finalData && finalData.followUpSuggestions) || [],
+      offline: Boolean(finalData && finalData.offlineMode)
+    });
   } catch (err) {
     _userChatHistory.push({ role: 'model', text: 'Dạ, có gián đoạn kết nối tới máy chủ AI. Bé Mầm vẫn đang đồng hành cùng vườn cây của bác ạ! 🌱' });
   } finally {

@@ -230,7 +230,7 @@ describe('Suite 31: Enterprise Bé Mầm Agent v3 — Security, AES-256-GCM, Res
   });
 
   it('31.6 Native Agent Tools enforce Zero-Trust cross-tenant isolation and hideFinance stripping', async () => {
-    assert.strictEqual(AGENT_TOOL_DECLARATIONS.length, 7);
+    assert.strictEqual(AGENT_TOOL_DECLARATIONS.length, 8);
 
     const mockPool = {
       async readQuery(sql) {
@@ -370,7 +370,7 @@ describe('Suite 31: Enterprise Bé Mầm Agent v3 — Security, AES-256-GCM, Res
         assert.strictEqual(res1.body.source, 'gemini_ai_agent');
         assert.strictEqual(capturedRequests.length, 2, 'ReAct loop must perform tool call turn and final synthesis turn');
         assert.ok(capturedRequests[0].systemInstruction && capturedRequests[0].systemInstruction.parts[0].text.includes('GIAO THỨC VẤN ĐÁP CHẨN ĐOÁN'));
-        assert.ok(Array.isArray(capturedRequests[0].tools) && capturedRequests[0].tools[0].functionDeclarations.length === 7);
+        assert.ok(Array.isArray(capturedRequests[0].tools) && capturedRequests[0].tools[0].functionDeclarations.length === 8);
         assert.ok(!capturedRequests[0].contents[0].parts[0].text.includes('0909111222'), 'PII phone must be redacted before leaving backend');
         assert.ok(res1.body.agentMetadata.toolsTriggered.includes('get_plant_dossier'));
         assert.ok(res1.body.agentMetadata.toolsTriggered.includes('check_supply_inventory'));

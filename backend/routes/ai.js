@@ -23,9 +23,11 @@ const {
   buildSemanticCacheKey
 } = require('../services/aiAgentSecurity');
 const {
-  AGENT_TOOL_DECLARATIONS,
-  executeToolCallsParallel
-} = require('../services/beMamAgentTools');
+  buildBeMamProSystemPrompt,
+  buildFollowUpSuggestions,
+  generateBeMamReply,
+  streamBeMamReply
+} = require('../services/beMamVercelAgent');
 
 const agentRateLimiter = new AgentRateLimiter();
 const agentBulkhead = new AgentBulkhead({ maxConcurrent: 25 });
@@ -53,7 +55,7 @@ function classifyQueryComplexity(message) {
 function isFarmSpecificQuery(message, activeFarmId, activePlantId) {
   if (activeFarmId || activePlantId) return true;
   const lower = String(message || '').toLowerCase();
-  return /(\bvườn\s*(của\s*)?(tôi|mình|nhà|a|b|c)\b|\bcây\s*#|\bcây\s*\d+\b|\btồn\s*kho\b|\bchi\s*phí\b|\bnhật\s*ký\b|\bhôm\s*nay\b|\bthời\s*tiết\b|\btrang\s*trại\b|\bbao\s*nhiêu\s*cây\b)/i.test(lower);
+  return /(\bvườn\s*(của\s*)?(tôi|mình|nhà|a|b|c)\b|\bcây\s*#|\bcây\s*\d+\b|\btồn\s*kho\b|\bchi\s*phí\b|\bnhật\s*ký\b|\bhôm\s*nay\b|\bthời\s*tiết\b|\btrang\s*trại\b|\bbao\s*nhiêu\s*cây\b|\bcảm\s*biến\b|\biot\b|\bđộ\s*ẩm\s*đất\b)/i.test(lower);
 }
 
 async function loadAllowedFarmScope(poolConn, currentUser, isAdmin) {
@@ -98,42 +100,6 @@ async function loadAllowedFarmScope(poolConn, currentUser, isAdmin) {
   };
   memoryCache.set(scopeCacheKey, scopeData, 60);
   return scopeData;
-}
-
-function buildSystemInstruction({ isAdmin, currentUser, scopeData, activeFarmId, activePlantId, hideFinance, ragResult, matchedQAResult }) {
-  const trainedKnowledgeText = ragResult && Array.isArray(ragResult.topArticles) && ragResult.topArticles.length > 0
-    ? `\n[TÀI LIỆU TRI THỨC ĐỘC QUYỀN TÂN BẢO]:\n` +
-      ragResult.topArticles.map((a, i) => `--- Tài liệu ${i + 1}: ${a.title} (${a.category} | BM25: ${a.matchScore}) ---\n${a.content}`).join('\n\n')
-    : '';
-
-  const farmPreview = (scopeData.farms || []).slice(0, 15).map(f =>
-    `- ID ${f.id}: ${f.name} (${f.total_plants || 0} cây)`
-  ).join('\n');
-
-  const activeHint = [
-    activeFarmId ? `active_farm_id=${activeFarmId}` : '',
-    activePlantId ? `active_plant_id=${activePlantId}` : ''
-  ].filter(Boolean).join(', ');
-
-  return `Bạn là "Bé Mầm AgTech" - Chuyên gia AI Nông nghiệp Thông minh (chuẩn ISO/IEC 42001 & ISO/IEC 27001) của hệ thống Sổ Nông Tân Bảo AgTech.
-Xưng hô: Xưng "Bé Mầm" hoặc "em", gọi người dùng là "${isAdmin ? 'Admin' : 'Bác ' + (currentUser.name || currentUser.full_name || 'nông hộ')}".
-
-[GIAO THỨC VẤN ĐÁP CHẨN ĐOÁN 3 BƯỚC BẮT BUỘC]:
-- Bước 1 (Đối chiếu thực địa trước khi phán): Luôn ưu tiên gọi các công cụ (tools) như get_farm_overview, get_plant_dossier, get_care_history, check_supply_inventory, get_farm_weather_forecast, calculate_agro_dosage, search_agronomy_kb để kiểm tra dữ liệu thật của vườn trước khi tư vấn.
-- Bước 2 (Vấn đáp chẩn đoán khi thiếu triệu chứng): Nếu người dùng mô tả triệu chứng mơ hồ hoặc có nhiều nguyên nhân khả dĩ (ví dụ: vàng lá, thối rễ, rụng trái non), phải nêu ngay bước sơ cứu an toàn tức thời, rồi HỎI NGƯỢC 2-3 câu trắc nghiệm ngắn để khoanh vùng đúng nguyên nhân trước khi chốt đơn thuốc.
-- Bước 3 (Phác đồ hành động chuẩn VietGAP): Khi đủ thông tin, trình bày rõ 3 phần: (1) Chẩn đoán & căn cứ dữ liệu vườn, (2) Phác đồ xử lý theo ngày (ưu tiên thuốc/phân sẵn có trong kho qua check_supply_inventory), (3) Cảnh báo An toàn sinh học & PHI.
-
-[NGUYÊN TẮC BẮT BUỘC - ZERO HALLUCINATION & VIETGAP]:
-1. Mọi con số (số cây, diện tích, tồn kho, ngày phun, liều lượng) CHỈ ĐƯỢC lấy từ kết quả công cụ trả về hoặc tài liệu được cung cấp. Nếu công cụ không có dữ liệu, phải nói rõ "Chưa có dữ liệu trong sổ vườn", tuyệt đối không tự bịa.
-2. Khi dùng Thuốc BVTV hóa học, BẮT BUỘC nhắc cách ly ít nhất 10 - 15 ngày trước khi dùng chế phẩm vi sinh (Trichoderma, Bacillus, men EM).
-3. Kiểm tra trạng thái phi_status của cây trước khi khuyến nghị thu hoạch.
-4. ${hideFinance ? 'Tài khoản này bị hạn chế quyền tài chính: tuyệt đối không hiển thị đơn giá hoặc chi phí.' : 'Được phép phân tích định mức và chi phí vật tư.'}
-
-[PHẠM VI VƯỜN ĐƯỢC PHÉP]:
-${farmPreview || '- Chưa có dữ liệu trang trại trong phạm vi.'}
-${activeHint ? `[NGỮ CẢNH ĐANG MỞ TRÊN MÀN HÌNH]: ${activeHint}` : ''}
-${trainedKnowledgeText}
-${matchedQAResult ? `\n[CẶP Q&A ĐÃ HUẤN LUỆN LIÊN QUAN]:\n${matchedQAResult.qa.expected_answer}\n` : ''}`;
 }
 
 async function runFallbackEngine({ message, isAdmin, currentUser, scopeData, activeFarmId, hideFinance, matchedQAResult, ragResult, extraFlags = [] }) {
@@ -248,86 +214,96 @@ async function runFallbackEngine({ message, isAdmin, currentUser, scopeData, act
   };
 }
 
-router.post('/chat', auth, async (req, res) => {
-  try {
-    const { message, history = [], active_farm_id = null, active_plant_id = null } = req.body || {};
-    const currentUser = req.user || {};
+async function prepareChatRequest(req, res) {
+  const { message, history = [], active_farm_id = null, active_plant_id = null } = req.body || {};
+  const currentUser = req.user || {};
 
-    if (!message || !String(message).trim()) {
-      return res.status(400).json({ error: 'Nội dung tin nhắn không được để trống' });
-    }
-    const cleanMessage = String(message).trim();
-    if (cleanMessage.length > 2000) {
-      return res.status(400).json({ error: 'Tin nhắn quá dài (tối đa 2000 ký tự).' });
-    }
+  if (!message || !String(message).trim()) {
+    return { errorStatus: 400, errorBody: { error: 'Nội dung tin nhắn không được để trống' } };
+  }
+  const cleanMessage = String(message).trim();
+  if (cleanMessage.length > 2000) {
+    return { errorStatus: 400, errorBody: { error: 'Tin nhắn quá dài (tối đa 2000 ký tự).' } };
+  }
 
-    const isAdmin = currentUser.role === 'admin';
-    const rateTier = isAdmin ? 'admin' : (currentUser.account_tier === 'pro' ? 'pro' : 'normal');
-    const rateStatus = agentRateLimiter.check(currentUser.id || req.ip, rateTier);
-    if (!rateStatus.allowed) {
-      res.setHeader('Retry-After', String(rateStatus.retryAfterSec));
-      return res.status(429).json({
+  const isAdmin = currentUser.role === 'admin';
+  const rateTier = isAdmin ? 'admin' : (currentUser.account_tier === 'pro' ? 'pro' : 'normal');
+  const rateStatus = agentRateLimiter.check(currentUser.id || req.ip, rateTier);
+  if (!rateStatus.allowed) {
+    res.setHeader('Retry-After', String(rateStatus.retryAfterSec));
+    return {
+      errorStatus: 429,
+      errorBody: {
         error: `Bạn đã vượt giới hạn hỏi AI (${rateStatus.limitType}). Vui lòng thử lại sau ${rateStatus.retryAfterSec} giây.`,
         code: rateStatus.limitType,
         retryAfterSec: rateStatus.retryAfterSec
-      });
-    }
+      }
+    };
+  }
 
-    const guardCheck = checkPromptInjection(cleanMessage);
-    if (!guardCheck.safe) {
-      return res.json({
+  const guardCheck = checkPromptInjection(cleanMessage);
+  if (!guardCheck.safe) {
+    return {
+      instantResponse: {
         success: true,
         reply: guardCheck.safeReply,
         model: 'owasp_llm01_guardrail',
         source: 'security_guardrail',
         agentMetadata: { blockedReason: guardCheck.reason }
-      });
-    }
+      }
+    };
+  }
 
-    const hideFinance = !isAdmin && (currentUser.allow_view_finance === false || ['care_worker', 'auditor_readonly'].includes(currentUser.sub_role));
-    const scopeData = await loadAllowedFarmScope(pool, currentUser, isAdmin);
+  const hideFinance = !isAdmin && (currentUser.allow_view_finance === false || ['care_worker', 'auditor_readonly'].includes(currentUser.sub_role));
+  const scopeData = await loadAllowedFarmScope(pool, currentUser, isAdmin);
 
-    let kbBundle = { qaRows: [], articleRows: [] };
-    let matchedQAResult = null;
-    let ragResult = { topArticles: [], matchedSynonyms: [], maxScore: 0 };
+  let kbBundle = { qaRows: [], articleRows: [] };
+  let matchedQAResult = null;
+  let ragResult = { topArticles: [], matchedSynonyms: [], maxScore: 0 };
 
-    try {
-      kbBundle = await loadKnowledgeBaseCached(pool);
-      matchedQAResult = matchTrainingQA(cleanMessage, kbBundle.qaRows);
-      ragResult = rankKnowledgeArticles(cleanMessage, kbBundle.articleRows);
-    } catch (ragErr) {
-      console.warn('Lỗi tra cứu RAG KB:', ragErr.message);
-    }
+  try {
+    kbBundle = await loadKnowledgeBaseCached(pool);
+    matchedQAResult = matchTrainingQA(cleanMessage, kbBundle.qaRows);
+    ragResult = rankKnowledgeArticles(cleanMessage, kbBundle.articleRows);
+  } catch (ragErr) {
+    console.warn('Lỗi tra cứu RAG KB:', ragErr.message);
+  }
 
-    const personalOrScoped = isFarmSpecificQuery(cleanMessage, active_farm_id, active_plant_id);
-    const cacheKeyL0 = !personalOrScoped
-      ? buildSemanticCacheKey(cleanMessage, isAdmin ? 'adm' : (hideFinance ? 'red' : 'usr'))
-      : null;
+  const personalOrScoped = isFarmSpecificQuery(cleanMessage, active_farm_id, active_plant_id);
+  const cacheKeyL0 = !personalOrScoped
+    ? buildSemanticCacheKey(cleanMessage, isAdmin ? 'adm' : (hideFinance ? 'red' : 'usr'))
+    : null;
 
-    if (cacheKeyL0) {
-      const cachedL0 = memoryCache.get(cacheKeyL0);
-      if (cachedL0 && cachedL0.reply) {
-        return res.json({
+  if (cacheKeyL0) {
+    const cachedL0 = memoryCache.get(cacheKeyL0);
+    if (cachedL0 && cachedL0.reply) {
+      return {
+        instantResponse: {
           success: true,
           reply: cachedL0.reply,
           model: cachedL0.model,
+          provider: cachedL0.provider || 'cache',
           source: 'semantic_l0_cache',
+          followUpSuggestions: cachedL0.followUpSuggestions || buildFollowUpSuggestions({ message: cleanMessage, isAdmin }),
           agentMetadata: {
             ...(cachedL0.agentMetadata || {}),
             cacheHit: true
           }
-        });
-      }
+        }
+      };
     }
+  }
 
-    if (matchedQAResult && matchedQAResult.score >= 0.85 && !personalOrScoped) {
-      const qaSafe = verifyAgronomySafetyReply(matchedQAResult.qa.expected_answer, cleanMessage, []);
-      return res.json({
+  if (matchedQAResult && matchedQAResult.score >= 0.85 && !personalOrScoped) {
+    const qaSafe = verifyAgronomySafetyReply(matchedQAResult.qa.expected_answer, cleanMessage, []);
+    return {
+      instantResponse: {
         success: true,
         reply: qaSafe.reply,
         source: 'trained_qa',
         model: 'trained-qa-instant',
         modelUsed: 'trained-qa-instant',
+        followUpSuggestions: buildFollowUpSuggestions({ message: cleanMessage, isAdmin }),
         agentMetadata: {
           confidenceScore: matchedQAResult.score,
           matchedQAId: matchedQAResult.qa.id,
@@ -335,193 +311,143 @@ router.post('/chat', auth, async (req, res) => {
           safetyFlags: qaSafe.safetyFlags,
           cacheHit: false
         }
-      });
-    }
+      }
+    };
+  }
 
-    const redactionResult = redactPiiForLlm(cleanMessage);
-    const redactedUserMsg = redactionResult.sanitizedText;
-    const trimmedHistory = trimHistoryToBudget(history, 10, 4000);
-    const systemInstructionText = buildSystemInstruction({
-      isAdmin,
+  const redactionResult = redactPiiForLlm(cleanMessage);
+  const redactedUserMsg = redactionResult.sanitizedText;
+  const trimmedHistory = trimHistoryToBudget(history, 10, 4000);
+  const redactedHistory = trimmedHistory.map(h => ({
+    role: h.role,
+    text: redactPiiForLlm(h.text).sanitizedText
+  }));
+
+  const systemPrompt = buildBeMamProSystemPrompt({
+    isAdmin,
+    currentUser,
+    scopeData,
+    activeFarmId: active_farm_id,
+    activePlantId: active_plant_id,
+    hideFinance,
+    ragResult,
+    matchedQAResult
+  });
+
+  const queryComplexity = classifyQueryComplexity(cleanMessage);
+  const rawKeys = process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY || '';
+  const apiKeys = rawKeys.split(/[,;\s]+/).map(k => k.trim()).filter(Boolean);
+
+  return {
+    ctx: {
+      cleanMessage,
       currentUser,
-      scopeData,
-      activeFarmId: active_farm_id,
-      activePlantId: active_plant_id,
+      isAdmin,
       hideFinance,
+      scopeData,
+      active_farm_id,
+      kbBundle,
+      matchedQAResult,
       ragResult,
-      matchedQAResult
-    });
+      cacheKeyL0,
+      redactionResult,
+      redactedUserMsg,
+      redactedHistory,
+      systemPrompt,
+      queryComplexity,
+      apiKeys,
+      toolCtx: {
+        pool,
+        isAdmin,
+        currentUser,
+        allowedFarmIds: scopeData.allowedFarmIds,
+        activeFarmId: active_farm_id,
+        hideFinance,
+        kbBundle
+      }
+    }
+  };
+}
 
-    const queryComplexity = classifyQueryComplexity(cleanMessage);
-    const modelCandidates = queryComplexity === 'complex'
-      ? ['gemini-2.5-pro', 'gemini-2.5-flash']
-      : ['gemini-2.5-flash', 'gemini-2.5-pro'];
+function buildLlmResponsePayload(aiRes, ctx) {
+  const responsePayload = {
+    success: true,
+    reply: aiRes.reply,
+    model: `${aiRes.modelName} (${ctx.queryComplexity})`,
+    provider: aiRes.provider,
+    source: 'gemini_ai_agent',
+    followUpSuggestions: aiRes.followUpSuggestions,
+    agentMetadata: {
+      toolsTriggered: aiRes.toolsTriggered,
+      matchedArticles: (ctx.ragResult.topArticles || []).map(a => a.title),
+      redactionCount: ctx.redactionResult.redactionCount,
+      leakedPatterns: aiRes.leakedPatterns,
+      safetyFlags: aiRes.safetyFlags,
+      reactRounds: aiRes.reactRounds || 1,
+      cacheHit: false
+    }
+  };
+  const isOnlyGlobalTools = aiRes.toolsTriggered.every(t => t === 'search_agronomy_kb');
+  if (ctx.cacheKeyL0 && isOnlyGlobalTools) {
+    memoryCache.set(ctx.cacheKeyL0, {
+      reply: responsePayload.reply,
+      model: responsePayload.model,
+      provider: responsePayload.provider,
+      followUpSuggestions: responsePayload.followUpSuggestions,
+      agentMetadata: responsePayload.agentMetadata
+    }, 300);
+  }
+  return responsePayload;
+}
 
-    const rawKeys = process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY || '';
-    const apiKeys = rawKeys.split(/[,;\s]+/).map(k => k.trim()).filter(Boolean);
+router.post('/chat', auth, async (req, res) => {
+  try {
+    const prep = await prepareChatRequest(req, res);
+    if (prep.errorStatus) return res.status(prep.errorStatus).json(prep.errorBody);
+    if (prep.instantResponse) return res.json(prep.instantResponse);
 
-    if (apiKeys.length > 0) {
+    const ctx = prep.ctx;
+    if (ctx.apiKeys.length > 0) {
       if (!agentBulkhead.acquire()) {
         const degraded = await runFallbackEngine({
-          message: cleanMessage,
-          isAdmin,
-          currentUser,
-          scopeData,
-          activeFarmId: active_farm_id,
-          hideFinance,
-          matchedQAResult,
-          ragResult,
+          message: ctx.cleanMessage,
+          isAdmin: ctx.isAdmin,
+          currentUser: ctx.currentUser,
+          scopeData: ctx.scopeData,
+          activeFarmId: ctx.active_farm_id,
+          hideFinance: ctx.hideFinance,
+          matchedQAResult: ctx.matchedQAResult,
+          ragResult: ctx.ragResult,
           extraFlags: ['BULKHEAD_DEGRADED']
         });
         return res.json({
           success: true,
           reply: degraded.reply,
           model: 'be_mam_hybrid_agent_v2',
+          provider: 'offline_fallback',
           source: degraded.source,
+          followUpSuggestions: buildFollowUpSuggestions({ message: ctx.cleanMessage, isAdmin: ctx.isAdmin }),
           agentMetadata: {
             ...degraded.agentMetadata,
             bulkheadDegraded: true,
-            redactionCount: redactionResult.redactionCount
+            redactionCount: ctx.redactionResult.redactionCount
           }
         });
       }
 
       try {
-        const baseContents = trimmedHistory.map(h => ({
-          role: h.role,
-          parts: [{ text: redactPiiForLlm(h.text).sanitizedText }]
-        }));
-        baseContents.push({
-          role: 'user',
-          parts: [{ text: redactedUserMsg }]
+        const aiRes = await generateBeMamReply({
+          apiKeys: ctx.apiKeys,
+          queryComplexity: ctx.queryComplexity,
+          systemPrompt: ctx.systemPrompt,
+          history: ctx.redactedHistory,
+          userMessage: ctx.redactedUserMsg,
+          toolCtx: ctx.toolCtx,
+          modelCircuitBreaker,
+          isAdmin: ctx.isAdmin
         });
-
-        const toolCtx = {
-          pool,
-          isAdmin,
-          currentUser,
-          allowedFarmIds: scopeData.allowedFarmIds,
-          activeFarmId: active_farm_id,
-          hideFinance,
-          kbBundle
-        };
-
-        const MAX_REACT_ROUNDS = 3;
-
-        for (const apiKey of apiKeys) {
-          for (const modelName of modelCandidates) {
-            if (!modelCircuitBreaker.canAttempt(modelName)) {
-              continue;
-            }
-
-            const loopContents = baseContents.map(turn => ({ role: turn.role, parts: [...turn.parts] }));
-            const triggeredTools = [];
-            const collectedToolContexts = [];
-            let reactRounds = 0;
-
-            for (let round = 0; round < MAX_REACT_ROUNDS; round++) {
-              reactRounds += 1;
-              const controller = new AbortController();
-              const timeoutId = setTimeout(() => controller.abort(), 20000);
-              let geminiRes = null;
-              try {
-                geminiRes = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${apiKey}`, {
-                  method: 'POST',
-                  headers: { 'Content-Type': 'application/json' },
-                  signal: controller.signal,
-                  body: JSON.stringify({
-                    systemInstruction: { parts: [{ text: systemInstructionText }] },
-                    contents: loopContents,
-                    tools: [{ functionDeclarations: AGENT_TOOL_DECLARATIONS }],
-                    generationConfig: {
-                      temperature: queryComplexity === 'complex' ? 0.25 : 0.15,
-                      maxOutputTokens: 2500
-                    }
-                  })
-                });
-              } catch (_) {
-                modelCircuitBreaker.recordFailure(modelName);
-                break;
-              } finally {
-                clearTimeout(timeoutId);
-              }
-
-              if (!geminiRes || !geminiRes.ok) {
-                if (!geminiRes || geminiRes.status === 429 || geminiRes.status >= 500) {
-                  modelCircuitBreaker.recordFailure(modelName);
-                }
-                break;
-              }
-
-              const data = await geminiRes.json();
-              const parts = data.candidates?.[0]?.content?.parts || [];
-              const functionCallParts = parts.filter(p => p && p.functionCall);
-
-              if (functionCallParts.length > 0 && round < MAX_REACT_ROUNDS - 1) {
-                const calls = functionCallParts.map(p => ({
-                  name: p.functionCall.name,
-                  args: p.functionCall.args || {}
-                }));
-                const execResults = await executeToolCallsParallel(calls, toolCtx);
-                execResults.forEach(r => {
-                  if (!triggeredTools.includes(r.name)) triggeredTools.push(r.name);
-                  collectedToolContexts.push(r.response);
-                });
-
-                loopContents.push({ role: 'model', parts });
-                loopContents.push({
-                  role: 'user',
-                  parts: execResults.map(r => ({
-                    functionResponse: {
-                      name: r.name,
-                      response: { result: r.response }
-                    }
-                  }))
-                });
-                continue;
-              }
-
-              const rawReply = parts
-                .filter(p => p && typeof p.text === 'string')
-                .map(p => p.text)
-                .join('\n')
-                .trim();
-
-              if (rawReply) {
-                modelCircuitBreaker.recordSuccess(modelName);
-                const dlpOut = scanAndSanitizeAgentOutput(rawReply);
-                const safeOut = verifyAgronomySafetyReply(dlpOut.reply, redactedUserMsg, collectedToolContexts);
-
-                const responsePayload = {
-                  success: true,
-                  reply: safeOut.reply,
-                  model: `${modelName} (${queryComplexity})`,
-                  source: 'gemini_ai_agent',
-                  agentMetadata: {
-                    toolsTriggered: triggeredTools,
-                    matchedArticles: (ragResult.topArticles || []).map(a => a.title),
-                    redactionCount: redactionResult.redactionCount,
-                    leakedPatterns: dlpOut.leakedPatterns,
-                    safetyFlags: safeOut.safetyFlags,
-                    reactRounds,
-                    cacheHit: false
-                  }
-                };
-
-                const isOnlyGlobalTools = triggeredTools.every(t => t === 'search_agronomy_kb');
-                if (cacheKeyL0 && isOnlyGlobalTools) {
-                  memoryCache.set(cacheKeyL0, {
-                    reply: responsePayload.reply,
-                    model: responsePayload.model,
-                    agentMetadata: responsePayload.agentMetadata
-                  }, 300);
-                }
-
-                return res.json(responsePayload);
-              }
-              break;
-            }
-          }
+        if (aiRes && aiRes.reply) {
+          return res.json(buildLlmResponsePayload(aiRes, ctx));
         }
       } finally {
         agentBulkhead.release();
@@ -529,20 +455,28 @@ router.post('/chat', auth, async (req, res) => {
     }
 
     const fallbackResult = await runFallbackEngine({
-      message: cleanMessage,
-      isAdmin,
-      currentUser,
-      scopeData,
-      activeFarmId: active_farm_id,
-      hideFinance,
-      matchedQAResult,
-      ragResult
+      message: ctx.cleanMessage,
+      isAdmin: ctx.isAdmin,
+      currentUser: ctx.currentUser,
+      scopeData: ctx.scopeData,
+      activeFarmId: ctx.active_farm_id,
+      hideFinance: ctx.hideFinance,
+      matchedQAResult: ctx.matchedQAResult,
+      ragResult: ctx.ragResult
     });
 
-    if (cacheKeyL0) {
-      memoryCache.set(cacheKeyL0, {
+    const fallbackFollowUps = buildFollowUpSuggestions({
+      message: ctx.cleanMessage,
+      triggeredTools: fallbackResult.agentMetadata?.toolsTriggered || [],
+      isAdmin: ctx.isAdmin
+    });
+
+    if (ctx.cacheKeyL0) {
+      memoryCache.set(ctx.cacheKeyL0, {
         reply: fallbackResult.reply,
         model: 'be_mam_hybrid_agent_v2',
+        provider: 'offline_fallback',
+        followUpSuggestions: fallbackFollowUps,
         agentMetadata: fallbackResult.agentMetadata
       }, 300);
     }
@@ -551,16 +485,110 @@ router.post('/chat', auth, async (req, res) => {
       success: true,
       reply: fallbackResult.reply,
       model: 'be_mam_hybrid_agent_v2',
+      provider: 'offline_fallback',
       source: fallbackResult.source,
+      followUpSuggestions: fallbackFollowUps,
       agentMetadata: {
         ...fallbackResult.agentMetadata,
-        redactionCount: redactionResult.redactionCount,
+        redactionCount: ctx.redactionResult.redactionCount,
         cacheHit: false
       }
     });
   } catch (err) {
     console.error('Lỗi API Chat Bé Mầm Agent:', err);
     res.status(500).json({ error: 'Lỗi máy chủ AI: ' + err.message });
+  }
+});
+
+router.post('/chat/stream', auth, async (req, res) => {
+  try {
+    const prep = await prepareChatRequest(req, res);
+    if (prep.errorStatus) return res.status(prep.errorStatus).json(prep.errorBody);
+
+    res.setHeader('Content-Type', 'text/event-stream; charset=utf-8');
+    res.setHeader('Cache-Control', 'no-cache, no-transform');
+    res.setHeader('Connection', 'keep-alive');
+    res.setHeader('X-Accel-Buffering', 'no');
+    if (typeof res.flushHeaders === 'function') res.flushHeaders();
+
+    const sendSse = (event, payload) => {
+      if (!res.writableEnded) {
+        res.write(`event: ${event}\ndata: ${JSON.stringify(payload)}\n\n`);
+      }
+    };
+
+    if (prep.instantResponse) {
+      sendSse('status', { step: 'cached', source: prep.instantResponse.source });
+      sendSse('delta', { text: prep.instantResponse.reply });
+      sendSse('done', prep.instantResponse);
+      return res.end();
+    }
+
+    const ctx = prep.ctx;
+    if (ctx.apiKeys.length > 0 && agentBulkhead.acquire()) {
+      try {
+        const aiRes = await streamBeMamReply({
+          apiKeys: ctx.apiKeys,
+          queryComplexity: ctx.queryComplexity,
+          systemPrompt: ctx.systemPrompt,
+          history: ctx.redactedHistory,
+          userMessage: ctx.redactedUserMsg,
+          toolCtx: ctx.toolCtx,
+          modelCircuitBreaker,
+          isAdmin: ctx.isAdmin,
+          onStatus: (st) => sendSse('status', st),
+          onDelta: (text) => sendSse('delta', { text })
+        });
+        if (aiRes && aiRes.reply) {
+          sendSse('done', buildLlmResponsePayload(aiRes, ctx));
+          return res.end();
+        }
+      } finally {
+        agentBulkhead.release();
+      }
+    }
+
+    sendSse('status', { step: 'offline_fallback' });
+    const fallbackResult = await runFallbackEngine({
+      message: ctx.cleanMessage,
+      isAdmin: ctx.isAdmin,
+      currentUser: ctx.currentUser,
+      scopeData: ctx.scopeData,
+      activeFarmId: ctx.active_farm_id,
+      hideFinance: ctx.hideFinance,
+      matchedQAResult: ctx.matchedQAResult,
+      ragResult: ctx.ragResult
+    });
+    const followUpSuggestions = buildFollowUpSuggestions({
+      message: ctx.cleanMessage,
+      triggeredTools: fallbackResult.agentMetadata?.toolsTriggered || [],
+      isAdmin: ctx.isAdmin
+    });
+    sendSse('delta', { text: fallbackResult.reply });
+    sendSse('done', {
+      success: true,
+      reply: fallbackResult.reply,
+      model: 'be_mam_hybrid_agent_v2',
+      provider: 'offline_fallback',
+      offlineMode: true,
+      source: fallbackResult.source,
+      followUpSuggestions,
+      agentMetadata: {
+        ...fallbackResult.agentMetadata,
+        redactionCount: ctx.redactionResult.redactionCount,
+        cacheHit: false
+      }
+    });
+    return res.end();
+  } catch (err) {
+    console.error('Lỗi API Stream Bé Mầm Agent:', err);
+    if (!res.headersSent) {
+      return res.status(500).json({ error: 'Lỗi máy chủ AI: ' + err.message });
+    }
+    if (!res.writableEnded) {
+      res.write(`event: error\ndata: ${JSON.stringify({ error: err.message })}\n\n`);
+      res.end();
+    }
   }
 });
 

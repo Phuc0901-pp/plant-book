@@ -23,7 +23,9 @@
     "test:load": "k6 run tests/load/k6-core-and-iot.js"
   },
   "dependencies": {
+    "@ai-sdk/google": "^4.0.139",
     "@supabase/supabase-js": "^2.49.1",
+    "ai": "^7.1.5",
     "bcryptjs": "^2.4.3",
     "compression": "^1.8.1",
     "cors": "^2.8.5",
@@ -40,7 +42,8 @@
     "pg": "^8.13.3",
     "uuid": "^9.0.1",
     "web-push": "^4.0.0",
-    "ws": "^8.21.0"
+    "ws": "^8.21.0",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "docx": "^9.7.1",

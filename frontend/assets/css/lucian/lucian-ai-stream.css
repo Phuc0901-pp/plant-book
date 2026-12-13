@@ -1,0 +1,128 @@
+/* Lucian UI AI Stream (MIT License) */
+.pb-ai-status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: #065f46;
+  background: #ecfdf5;
+  border: 1px solid #a7f3d0;
+  margin-bottom: 6px;
+}
+
+.pb-ai-dot-pulse {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #059669;
+  flex-shrink: 0;
+  animation: pb-ai-pulse 1.2s ease-in-out infinite;
+}
+
+.pb-ai-stream-body {
+  font-size: 13px;
+  line-height: 1.55;
+  color: #0f172a;
+  word-break: break-word;
+}
+
+.pb-ai-stream-cursor {
+  display: inline-block;
+  width: 2px;
+  height: 1em;
+  vertical-align: text-bottom;
+  margin-left: 2px;
+  background: #047857;
+  animation: pb-ai-blink 0.9s steps(2, start) infinite;
+}
+
+.pb-ai-followup-wrap {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+  max-width: 100%;
+}
+
+.pb-ai-followup-chip {
+  min-height: 44px;
+  padding: 8px 12px;
+  border-radius: 12px;
+  border: 1px solid #cbd5e1;
+  background: #f8fafc;
+  color: #0f172a;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.3;
+  text-align: left;
+  cursor: pointer;
+  animation: pb-ai-chip-in 0.2s ease-out both;
+  transition: transform 0.16s ease, background-color 0.16s ease, border-color 0.16s ease;
+}
+
+.pb-ai-followup-chip:hover {
+  background: #ecfdf5;
+  border-color: #10b981;
+  color: #065f46;
+  transform: translateY(-1px);
+}
+
+.pb-ai-followup-chip:focus-visible {
+  outline: 2px solid #047857;
+  outline-offset: 2px;
+}
+
+.pb-ai-offline-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: 700;
+  background: #fef3c7;
+  color: #78350f;
+  border: 1px solid #fcd34d;
+}
+
+@keyframes pb-ai-pulse {
+  0%, 100% {
+    transform: scale(0.85);
+    opacity: 0.55;
+  }
+  50% {
+    transform: scale(1.15);
+    opacity: 1;
+  }
+}
+
+@keyframes pb-ai-blink {
+  0%, 100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0;
+  }
+}
+
+@keyframes pb-ai-chip-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pb-ai-dot-pulse,
+  .pb-ai-stream-cursor,
+  .pb-ai-followup-chip {
+    animation: none !important;
+    transition: none !important;
+  }
+}
