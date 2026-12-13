@@ -105,8 +105,12 @@
   }
   function scanPortalDefaults() {
     var seen = {}, navs = [];
-    Array.prototype.forEach.call(document.querySelectorAll('.nav-item[data-page], .bottom-nav-item[data-page]'), function (el) {
+    Array.prototype.forEach.call(document.querySelectorAll('.nav-item[data-page], .bottom-nav-item[data-page], .nav-item[onclick*="showPage("]'), function (el) {
       var page = el.getAttribute('data-page');
+      if (!page) {
+        var m = String(el.getAttribute('onclick') || '').match(/showPage\(['"]([^'"]+)['"]/);
+        if (m) page = m[1];
+      }
       if (!page || seen[page]) return;
       seen[page] = true;
       navs.push({ id: 'nav:' + page, g: 'Điều hướng nhanh', n: (el.textContent || '').replace(/\s+/g, ' ').trim() || page, ic: 'nav', c: 'linear-gradient(140deg,#059669,#10b981)', keywords: page, action: function () { if (typeof root.showPage === 'function') root.showPage(page); } });

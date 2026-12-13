@@ -71,6 +71,7 @@ require('./suites/67_iot_devices_ssot_unification.test');
 require('./suites/68_sprint1_lucian_v2_and_admin_lazy.test');
 require('./suites/69_sprint2_user_strangler_and_ux.test');
 require('./suites/70_sprint3_admin_strangler_and_gis.test');
+require('./suites/71_iso_wcag_and_perf_certification_gate.test');
 
 async function main() {
   try {

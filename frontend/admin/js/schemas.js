@@ -591,8 +591,8 @@ async function deleteSchema(id, name) {
   }
 }
 
-document.getElementById('new-field-name').addEventListener('keydown', e => {
-  if (e.key === 'Enter') addSchemaField();
+document.addEventListener('keydown', e => {
+  if (e.target && e.target.id === 'new-field-name' && e.key === 'Enter') addSchemaField();
 });
 
 function switchConfigTab(tab) {
