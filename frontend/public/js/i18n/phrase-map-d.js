@@ -1,0 +1,57 @@
+(function () {
+  'use strict';
+  const root = typeof window !== 'undefined' ? window : globalThis;
+  const parts = (root.__PB_I18N_PARTS = root.__PB_I18N_PARTS || {});
+  parts.phrases = Object.assign(parts.phrases || {}, {
+    'Dashboard': { en: 'Dashboard', zh: '管理仪表盘' },
+    'Tổng quan': { en: 'Overview', zh: '系统总览' },
+    'Tổng quan & Vận hành': { en: 'Overview & Operations', zh: '总览与日常运维' },
+    'Quản trị Nông nghiệp & CSDL': { en: 'Agri Governance & Database', zh: '农业管控与数据库' },
+    'Cơ sở dữ liệu': { en: 'Database Explorer', zh: '农业综合数据库' },
+    'Huấn luyện trí tuệ nhân tạo': { en: 'AI Studio (Bé Mầm)', zh: 'AI 智能农技训练中心' },
+    'Hệ thống & Nhân sự': { en: 'System & Access Control', zh: '系统与人员权限' },
+    'Người dùng': { en: 'Users & RBAC', zh: '用户与权限管理' },
+    'Dữ liệu canh tác': { en: 'Cultivation Ledger', zh: '田间农事数据库' },
+    'Kho Thẻ NFC': { en: 'NFC Tag Inventory', zh: 'NFC 芯片库存' },
+    'Thiết bị IoT & Cảm biến': { en: 'IoT Sensors & Devices', zh: '物联网传感器设备' },
+    'Cấu hình & Quy trình Loại cây': { en: 'Crop Schemas & SOP', zh: '作物品种结构与 SOP 规范' },
+    'Thư viện media': { en: 'Media Library', zh: '现场媒体影像库' },
+    'Lịch sử biến động': { en: 'Audit Trail', zh: '数据变更审计日志' },
+    'Phiên bản Ứng dụng': { en: 'App Versioning (SSOT)', zh: '应用版本统一发布' },
+    'Tân Bảo AgTech Admin': { en: 'Tan Bao AgTech Admin', zh: '新宝农业科技管理中心' },
+    'CSDL Nông Nghiệp & Danh Mục Master Data ERP': {
+      en: 'Agricultural Master Database & ERP Governance',
+      zh: '农业核心数据库与 ERP 主数据治理中心'
+    },
+    'Cơ Sở Dữ Liệu Nông Nghiệp & Vận Hành': { en: 'Agricultural Operations Database', zh: '农业生产与运营数据库' },
+    'Danh sách Trang Trại Nông Hộ': { en: 'Registered Orchards & GIS', zh: '名下果园与 GIS 列表' },
+    'Danh Sách Trang Trại Nông Hộ': { en: 'Registered Orchards & GIS', zh: '名下果园与 GIS 列表' },
+    'Khởi tạo Trang trại mới (GPS)': { en: 'Initialize New Farm (GPS)', zh: '新建庄园与 GPS 测绘' },
+    'Thêm Cây Mới': { en: 'Add New Tree', zh: '新增登记果树' },
+    'Chỉnh sửa Trang trại': { en: 'Edit Farm Profile', zh: '编辑庄园资料' },
+    'Bản đồ & Cây trồng': { en: 'GIS Map & Trees', zh: 'GIS 地图与果树档案' },
+    'Thiết bị IoT & Dự báo thời tiết': { en: 'IoT Telemetry & Weather Forecast', zh: 'IoT 物联网与气象预测' },
+    'Thẻ NFC Trang trại': { en: 'Farm NFC Tags', zh: '庄园 NFC 芯片' },
+    'Xem danh sách thẻ': { en: 'View Tag List', zh: '查看芯片清单' },
+    'Đi Vườn Gán Thẻ & GPS': { en: 'Field NFC Tagging & GPS', zh: '田间巡检绑卡与 GPS' },
+    'Sổ Ghi Chép Canh Tác Điện Tử': { en: 'Digital Cultivation Ledger', zh: '电子农事操作台账' },
+    'Lịch Sử Hoạt Động Canh Tác': { en: 'Cultivation Activity History', zh: '农事操作历史全记录' },
+    'Xuất Excel': { en: 'Export Excel', zh: '导出 Excel' },
+    'Chọn nhiều': { en: 'Multi-Select', zh: '批量选择' },
+    'Xóa chọn lọc': { en: 'Selective Delete', zh: '条件筛选删除' },
+    'Thời gian': { en: 'Time', zh: '时间' },
+    'Cây trồng': { en: 'Tree', zh: '果树' },
+    'Hoạt động': { en: 'Activity', zh: '农事操作' },
+    'Chi tiết / Ghi chú': { en: 'Details / Note', zh: '作业明细 / 备注' },
+    'Thao tác': { en: 'Actions', zh: '操作' },
+    'Mã Cây & Thẻ NFC': { en: 'Tree ID & NFC', zh: '果树编号与 NFC' },
+    'Loại & Giống Cây': { en: 'Crop & Variety', zh: '作物品种' },
+    'Tuổi Cây': { en: 'Age', zh: '树龄' },
+    'Tọa Độ & Vị Trí': { en: 'GPS & Plot', zh: 'GPS 与位置' },
+    'Cổng Công Khai': { en: 'Public QR', zh: '公开溯源页' },
+    'Thao Tác Quản Trị': { en: 'Admin Actions', zh: '管理操作' },
+    'Giai đoạn:': { en: 'Stage:', zh: '挂果阶段：' },
+    'Đếm:': { en: 'Count:', zh: '实盘：' },
+    'Không gian GIS': { en: 'GIS Workspace', zh: 'GIS 空间工作台' }
+  });
+})();

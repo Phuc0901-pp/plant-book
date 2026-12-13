@@ -1,0 +1,83 @@
+(function () {
+  'use strict';
+  const root = typeof window !== 'undefined' ? window : globalThis;
+  const parts = (root.__PB_I18N_PARTS = root.__PB_I18N_PARTS || {});
+  parts.glossary = {
+    en: [
+      ['Kiểm toán quả', 'Fruit Audit'],
+      ['Thu hoạch', 'Harvest'],
+      ['Tưới nước', 'Irrigation'],
+      ['Bón phân', 'Fertilization'],
+      ['Phun thuốc', 'Pesticide Spray'],
+      ['Nhân công', 'Labor'],
+      ['Bệnh cây', 'Plant Disease'],
+      ['Đậu quả', 'Fruit Set'],
+      ['Quả non', 'Young Fruit'],
+      ['Quả chín', 'Ripe Fruit'],
+      ['Trang trại', 'Farm'],
+      ['Vườn', 'Orchard'],
+      ['Giống', 'Variety'],
+      ['Sầu riêng', 'Durian'],
+      ['Thanh long', 'Dragon Fruit'],
+      ['Bưởi da xanh', 'Green Pomelo'],
+      ['Cà phê', 'Coffee'],
+      ['Xoài', 'Mango'],
+      ['Ghi chú', 'Note'],
+      ['Nhân sự', 'Operator'],
+      ['Người thực hiện', 'Performed By'],
+      ['Thiết bị', 'Equipment'],
+      ['Vật tư', 'Supply'],
+      ['Tiêu hao', 'Cost'],
+      ['Phương pháp', 'Method'],
+      ['Lượng nước', 'Water Volume'],
+      ['Liều lượng', 'Dosage'],
+      ['Hoạt chất', 'Active Ingredient'],
+      ['Cách ly PHI', 'PHI Period'],
+      ['Lý do', 'Reason'],
+      ['Giờ kiểm đếm', 'Audit Time'],
+      ['Rụng/Tỉa bỏ', 'Dropped/Culled'],
+      ['Sản lượng', 'Yield'],
+      ['Phẩm cấp', 'Grade']
+    ],
+    zh: [
+      ['Kiểm toán quả', '结果审计'],
+      ['Thu hoạch', '采收归集'],
+      ['Tưới nước', '灌溉浇水'],
+      ['Bón phân', '施肥作业'],
+      ['Phun thuốc', '植保喷药'],
+      ['Nhân công', '人工成本'],
+      ['Bệnh cây', '病虫害'],
+      ['Đậu quả', '坐果期'],
+      ['Quả non', '幼果期'],
+      ['Quả chín', '成熟期'],
+      ['Trang trại', '庄园'],
+      ['Vườn', '果园'],
+      ['Giống', '品种'],
+      ['Sầu riêng', '越南出口榴莲'],
+      ['Thanh long', '红心火龙果'],
+      ['Bưởi da xanh', '青皮蜜柚'],
+      ['Cà phê', '罗布斯塔咖啡'],
+      ['Xoài', '芒果'],
+      ['Ghi chú', '田间备注'],
+      ['Nhân sự', '操作人员'],
+      ['Người thực hiện', '执行人员'],
+      ['Thiết bị', '作业设备'],
+      ['Vật tư', '农资'],
+      ['Tiêu hao', '消耗费用'],
+      ['Phương pháp', '作业方式'],
+      ['Lượng nước', '灌水量'],
+      ['Liều lượng', '施用剂量'],
+      ['Hoạt chất', '有效成分'],
+      ['Cách ly PHI', '安全间隔期 PHI'],
+      ['Lý do', '原因'],
+      ['Giờ kiểm đếm', '盘点时间'],
+      ['Rụng/Tỉa bỏ', '落果/疏果'],
+      ['Sản lượng', '采收产量'],
+      ['Phẩm cấp', '等级']
+    ]
+  };
+  parts.stageMap = {
+    en: { 'Đậu quả': 'Fruit Set', 'Quả non': 'Young Fruit', 'Quả chín': 'Ripe Fruit', 'Đậu trái': 'Fruit Set' },
+    zh: { 'Đậu quả': '坐果期', 'Quả non': '幼果期', 'Quả chín': '成熟期', 'Đậu trái': '坐果期' }
+  };
+})();

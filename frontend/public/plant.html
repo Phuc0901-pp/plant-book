@@ -80,7 +80,27 @@ window.onerror = function(message, source, lineno, colno, error) {
 <script src="/assets/vendor/lucide.min.js?v=v1.3.7-5de4fffd"></script>
 <script src="/assets/js/lucide-auto-hydrator.js?v=v1.3.7-ee957d36"></script>
 <script src="/assets/js/chibi-iso-icons.js?v=v1.3.7-bfc40c0c"></script>
-<script src="/assets/js/enterprise-security-guard.js?v=v1.3.7-7794b628"></script><script src="/js/i18n-engine.js?v=v1.3.7-b9f86adc"></script>
+<script src="/assets/js/enterprise-security-guard.js?v=v1.3.7-7794b628"></script>
+<link rel="stylesheet" href="/assets/css/lucian/lucian-skeleton-439.css?v=v1.3.7-443468a2">
+<link rel="stylesheet" href="/assets/css/lucian/lucian-copy-008.css?v=v1.3.7-90d39bf3">
+<link rel="stylesheet" href="/assets/css/lucian/lucian-tabs-039.css?v=v1.3.7-958eb58b">
+<link rel="stylesheet" href="/assets/css/lucian/lucian-toast-435.css?v=v1.3.7-d229e1e3">
+<script src="/assets/js/lucian/lucian-toast-435.js?v=v1.3.7-da253b99"></script>
+<script src="/assets/js/lucian/lucian-tabs-039.js?v=v1.3.7-d073a060"></script>
+<script src="/assets/js/lucian/lucian-copy-008.js?v=v1.3.7-8b394957" defer></script>
+<script src="/js/i18n/dict-vi-core.js?v=v1.3.7-487ca902"></script>
+<script src="/js/i18n/dict-en-core.js?v=v1.3.7-3d703847"></script>
+<script src="/js/i18n/dict-zh-core.js?v=v1.3.7-f29b7a14"></script>
+<script src="/js/i18n/phrase-map-a.js?v=v1.3.7-0aaf8485"></script>
+<script src="/js/i18n/phrase-map-b.js?v=v1.3.7-11130d78"></script>
+<script src="/js/i18n/phrase-map-c.js?v=v1.3.7-2b003375"></script>
+<script src="/js/i18n/phrase-map-d.js?v=v1.3.7-13239bf4"></script>
+<script src="/js/i18n/glossary-stages.js?v=v1.3.7-89f75a20"></script>
+<script src="/js/i18n/patterns-en.js?v=v1.3.7-e51f0395"></script>
+<script src="/js/i18n/patterns-zh.js?v=v1.3.7-dd0f94f8"></script>
+<script src="/js/i18n/i18n-translator.js?v=v1.3.7-530e3027"></script>
+<script src="/js/i18n/i18n-dom-translator.js?v=v1.3.7-adec4f81"></script>
+<script src="/js/i18n-engine.js?v=v1.3.7-457743f9"></script>
 <link href="https://api.mapbox.com/mapbox-gl-js/v3.1.2/mapbox-gl.css" rel="stylesheet">
 <script src="https://api.mapbox.com/mapbox-gl-js/v3.1.2/mapbox-gl.js"></script>
   <link rel="stylesheet" href="/assets/css/tokens.css?v=v1.3.7-51b24171">
@@ -1354,10 +1374,42 @@ window.onerror = function(message, source, lineno, colno, error) {
 </div>
 
   </main>
-  <script src="/js/plant.js?v=v1.3.7-858dd619" defer></script>
+  <script src="/js/modules/plant/plant-formatters.js?v=v1.3.7-a1ff2620" defer></script>
+  <script src="/js/modules/plant/plant-toast-lightbox.js?v=v1.3.7-276dabc6" defer></script>
+  <script src="/js/modules/plant/plant-crop-images.js?v=v1.3.7-3c6b8332" defer></script>
+  <script src="/js/modules/plant/plant-auth.js?v=v1.3.7-fa66d6ed" defer></script>
+  <script src="/js/modules/plant/plant-gate-login.js?v=v1.3.7-69e81e6e" defer></script>
+  <script src="/js/modules/plant/plant-supplies-ui.js?v=v1.3.7-4efb5d02" defer></script>
+  <script src="/js/modules/plant/plant-config-voice.js?v=v1.3.7-d2d30e93" defer></script>
+  <script src="/js/modules/plant/plant-supplies-dropdowns.js?v=v1.3.7-5907d109" defer></script>
+  <script src="/js/modules/plant/plant-cost-calc.js?v=v1.3.7-8988dbb8" defer></script>
+  <script src="/js/modules/plant/plant-render-ctx.js?v=v1.3.7-5ee7e133" defer></script>
+  <script src="/js/modules/plant/plant-render-hero.js?v=v1.3.7-0cd1eeba" defer></script>
+  <script src="/js/modules/plant/plant-render-passport.js?v=v1.3.7-140a1e37" defer></script>
+  <script src="/js/modules/plant/plant-render-ledger.js?v=v1.3.7-4fe23d88" defer></script>
+  <script src="/js/modules/plant/plant-render-extended.js?v=v1.3.7-42c9286c" defer></script>
+  <script src="/js/modules/plant/plant-render-timeline.js?v=v1.3.7-ae9dfef8" defer></script>
+  <script src="/js/modules/plant/plant-render-actions-footer.js?v=v1.3.7-19832b18" defer></script>
+  <script src="/js/modules/plant/plant-map.js?v=v1.3.7-44d730bc" defer></script>
+  <script src="/js/modules/plant/plant-loader.js?v=v1.3.7-7ec86b58" defer></script>
+  <script src="/js/modules/plant/plant-renderer.js?v=v1.3.7-cf38f699" defer></script>
+  <script src="/js/plant.js?v=v1.3.7-e71694c1" defer></script>
   <script src="/js/plant-timeline.js?v=v1.3.7-969b0b29" defer></script>
   <script src="/js/plant-care-modals.js?v=v1.3.7-32541aa9" defer></script>
   <script src="/js/plant-nfc-gateway.js?v=v1.3.7-8cdd544e" defer></script>
-  <script src="/js/plant-export-certs.js?v=v1.3.7-7ff09f10" defer></script>
+  <script src="/js/modules/certs/certs-helpers.js?v=v1.3.7-9460c1d9" defer></script>
+  <script src="/js/modules/certs/certs-export-modal.js?v=v1.3.7-b9d6057c" defer></script>
+  <script src="/js/modules/certs/certs-csv-export.js?v=v1.3.7-2c26098a" defer></script>
+  <script src="/js/modules/certs/certs-passport-ui.js?v=v1.3.7-27d935ff" defer></script>
+  <script src="/js/modules/certs/certs-viewer-modal.js?v=v1.3.7-8e1d3451" defer></script>
+  <script src="/js/modules/certs/certs-media-gallery.js?v=v1.3.7-97b3c92d" defer></script>
+  <script src="/js/modules/certs/certs-contour-math.js?v=v1.3.7-14052f2f" defer></script>
+  <script src="/js/modules/certs/certs-contour-layers.js?v=v1.3.7-9b6388af" defer></script>
+  <script src="/js/modules/certs/certs-contour-control.js?v=v1.3.7-32c204ca" defer></script>
+  <script src="/js/modules/certs/certs-a4-geometry.js?v=v1.3.7-df9326bb" defer></script>
+  <script src="/js/modules/certs/certs-a4-template.js?v=v1.3.7-3c4c2eb1" defer></script>
+  <script src="/js/modules/certs/certs-a4-export.js?v=v1.3.7-3719576a" defer></script>
+  <script src="/js/modules/certs/certs-i18n-bootstrap.js?v=v1.3.7-d5aac15f" defer></script>
+  <script src="/js/plant-export-certs.js?v=v1.3.7-689bde26" defer></script>
 </body>
 </html>
