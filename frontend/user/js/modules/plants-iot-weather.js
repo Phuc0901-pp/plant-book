@@ -9,7 +9,6 @@ let _lastIotFarmId = null;
 let _lastIotFetchAt = 0;
 let _iotFetchSeq = 0;
 let _iotRefreshTimer = null;
-let _iframeLoadTimer = null;
 let _activeViewMode = 'page';
 let _iframeRuntimeBlocked = false;
 let _iframeRuntimeBlockReason = null;
@@ -17,7 +16,13 @@ let _iframeBlockedPageUrl = null;
 let _inFlightFetch = null;
 let _lastForecastFarmId = null;
 let _lastForecastAt = 0;
-let _viewSwitcherBound = false;
+let _iotTimelineState = { columns: [], rawRows: [], rows: [], page: 1, pageSize: 10, readings: [], chartConfig: [] };
+let _iotRainfallPeriod = 'day';
+let _iotGlobalPeriod = 'all';
+let _iotSortOrder = 'desc';
+let _iotKpiExpanded = false;
+let _userCachedForecastData = null;
+let _userSelectedHourlyDayMode = 'live24';
 
 function isSafeHttpUrl(rawUrl) {
   if (!rawUrl || typeof rawUrl !== 'string') return false;
@@ -49,554 +54,6 @@ function isSafeLogoUrl(rawUrl) {
     }
   }
   return isSafeHttpUrl(trimmed);
-}
-
-function _pickFiniteNumber(...candidates) {
-  for (const val of candidates) {
-    if (val === null || val === undefined || val === '') continue;
-    const num = Number(val);
-    if (Number.isFinite(num)) return num;
-  }
-  return null;
-}
-
-function _formatMetricValue(val, unitSuffix = '') {
-  if (val === null || val === undefined || val === '') return '--';
-  const num = Number(val);
-  if (Number.isFinite(num)) {
-    const rounded = Math.round(num * 100) / 100;
-    return unitSuffix ? `${rounded} ${unitSuffix}` : String(rounded);
-  }
-  return unitSuffix ? `${String(val)} ${unitSuffix}` : String(val);
-}
-
-function _formatUtcTimestamp(isoStr) {
-  if (!isoStr) return '';
-  try {
-    const d = new Date(isoStr);
-    if (Number.isNaN(d.getTime())) return String(isoStr);
-    return d.toLocaleString('vi-VN', {
-      hour12: false,
-      year: 'numeric',
-      month: '2-digit',
-      day: '2-digit',
-      hour: '2-digit',
-      minute: '2-digit'
-    });
-  } catch (_) {
-    return String(isoStr);
-  }
-}
-
-function _describeBlockReason(reasonCode) {
-  const code = String(reasonCode || '').trim();
-  if (!code) {
-    return 'Trang thiết bị không cho phép nhúng trực tiếp trong khung xem. Hệ thống đã tự động chuyển sang dữ liệu cảm biến thu thập được.';
-  }
-  const upper = code.toUpperCase();
-  if (upper.includes('X_FRAME_OPTIONS') || upper.includes('FRAME_ANCESTORS') || upper === 'IFRAME_BLOCKED') {
-    return 'Nhà cung cấp thiết bị chặn hiển thị nhúng (X-Frame-Options / CSP). Hệ thống đang hiển thị dữ liệu cảm biến tự động và bạn có thể mở trang gốc ở tab mới.';
-  }
-  if (upper.includes('MIXED_CONTENT')) {
-    return 'Trang thiết bị sử dụng giao thức HTTP không tương thích nhúng trên kết nối bảo mật HTTPS.';
-  }
-  if (upper.includes('TIMEOUT') || upper === 'REQUEST_TIMEOUT') {
-    return 'Trang thiết bị phản hồi quá thời gian cho phép khi nhúng khung xem. Hệ thống đang hiển thị dữ liệu cảm biến gần nhất.';
-  }
-  if (upper.includes('SSRF')) {
-    return 'Địa chỉ trang thiết bị không đáp ứng chính sách an toàn mạng để nhúng trực tiếp.';
-  }
-  if (upper.startsWith('HTTP_')) {
-    return `Máy chủ thiết bị trả về mã trạng thái ${code}. Đang hiển thị dữ liệu cảm biến khả dụng.`;
-  }
-  return `Không thể nhúng trực tiếp trang thiết bị (${code}). Hệ thống đang hiển thị dữ liệu cảm biến tự động.`;
-}
-
-function _setStatusBadge(state, label) {
-  const badge = document.getElementById('iot-connection-status-badge');
-  if (!badge) return;
-  badge.className = `iot-status-badge ${state}`;
-  badge.textContent = label;
-}
-
-function _clearIframeTimers() {
-  if (_iframeLoadTimer) {
-    clearTimeout(_iframeLoadTimer);
-    _iframeLoadTimer = null;
-  }
-}
-
-export function stopIoTAutoRefresh() {
-  if (_iotRefreshTimer) {
-    clearTimeout(_iotRefreshTimer);
-    _iotRefreshTimer = null;
-  }
-  _clearIframeTimers();
-  _iotFetchSeq += 1;
-  _activeIotFarmId = null;
-  _lastIotFetchAt = 0;
-  _inFlightFetch = null;
-  const frame = document.getElementById('iot-api-page-frame');
-  if (frame) {
-    frame.onload = null;
-    frame.onerror = null;
-    frame.removeAttribute('src');
-  }
-  const loadingEl = document.getElementById('iot-iframe-loading');
-  if (loadingEl) loadingEl.style.display = 'none';
-}
-window.stopIoTAutoRefresh = stopIoTAutoRefresh;
-
-function _scheduleNextAutoRefresh(farmId, intervalSec) {
-  if (_iotRefreshTimer) {
-    clearTimeout(_iotRefreshTimer);
-    _iotRefreshTimer = null;
-  }
-  if (!farmId || String(_activeIotFarmId) !== String(farmId)) return;
-  const parsed = Number(intervalSec);
-  const clampedSec = Number.isFinite(parsed) ? Math.min(300, Math.max(30, parsed)) : 60;
-  _iotRefreshTimer = setTimeout(() => {
-    _iotRefreshTimer = null;
-    if (String(_activeIotFarmId) !== String(farmId) || String(getActiveFarmId()) !== String(farmId)) {
-      return;
-    }
-    const detailView = document.getElementById('farm-detail-view');
-    if (detailView && detailView.style.display === 'none') {
-      return;
-    }
-    if (typeof document !== 'undefined' && document.visibilityState === 'hidden') {
-      _scheduleNextAutoRefresh(farmId, clampedSec);
-      return;
-    }
-    renderIoTDemoData(farmId, true);
-  }, clampedSec * 1000);
-}
-
-function _resetIframeElement() {
-  _clearIframeTimers();
-  const frame = document.getElementById('iot-api-page-frame');
-  if (frame) {
-    frame.onload = null;
-    frame.onerror = null;
-    frame.removeAttribute('src');
-  }
-  const loadingEl = document.getElementById('iot-iframe-loading');
-  if (loadingEl) loadingEl.style.display = 'none';
-}
-
-function _hideIoTContentContainers() {
-  const ids = [
-    'iot-connected-container',
-    'iot-unassigned-empty-state',
-    'iot-view-switcher-bar',
-    'iot-iframe-fallback-notice',
-    'iot-api-page-panel',
-    'iot-telemetry-panel'
-  ];
-  ids.forEach(id => {
-    const el = document.getElementById(id);
-    if (el) el.style.display = 'none';
-  });
-}
-
-function _bindViewSwitcherHandlers() {
-  if (_viewSwitcherBound) return;
-  const btnPage = document.getElementById('iot-mode-btn-page');
-  const btnTelemetry = document.getElementById('iot-mode-btn-telemetry');
-  if (btnPage) {
-    btnPage.addEventListener('click', () => {
-      if (btnPage.disabled) return;
-      _activeViewMode = 'page';
-      if (_currentFarmIoTData && _currentFarmIoTData.status === 'CONNECTED' && _currentFarmIoTData.device_connected) {
-        _applyApiPageAndMode(_currentFarmIoTData);
-      }
-    });
-  }
-  if (btnTelemetry) {
-    btnTelemetry.addEventListener('click', () => {
-      _activeViewMode = 'telemetry';
-      if (_currentFarmIoTData && _currentFarmIoTData.status === 'CONNECTED' && _currentFarmIoTData.device_connected) {
-        _applyApiPageAndMode(_currentFarmIoTData);
-      }
-    });
-  }
-  _viewSwitcherBound = true;
-}
-
-function _triggerIframeRuntimeFallback(pageUrl, reasonCode) {
-  _clearIframeTimers();
-  _iframeRuntimeBlocked = true;
-  _iframeRuntimeBlockReason = reasonCode || 'FRAME_LOAD_ERROR';
-  _iframeBlockedPageUrl = pageUrl ? String(pageUrl).trim() : null;
-  _activeViewMode = 'telemetry';
-  _resetIframeElement();
-  const pagePanel = document.getElementById('iot-api-page-panel');
-  const telemetryPanel = document.getElementById('iot-telemetry-panel');
-  const noticeEl = document.getElementById('iot-iframe-fallback-notice');
-  const noticeTitle = document.getElementById('iot-fallback-notice-title');
-  const noticeDesc = document.getElementById('iot-fallback-notice-desc');
-  const fallbackExt = document.getElementById('iot-fallback-external-link');
-  const btnPage = document.getElementById('iot-mode-btn-page');
-  const btnTelemetry = document.getElementById('iot-mode-btn-telemetry');
-  if (pagePanel) pagePanel.style.display = 'none';
-  if (telemetryPanel) telemetryPanel.style.display = 'block';
-  if (btnPage) {
-    btnPage.classList.remove('active');
-    btnPage.disabled = true;
-    btnPage.style.display = 'none';
-  }
-  if (btnTelemetry) btnTelemetry.classList.add('active');
-  if (noticeTitle) noticeTitle.textContent = 'Không thể nhúng trang thiết bị — đang hiển thị dữ liệu cảm biến tự động';
-  if (noticeDesc) noticeDesc.textContent = _describeBlockReason(_iframeRuntimeBlockReason);
-  if (fallbackExt) {
-    if (isSafeHttpUrl(pageUrl)) {
-      fallbackExt.href = pageUrl;
-      fallbackExt.style.display = 'inline-flex';
-    } else {
-      fallbackExt.removeAttribute('href');
-      fallbackExt.style.display = 'none';
-    }
-  }
-  if (noticeEl) noticeEl.style.display = 'flex';
-}
-
-function _applyApiPageAndMode(res) {
-  _bindViewSwitcherHandlers();
-  const apiPage = res.api_page || {};
-  const pagePanel = document.getElementById('iot-api-page-panel');
-  const telemetryPanel = document.getElementById('iot-telemetry-panel');
-  const switcherBar = document.getElementById('iot-view-switcher-bar');
-  const btnPage = document.getElementById('iot-mode-btn-page');
-  const btnTelemetry = document.getElementById('iot-mode-btn-telemetry');
-  const openExtLink = document.getElementById('iot-open-external-link');
-  const fallbackExtLink = document.getElementById('iot-fallback-external-link');
-  const noticeEl = document.getElementById('iot-iframe-fallback-notice');
-  const noticeTitle = document.getElementById('iot-fallback-notice-title');
-  const noticeDesc = document.getElementById('iot-fallback-notice-desc');
-  const frame = document.getElementById('iot-api-page-frame');
-  const loadingEl = document.getElementById('iot-iframe-loading');
-
-  const safePageUrl = isSafeHttpUrl(apiPage.page_url) ? apiPage.page_url.trim() : null;
-  const renderMode = String(apiPage.render_mode || 'TELEMETRY_JSON').toUpperCase();
-  const serverBlocked = Boolean(apiPage.iframe_blocked);
-
-  if (_iframeRuntimeBlocked && safePageUrl && _iframeBlockedPageUrl && safePageUrl !== _iframeBlockedPageUrl) {
-    _iframeRuntimeBlocked = false;
-    _iframeRuntimeBlockReason = null;
-    _iframeBlockedPageUrl = null;
-    _activeViewMode = 'page';
-  }
-
-  if (openExtLink) {
-    if (safePageUrl) {
-      openExtLink.href = safePageUrl;
-      openExtLink.style.display = 'inline-flex';
-    } else {
-      openExtLink.removeAttribute('href');
-      openExtLink.style.display = 'none';
-    }
-  }
-  if (fallbackExtLink) {
-    if (safePageUrl) {
-      fallbackExtLink.href = safePageUrl;
-      fallbackExtLink.style.display = 'inline-flex';
-    } else {
-      fallbackExtLink.removeAttribute('href');
-      fallbackExtLink.style.display = 'none';
-    }
-  }
-
-  const canUseIframe = Boolean(apiPage.attached && safePageUrl && renderMode === 'IFRAME' && !serverBlocked && !_iframeRuntimeBlocked);
-
-  if (canUseIframe) {
-    if (switcherBar) switcherBar.style.display = 'flex';
-    if (noticeEl) noticeEl.style.display = 'none';
-    if (btnPage) {
-      btnPage.disabled = false;
-      btnPage.style.display = 'inline-flex';
-    }
-
-    if (_activeViewMode === 'telemetry') {
-      if (btnPage) btnPage.classList.remove('active');
-      if (btnTelemetry) btnTelemetry.classList.add('active');
-      if (pagePanel) pagePanel.style.display = 'none';
-      if (telemetryPanel) telemetryPanel.style.display = 'block';
-    } else {
-      _activeViewMode = 'page';
-      if (btnPage) btnPage.classList.add('active');
-      if (btnTelemetry) btnTelemetry.classList.remove('active');
-      if (telemetryPanel) telemetryPanel.style.display = 'none';
-      if (pagePanel) pagePanel.style.display = 'block';
-
-      if (frame) {
-        frame.setAttribute('sandbox', 'allow-scripts allow-same-origin allow-forms');
-        frame.setAttribute('referrerpolicy', 'no-referrer');
-        const iotPane = document.getElementById('farm-subtab-pane-iot');
-        const isPaneVisible = !iotPane || iotPane.style.display !== 'none';
-        if (!isPaneVisible) {
-          _clearIframeTimers();
-          if (loadingEl) loadingEl.style.display = 'none';
-        } else if (frame.getAttribute('src') !== safePageUrl) {
-          _clearIframeTimers();
-          if (loadingEl) loadingEl.style.display = 'flex';
-          frame.onload = () => {
-            _clearIframeTimers();
-            if (loadingEl) loadingEl.style.display = 'none';
-          };
-          frame.onerror = () => {
-            _triggerIframeRuntimeFallback(safePageUrl, 'FRAME_LOAD_ERROR');
-          };
-          _iframeLoadTimer = setTimeout(() => {
-            if (loadingEl && loadingEl.style.display !== 'none') {
-              _triggerIframeRuntimeFallback(safePageUrl, 'FRAME_LOAD_TIMEOUT');
-            }
-          }, 12000);
-          frame.src = safePageUrl;
-        }
-      }
-    }
-    return;
-  }
-
-  _resetIframeElement();
-  if (pagePanel) pagePanel.style.display = 'none';
-  if (telemetryPanel) telemetryPanel.style.display = 'block';
-
-  const isFallbackMode = renderMode === 'TELEMETRY_FALLBACK' || serverBlocked || (_iframeRuntimeBlocked && apiPage.attached);
-  if (isFallbackMode) {
-    if (switcherBar) switcherBar.style.display = 'none';
-    if (btnPage) {
-      btnPage.disabled = true;
-      btnPage.style.display = 'none';
-      btnPage.classList.remove('active');
-    }
-    if (btnTelemetry) btnTelemetry.classList.add('active');
-    if (noticeTitle) noticeTitle.textContent = 'Đang hiển thị dữ liệu cảm biến tự động';
-    if (noticeDesc) {
-      noticeDesc.textContent = _describeBlockReason(apiPage.block_reason || _iframeRuntimeBlockReason || 'IFRAME_BLOCKED');
-    }
-    if (noticeEl) noticeEl.style.display = 'flex';
-  } else {
-    if (switcherBar) switcherBar.style.display = 'none';
-    if (noticeEl) noticeEl.style.display = 'none';
-  }
-}
-
-function _getSoilDepthKeys(soil) {
-  if (!soil || typeof soil !== 'object') return [];
-  return Object.keys(soil)
-    .filter(k => /^depth_(.+)$/i.test(k) && soil[k] && typeof soil[k] === 'object')
-    .sort((a, b) => {
-      const na = parseInt(a.replace(/\D+/g, ''), 10);
-      const nb = parseInt(b.replace(/\D+/g, ''), 10);
-      if (Number.isFinite(na) && Number.isFinite(nb)) return na - nb;
-      return a.localeCompare(b);
-    });
-}
-
-function _findSoilReadingUnit(depthLabel, metricKey, defaultUnit) {
-  const readings = _currentFarmIoTData && Array.isArray(_currentFarmIoTData.normalized_readings)
-    ? _currentFarmIoTData.normalized_readings
-    : [];
-  const depthNum = parseInt(String(depthLabel || '').replace(/\D+/g, ''), 10);
-  const match = readings.find(r => {
-    if (!r || r.metric_key !== metricKey) return false;
-    if (Number.isFinite(depthNum) && r.depth_cm) {
-      return Number(r.depth_cm) === depthNum;
-    }
-    return true;
-  });
-  return (match && match.unit) ? String(match.unit) : defaultUnit;
-}
-
-export function selectSoilDepth(depth) {
-  const cleanDepth = String(depth || '').replace(/^depth_/i, '').trim();
-  if (cleanDepth) {
-    _selectedSoilDepth = cleanDepth;
-  }
-
-  const soil = _currentFarmIoTData && _currentFarmIoTData.soil_data && typeof _currentFarmIoTData.soil_data === 'object'
-    ? _currentFarmIoTData.soil_data
-    : null;
-
-  const depthKeys = soil ? _getSoilDepthKeys(soil) : [];
-  const targetKey = soil
-    ? (_selectedSoilDepth
-      ? (soil[`depth_${_selectedSoilDepth}`] ? `depth_${_selectedSoilDepth}` : (soil[`depth_${_selectedSoilDepth}cm`] ? `depth_${_selectedSoilDepth}cm` : depthKeys[0]))
-      : depthKeys[0])
-    : null;
-
-  const activeSuffix = targetKey
-    ? targetKey.replace(/^depth_/i, '')
-    : _selectedSoilDepth;
-  if (activeSuffix) {
-    _selectedSoilDepth = activeSuffix;
-  }
-
-  const bar = document.getElementById('iot-soil-depth-bar');
-  if (bar) {
-    bar.querySelectorAll('.iot-soil-depth-btn').forEach(btn => {
-      const btnDepth = (btn.dataset && btn.dataset.depth) || btn.getAttribute('data-depth') || '';
-      if (activeSuffix && btnDepth === activeSuffix) {
-        btn.classList.add('active');
-      } else {
-        btn.classList.remove('active');
-      }
-    });
-  }
-
-  if (!soil) return;
-
-  const levelData = (targetKey && soil[targetKey]) ? soil[targetKey] : soil;
-
-  const moist = _pickFiniteNumber(levelData.moisture, soil.moisture);
-  const temp = _pickFiniteNumber(levelData.temperature, levelData.temp, soil.temperature, soil.temp);
-  const ph = _pickFiniteNumber(levelData.ph, soil.ph);
-  const ec = _pickFiniteNumber(levelData.ec, soil.ec);
-  const sal = _pickFiniteNumber(levelData.salinity, soil.salinity);
-  const npk = (levelData.npk && typeof levelData.npk === 'object') ? levelData.npk : ((soil.npk && typeof soil.npk === 'object') ? soil.npk : null);
-
-  const elMoist = document.getElementById('iot-soil-moisture');
-  const elTemp = document.getElementById('iot-soil-temp');
-  const elPh = document.getElementById('iot-soil-ph');
-  const elEc = document.getElementById('iot-soil-ec');
-  const elSal = document.getElementById('iot-soil-salinity');
-  const elNpk = document.getElementById('iot-soil-npk');
-
-  if (elMoist) elMoist.textContent = moist !== null ? _formatMetricValue(moist, '%') : '--';
-  if (elTemp) elTemp.textContent = temp !== null ? _formatMetricValue(temp, '°C') : '--';
-  if (elPh) elPh.textContent = ph !== null ? _formatMetricValue(ph) : '--';
-  if (elEc) {
-    const ecUnit = _findSoilReadingUnit(_selectedSoilDepth, 'soil_ec', 'µS/cm');
-    elEc.textContent = ec !== null ? _formatMetricValue(ec, ecUnit) : '--';
-  }
-  if (elSal) {
-    const salUnit = _findSoilReadingUnit(_selectedSoilDepth, 'soil_salinity', 'ppm');
-    elSal.textContent = sal !== null ? _formatMetricValue(sal, salUnit) : '--';
-  }
-  if (elNpk) {
-    if (npk) {
-      const nVal = _pickFiniteNumber(npk.n);
-      const pVal = _pickFiniteNumber(npk.p);
-      const kVal = _pickFiniteNumber(npk.k);
-      if (nVal !== null || pVal !== null || kVal !== null) {
-        elNpk.textContent = `N:${nVal !== null ? nVal : '--'} | P:${pVal !== null ? pVal : '--'} | K:${kVal !== null ? kVal : '--'}`;
-      } else {
-        elNpk.textContent = '--';
-      }
-    } else {
-      elNpk.textContent = '--';
-    }
-  }
-}
-window.selectSoilDepth = selectSoilDepth;
-
-function _renderDeviceMetaBar(res) {
-  const meta = res.device_meta || {};
-  const nameEl = document.getElementById('iot-device-name');
-  const vendorEl = document.getElementById('iot-device-vendor');
-  const typeEl = document.getElementById('iot-device-type');
-  const logoImg = document.getElementById('iot-device-logo');
-  const logoFallback = document.getElementById('iot-device-logo-fallback');
-  const powerEl = document.getElementById('iot-device-power');
-  const batteryEl = document.getElementById('iot-device-battery');
-  const signalEl = document.getElementById('iot-device-signal');
-  const updatedEl = document.getElementById('iot-device-last-updated');
-
-  if (nameEl) nameEl.textContent = meta.name ? String(meta.name) : 'Thiết bị IoT';
-  if (vendorEl) {
-    if (meta.vendor) {
-      vendorEl.textContent = String(meta.vendor);
-      vendorEl.style.display = 'inline-flex';
-    } else {
-      vendorEl.textContent = '';
-      vendorEl.style.display = 'none';
-    }
-  }
-  if (typeEl) {
-    if (meta.device_type) {
-      typeEl.textContent = String(meta.device_type);
-      typeEl.style.display = 'inline-flex';
-    } else {
-      typeEl.textContent = '';
-      typeEl.style.display = 'none';
-    }
-  }
-
-  if (logoImg && logoFallback) {
-    if (isSafeLogoUrl(meta.logo_url)) {
-      logoImg.onerror = () => {
-        logoImg.style.display = 'none';
-        logoImg.removeAttribute('src');
-        logoFallback.style.display = 'inline-flex';
-      };
-      logoImg.src = meta.logo_url.trim();
-      logoImg.style.display = 'block';
-      logoFallback.style.display = 'none';
-    } else {
-      logoImg.onerror = null;
-      logoImg.removeAttribute('src');
-      logoImg.style.display = 'none';
-      logoFallback.style.display = 'inline-flex';
-    }
-  }
-
-  if (powerEl) {
-    const pStatus = String(meta.power_status || '').trim().toUpperCase();
-    if (pStatus === 'ONLINE' || pStatus === 'ACTIVE' || pStatus === 'CONNECTED') {
-      powerEl.className = 'iot-health-pill is-online';
-      powerEl.textContent = 'Trực tuyến';
-      powerEl.style.display = 'inline-flex';
-    } else if (pStatus === 'OFFLINE' || pStatus === 'ERROR' || pStatus === 'INACTIVE') {
-      powerEl.className = 'iot-health-pill is-offline';
-      powerEl.textContent = 'Ngoại tuyến';
-      powerEl.style.display = 'inline-flex';
-    } else if (pStatus && pStatus !== 'UNKNOWN') {
-      powerEl.className = 'iot-health-pill';
-      powerEl.textContent = String(meta.power_status);
-      powerEl.style.display = 'inline-flex';
-    } else {
-      powerEl.style.display = 'none';
-    }
-  }
-
-  if (batteryEl) {
-    const batPct = _pickFiniteNumber(meta.battery_level);
-    const batV = _pickFiniteNumber(meta.battery_voltage);
-    if (batPct !== null) {
-      if (batPct > 100) {
-        batteryEl.textContent = `Pin: ${(batPct / 1000).toFixed(2)}V (${Math.round(batPct)} mV)`;
-      } else {
-        batteryEl.textContent = `Pin: ${Math.round(batPct)}%`;
-      }
-      batteryEl.style.display = 'inline-flex';
-    } else if (batV !== null) {
-      batteryEl.textContent = `Pin: ${Math.round(batV * 100) / 100}V`;
-      batteryEl.style.display = 'inline-flex';
-    } else {
-      batteryEl.style.display = 'none';
-    }
-  }
-
-  if (signalEl) {
-    const sig = _pickFiniteNumber(meta.signal_strength_dbm);
-    if (sig !== null) {
-      signalEl.textContent = `Tín hiệu: ${sig} dBm`;
-      signalEl.style.display = 'inline-flex';
-    } else {
-      signalEl.style.display = 'none';
-    }
-  }
-
-  if (updatedEl) {
-    const ts = meta.last_reported_utc || res.updated_at;
-    if (ts) {
-      updatedEl.textContent = `Cập nhật: ${_formatUtcTimestamp(ts)}`;
-      updatedEl.style.display = 'inline-flex';
-    } else {
-      updatedEl.style.display = 'none';
-    }
-  }
 }
 
 const IOT_METRIC_ORDER = [
@@ -681,6 +138,7 @@ const PRIMARY_KPI_KEYS = [
   'temperature', 'atmos_pressure', 'humidity', 'wind_gust',
   'soil_moisture', 'soil_temperature', 'soil_ph', 'soil_ec'
 ];
+
 const LOW_PRIORITY_KPI_KEYS = new Set([
   'device_id', 'external_id', 'mac', 'uid',
   'battery_level', 'solar_panel_voltage', 'cell_signal_quality', 'rssi', 'signal_strength_dbm'
@@ -804,97 +262,6 @@ export function buildMultiDepthSoilCharts(timelineRows, columns, chartConfig) {
 
   return charts;
 }
-
-function _renderMultiDepthSoilChartsGrid(timelineRows, columns, chartConfig) {
-  const soilGrid = document.getElementById('iot-soil-charts-grid');
-  if (!soilGrid) return;
-  if (typeof window === 'undefined' || typeof window.Chart !== 'function') {
-    soilGrid.style.display = 'none';
-    return;
-  }
-
-  const soilCharts = buildMultiDepthSoilCharts(timelineRows, columns, chartConfig);
-  if (soilCharts.length === 0) {
-    soilGrid.style.display = 'none';
-    Object.keys(_iotChartInstances).forEach(k => {
-      if (k.startsWith('soil_')) _destroyIotChart(k);
-    });
-    soilGrid.innerHTML = '';
-    delete soilGrid.dataset.sig;
-    return;
-  }
-
-  soilGrid.style.display = 'grid';
-  const sig = soilCharts.map(c => `${c.metric_key}:${c.chart_type}:${c.series.length}`).join('|');
-  if (soilGrid.dataset.sig !== sig) {
-    Object.keys(_iotChartInstances).forEach(k => {
-      if (k.startsWith('soil_')) _destroyIotChart(k);
-    });
-    soilGrid.dataset.sig = sig;
-    soilGrid.innerHTML = '';
-    soilCharts.forEach(c => {
-      const card = document.createElement('article');
-      card.className = 'iot-chart-card';
-
-      const head = document.createElement('header');
-      head.className = 'iot-chart-card-head';
-      const h4 = document.createElement('h4');
-      h4.textContent = c.title;
-      const badge = document.createElement('span');
-      badge.className = 'iot-chart-badge';
-      badge.textContent = c.badge;
-      head.appendChild(h4);
-      head.appendChild(badge);
-
-      const wrap = document.createElement('div');
-      wrap.className = 'iot-chart-canvas-wrap';
-      const canvas = document.createElement('canvas');
-      canvas.id = `iot-soil-chart-${c.metric_key}`;
-      canvas.setAttribute('role', 'img');
-      canvas.setAttribute('aria-label', `Biểu đồ ${c.title} theo các tầng độ sâu`);
-      wrap.appendChild(canvas);
-
-      card.appendChild(head);
-      card.appendChild(wrap);
-      soilGrid.appendChild(card);
-    });
-  }
-
-  soilCharts.forEach(c => {
-    const canvas = document.getElementById(`iot-soil-chart-${c.metric_key}`);
-    if (!canvas) return;
-    _upsertIotChart(`soil_${c.metric_key}`, canvas, {
-      type: c.chart_type,
-      data: {
-        labels: c.labels,
-        datasets: c.series.map(s => ({
-          label: s.label,
-          data: s.data,
-          borderColor: s.borderColor,
-          backgroundColor: s.backgroundColor,
-          fill: s.fill,
-          tension: 0.35,
-          spanGaps: true,
-          borderWidth: 2
-        }))
-      },
-      options: {
-        responsive: true,
-        maintainAspectRatio: false,
-        animation: false,
-        interaction: { mode: 'index', intersect: false },
-        plugins: { zoom: IOT_ZOOM_OPTIONS }
-      }
-    });
-  });
-}
-
-let _iotTimelineState = { columns: [], rawRows: [], rows: [], page: 1, pageSize: 10, readings: [], chartConfig: [] };
-let _iotRainfallPeriod = 'day';
-let _iotGlobalPeriod = 'all';
-let _iotSortOrder = 'desc';
-let _iotKpiExpanded = false;
-let _iotChartInstances = {};
 
 export function getMetricVisualMeta(metricKey) {
   const cleanKey = String(metricKey || '').trim().toLowerCase();
@@ -1196,7 +563,6 @@ export function buildTelemetryChartDatasets(timelineRows, readings, rainfallPeri
   });
 
   const sectorCounts = new Array(8).fill(0);
-
   chronological.forEach(r => {
     const dirEntry = r.values && r.values.wind_direction;
     if (!dirEntry) return;
@@ -1234,560 +600,180 @@ export function buildTelemetryChartDatasets(timelineRows, readings, rainfallPeri
   };
 }
 
-const IOT_ZOOM_OPTIONS = {
-  pan: {
-    enabled: true,
-    mode: 'x'
-  },
-  zoom: {
-    wheel: { enabled: true },
-    pinch: { enabled: true },
-    mode: 'x'
+export function stopIoTAutoRefresh() {
+  if (_iotRefreshTimer) {
+    clearTimeout(_iotRefreshTimer);
+    _iotRefreshTimer = null;
   }
-};
+  if (window.PBIotIframe) window.PBIotIframe.resetIframeElement();
+  _iotFetchSeq += 1;
+  _activeIotFarmId = null;
+  _lastIotFetchAt = 0;
+  _inFlightFetch = null;
+}
+window.stopIoTAutoRefresh = stopIoTAutoRefresh;
 
-function _destroyIotChart(key) {
-  if (_iotChartInstances[key]) {
-    try { _iotChartInstances[key].destroy(); } catch (_) {}
-    delete _iotChartInstances[key];
+function _scheduleNextAutoRefresh(farmId, intervalSec) {
+  if (_iotRefreshTimer) {
+    clearTimeout(_iotRefreshTimer);
+    _iotRefreshTimer = null;
+  }
+  if (!farmId || String(_activeIotFarmId) !== String(farmId)) return;
+  const parsed = Number(intervalSec);
+  const clampedSec = Number.isFinite(parsed) ? Math.min(300, Math.max(30, parsed)) : 60;
+  _iotRefreshTimer = setTimeout(() => {
+    _iotRefreshTimer = null;
+    if (String(_activeIotFarmId) !== String(farmId) || String(getActiveFarmId()) !== String(farmId)) return;
+    const detailView = document.getElementById('farm-detail-view');
+    if (detailView && detailView.style.display === 'none') return;
+    if (typeof document !== 'undefined' && document.visibilityState === 'hidden') {
+      _scheduleNextAutoRefresh(farmId, clampedSec);
+      return;
+    }
+    renderIoTDemoData(farmId, true);
+  }, clampedSec * 1000);
+}
+
+function _triggerIframeRuntimeFallback(pageUrl, reasonCode) {
+  _iframeRuntimeBlocked = true;
+  _iframeRuntimeBlockReason = reasonCode || 'FRAME_LOAD_ERROR';
+  _iframeBlockedPageUrl = pageUrl ? String(pageUrl).trim() : null;
+  _activeViewMode = 'telemetry';
+  if (window.PBIotIframe) {
+    window.PBIotIframe.resetIframeElement();
+    const pagePanel = document.getElementById('iot-api-page-panel');
+    const telemetryPanel = document.getElementById('iot-telemetry-panel');
+    const btnPage = document.getElementById('iot-mode-btn-page');
+    const btnTelemetry = document.getElementById('iot-mode-btn-telemetry');
+    if (pagePanel) pagePanel.style.display = 'none';
+    if (telemetryPanel) telemetryPanel.style.display = 'block';
+    if (btnPage) {
+      btnPage.classList.remove('active');
+      btnPage.disabled = true;
+      btnPage.style.display = 'none';
+    }
+    if (btnTelemetry) btnTelemetry.classList.add('active');
+    window.PBIotIframe.renderFallbackNotice(pageUrl, _iframeRuntimeBlockReason, isSafeHttpUrl);
+  }
+  if (window.PBIotLucian) {
+    window.PBIotLucian.pushConnectionAlert({
+      id: 'iframe-runtime-fallback',
+      type: 'warn',
+      title: 'Không thể nhúng trang thiết bị trực tiếp',
+      message: 'Hệ thống đã tự động chuyển sang chế độ dữ liệu cảm biến.',
+      details: _iframeRuntimeBlockReason
+    });
   }
 }
 
-function _upsertIotChart(key, canvas, config) {
-  if (!canvas || typeof window === 'undefined' || typeof window.Chart !== 'function') return null;
-  const existing = _iotChartInstances[key];
-  if (existing && existing.canvas === canvas && existing.config.type === config.type) {
-    existing.data.labels = config.data.labels;
-    existing.data.datasets = config.data.datasets;
-    existing.update('none');
-    return existing;
-  }
-  _destroyIotChart(key);
-  _iotChartInstances[key] = new window.Chart(canvas.getContext('2d'), config);
-  return _iotChartInstances[key];
-}
-
-function _renderRainfallColumnChart(timelineRows) {
-  const cRain = document.getElementById('iot-chart-rainfall-column');
-  if (!cRain) return;
-  const rainDs = aggregateRainfallByPeriod(timelineRows, _iotRainfallPeriod);
-  _upsertIotChart('rainfallColumn', cRain, {
-    type: 'bar',
-    data: {
-      labels: rainDs.labels,
-      datasets: [
-        {
-          label: 'Lượng mưa (mm)',
-          data: rainDs.values,
-          backgroundColor: 'rgba(14, 165, 233, 0.72)',
-          borderColor: '#0284c7',
-          borderWidth: 1,
-          borderRadius: 4
-        }
-      ]
-    },
-    options: {
-      responsive: true,
-      maintainAspectRatio: false,
-      animation: false,
-      plugins: { zoom: IOT_ZOOM_OPTIONS },
-      scales: { y: { beginAtZero: true } }
+function _applyApiPageAndMode(res) {
+  const iframeUi = window.PBIotIframe;
+  if (!iframeUi) return;
+  iframeUi.bindViewSwitcherHandlers((nextMode) => {
+    _activeViewMode = nextMode;
+    if (_currentFarmIoTData && _currentFarmIoTData.status === 'CONNECTED' && _currentFarmIoTData.device_connected) {
+      _applyApiPageAndMode(_currentFarmIoTData);
     }
   });
+  const apiPage = res.api_page || {};
+  const safePageUrl = isSafeHttpUrl(apiPage.page_url) ? apiPage.page_url.trim() : null;
+  const renderMode = String(apiPage.render_mode || 'TELEMETRY_JSON').toUpperCase();
+  const serverBlocked = Boolean(apiPage.iframe_blocked);
+
+  if (_iframeRuntimeBlocked && safePageUrl && _iframeBlockedPageUrl && safePageUrl !== _iframeBlockedPageUrl) {
+    _iframeRuntimeBlocked = false;
+    _iframeRuntimeBlockReason = null;
+    _iframeBlockedPageUrl = null;
+    _activeViewMode = 'page';
+  }
+
+  const canUseIframe = Boolean(apiPage.attached && safePageUrl && renderMode === 'IFRAME' && !serverBlocked && !_iframeRuntimeBlocked);
+  const isFallbackMode = renderMode === 'TELEMETRY_FALLBACK' || serverBlocked || (_iframeRuntimeBlocked && apiPage.attached);
+  if (canUseIframe && _activeViewMode !== 'telemetry') _activeViewMode = 'page';
+
+  iframeUi.applyIframeModeView({
+    safePageUrl,
+    canUseIframe,
+    activeViewMode: _activeViewMode,
+    isFallbackMode,
+    reasonCode: apiPage.block_reason || _iframeRuntimeBlockReason || 'IFRAME_BLOCKED',
+    onRuntimeFallback: _triggerIframeRuntimeFallback
+  });
+}
+
+export function selectSoilDepth(depth) {
+  const cleanDepth = String(depth || '').replace(/^depth_/i, '').trim();
+  if (cleanDepth) _selectedSoilDepth = cleanDepth;
+  const soil = _currentFarmIoTData && _currentFarmIoTData.soil_data && typeof _currentFarmIoTData.soil_data === 'object'
+    ? _currentFarmIoTData.soil_data
+    : null;
+  const readings = _currentFarmIoTData && Array.isArray(_currentFarmIoTData.normalized_readings)
+    ? _currentFarmIoTData.normalized_readings
+    : [];
+  if (window.PBIotEnvCards) {
+    const activeSuffix = window.PBIotEnvCards.applySoilDepthSelection(soil, readings, _selectedSoilDepth);
+    if (activeSuffix) _selectedSoilDepth = activeSuffix;
+  }
+}
+window.selectSoilDepth = selectSoilDepth;
+
+function _bindAndRenderTimelineCharts(filteredRows, readings, columns, chartConfig) {
+  if (window.PBIotChartsAnalytics) {
+    window.PBIotChartsAnalytics.renderAnalyticsCharts({
+      timelineRows: filteredRows,
+      rawRows: _iotTimelineState.rawRows,
+      readings,
+      columns: columns || _iotTimelineState.columns,
+      chartConfig: chartConfig || _iotTimelineState.chartConfig,
+      rainfallPeriod: _iotRainfallPeriod,
+      buildMultiDepthSoilCharts,
+      buildTelemetryChartDatasets,
+      aggregateRainfallByPeriod,
+      onBindControls: () => {
+        if (!window.PBIotPivot) return;
+        window.PBIotPivot.bindTimelineControls({
+          onRainfallPeriod: (nextPeriod) => {
+            _iotRainfallPeriod = nextPeriod;
+            if (window.PBIotChartsCore) {
+              window.PBIotChartsCore.renderRainfallColumnChart(_iotTimelineState.rawRows, _iotRainfallPeriod, aggregateRainfallByPeriod);
+            }
+          },
+          onGlobalPeriod: (nextPeriod) => {
+            _iotGlobalPeriod = nextPeriod;
+            _applyTimelineFilterAndRender();
+          },
+          onSortChange: (nextSort) => {
+            _iotSortOrder = nextSort;
+            _applyTimelineFilterAndRender();
+          },
+          onToggleKpi: () => {
+            _iotKpiExpanded = !_iotKpiExpanded;
+            if (window.PBIotKpi) window.PBIotKpi.syncKpiExpandState(_iotKpiExpanded);
+          }
+        });
+      }
+    });
+  }
 }
 
 function _applyTimelineFilterAndRender() {
   const filtered = filterAndAggregateTimeline(_iotTimelineState.rawRows, _iotGlobalPeriod, _iotSortOrder);
   _iotTimelineState.rows = filtered;
-  _renderIotAnalyticsCharts(filtered, _iotTimelineState.readings, _iotTimelineState.columns, _iotTimelineState.chartConfig);
-  _renderIotPivotTablePage(1);
-}
-
-function _bindTimelineControls() {
-  const pillsWrap = document.getElementById('iot-rainfall-period-pills');
-  if (pillsWrap && pillsWrap.dataset.bound !== '1') {
-    pillsWrap.dataset.bound = '1';
-    pillsWrap.querySelectorAll('.iot-period-btn').forEach(btn => {
-      btn.addEventListener('click', () => {
-        const nextPeriod = btn.getAttribute('data-period') || 'day';
-        _iotRainfallPeriod = nextPeriod;
-        pillsWrap.querySelectorAll('.iot-period-btn').forEach(b => {
-          const isAct = b.getAttribute('data-period') === nextPeriod;
-          b.classList.toggle('active', isAct);
-          b.setAttribute('aria-pressed', isAct ? 'true' : 'false');
-        });
-        _renderRainfallColumnChart(_iotTimelineState.rawRows);
-      });
-    });
-  }
-
-  const globalPills = document.getElementById('iot-global-period-pills');
-  if (globalPills && globalPills.dataset.bound !== '1') {
-    globalPills.dataset.bound = '1';
-    globalPills.querySelectorAll('.iot-period-btn').forEach(btn => {
-      btn.addEventListener('click', () => {
-        const nextPeriod = btn.getAttribute('data-period') || 'all';
-        _iotGlobalPeriod = nextPeriod;
-        globalPills.querySelectorAll('.iot-period-btn').forEach(b => {
-          const isAct = b.getAttribute('data-period') === nextPeriod;
-          b.classList.toggle('active', isAct);
-          b.setAttribute('aria-pressed', isAct ? 'true' : 'false');
-        });
-        _applyTimelineFilterAndRender();
-      });
-    });
-  }
-
-  const sortSelect = document.getElementById('iot-table-sort-select');
-  if (sortSelect && sortSelect.dataset.bound !== '1') {
-    sortSelect.dataset.bound = '1';
-    sortSelect.addEventListener('change', () => {
-      _iotSortOrder = sortSelect.value === 'asc' ? 'asc' : 'desc';
-      _applyTimelineFilterAndRender();
-    });
-  }
-
-  const resetZoomBtn = document.getElementById('iot-btn-reset-zoom');
-  if (resetZoomBtn && resetZoomBtn.dataset.bound !== '1') {
-    resetZoomBtn.dataset.bound = '1';
-    resetZoomBtn.addEventListener('click', () => {
-      Object.values(_iotChartInstances).forEach(ch => {
-        if (ch && typeof ch.resetZoom === 'function') {
-          try { ch.resetZoom(); } catch (_) {}
-        }
-      });
-    });
-  }
-
-  const kpiToggleBtn = document.getElementById('iot-btn-toggle-kpi-more');
-  if (kpiToggleBtn && kpiToggleBtn.dataset.bound !== '1') {
-    kpiToggleBtn.dataset.bound = '1';
-    kpiToggleBtn.addEventListener('click', () => {
-      _iotKpiExpanded = !_iotKpiExpanded;
-      _syncKpiExpandState();
-    });
-  }
-}
-
-function _syncKpiExpandState() {
-  const wrap = document.getElementById('iot-extra-kpi-wrap');
-  const btn = document.getElementById('iot-btn-toggle-kpi-more');
-  const lbl = document.getElementById('iot-kpi-more-label');
-  const extraGrid = document.getElementById('iot-extra-kpi-grid');
-  const extraCount = extraGrid ? extraGrid.children.length : 0;
-  if (wrap) {
-    wrap.classList.toggle('is-open', _iotKpiExpanded);
-    wrap.setAttribute('aria-hidden', _iotKpiExpanded ? 'false' : 'true');
-  }
-  if (btn) {
-    btn.setAttribute('aria-expanded', _iotKpiExpanded ? 'true' : 'false');
-  }
-  if (lbl) {
-    lbl.textContent = _iotKpiExpanded ? 'Thu gọn chỉ số' : `Xem thêm (${extraCount} chỉ số)`;
-  }
-}
-
-function _setChartCardVisibility(canvasEl, visible) {
-  const card = canvasEl && canvasEl.closest ? canvasEl.closest('.iot-chart-card') : null;
-  if (card) card.style.display = visible ? 'block' : 'none';
-}
-
-function _hasAnyNumericPoint(arr) {
-  return Array.isArray(arr) && arr.some(v => v !== null && v !== undefined && Number.isFinite(Number(v)));
-}
-
-function _renderIotAnalyticsCharts(timelineRows, readings, columns, chartConfig) {
-  const grid = document.getElementById('iot-charts-grid');
-  if (!grid) return;
-  if (typeof window === 'undefined' || typeof window.Chart !== 'function' || !Array.isArray(timelineRows) || timelineRows.length === 0) {
-    grid.style.display = 'none';
-    _renderMultiDepthSoilChartsGrid([], [], []);
-    return;
-  }
-  grid.style.display = 'grid';
-  _bindTimelineControls();
-  _renderMultiDepthSoilChartsGrid(timelineRows, columns || _iotTimelineState.columns, chartConfig || _iotTimelineState.chartConfig);
-  const data = buildTelemetryChartDatasets(timelineRows, readings, _iotRainfallPeriod);
-
-  const c1 = document.getElementById('iot-chart-pressure-humidity');
-  const hasC1 = _hasAnyNumericPoint(data.pressureHumidity.pressure) || _hasAnyNumericPoint(data.pressureHumidity.humidity);
-  _setChartCardVisibility(c1, hasC1);
-  if (c1 && hasC1) {
-    _upsertIotChart('pressureHumidity', c1, {
-      type: 'line',
-      data: {
-        labels: data.labels,
-        datasets: [
-          {
-            label: 'Áp suất (hPa)',
-            data: data.pressureHumidity.pressure,
-            borderColor: '#0284c7',
-            backgroundColor: 'rgba(2, 132, 199, 0.14)',
-            fill: true,
-            tension: 0.35,
-            yAxisID: 'yPressure',
-            spanGaps: true
-          },
-          {
-            label: 'Độ ẩm (%)',
-            data: data.pressureHumidity.humidity,
-            borderColor: '#059669',
-            backgroundColor: 'rgba(5, 150, 105, 0.12)',
-            fill: true,
-            tension: 0.35,
-            yAxisID: 'yHumidity',
-            spanGaps: true
-          }
-        ]
-      },
-      options: {
-        responsive: true,
-        maintainAspectRatio: false,
-        animation: false,
-        interaction: { mode: 'index', intersect: false },
-        plugins: { zoom: IOT_ZOOM_OPTIONS },
-        scales: {
-          yPressure: { type: 'linear', position: 'left', ticks: { font: { size: 11 } } },
-          yHumidity: { type: 'linear', position: 'right', min: 0, max: 100, grid: { drawOnChartArea: false }, ticks: { font: { size: 11 } } }
-        }
-      }
-    });
-  }
-
-  const c2 = document.getElementById('iot-chart-temp-columnline');
-  const hasC2 = _hasAnyNumericPoint(data.tempColumnLine.temperature) || _hasAnyNumericPoint(data.tempColumnLine.secondary);
-  _setChartCardVisibility(c2, hasC2);
-  if (c2 && hasC2) {
-    _upsertIotChart('tempColumnLine', c2, {
-      type: 'bar',
-      data: {
-        labels: data.labels,
-        datasets: [
-          {
-            type: 'bar',
-            label: 'Nhiệt độ (°C)',
-            data: data.tempColumnLine.temperature,
-            backgroundColor: 'rgba(245, 158, 11, 0.72)',
-            borderColor: '#d97706',
-            borderWidth: 1,
-            borderRadius: 4
-          },
-          {
-            type: 'line',
-            label: 'Điểm sương (°C)',
-            data: data.tempColumnLine.secondary,
-            borderColor: '#0284c7',
-            backgroundColor: '#0284c7',
-            tension: 0.3,
-            fill: false,
-            spanGaps: true
-          }
-        ]
-      },
-      options: {
-        responsive: true,
-        maintainAspectRatio: false,
-        animation: false,
-        interaction: { mode: 'index', intersect: false },
-        plugins: { zoom: IOT_ZOOM_OPTIONS }
-      }
-    });
-  }
-
-  const c3 = document.getElementById('iot-chart-fields-pie');
-  if (c3) {
-    _upsertIotChart('fieldsPie', c3, {
-      type: 'pie',
-      data: {
-        labels: data.fieldsPie.labels,
-        datasets: [
-          {
-            data: data.fieldsPie.counts,
-            backgroundColor: data.fieldsPie.colors,
-            borderWidth: 1,
-            borderColor: '#ffffff'
-          }
-        ]
-      },
-      options: {
-        responsive: true,
-        maintainAspectRatio: false,
-        animation: false,
-        plugins: {
-          legend: { position: 'right', labels: { boxWidth: 10, font: { size: 10.5 } } }
-        }
-      }
-    });
-  }
-
-  const c4 = document.getElementById('iot-chart-wind-radar');
-  const hasC4 = Array.isArray(data.windRadar.counts) && data.windRadar.counts.some(n => Number(n) > 0);
-  _setChartCardVisibility(c4, hasC4);
-  if (c4 && hasC4) {
-    _upsertIotChart('windRadar', c4, {
-      type: 'radar',
-      data: {
-        labels: data.windRadar.labels,
-        datasets: [
-          {
-            label: 'Tần suất hướng gió',
-            data: data.windRadar.counts,
-            borderColor: '#7c3aed',
-            backgroundColor: 'rgba(124, 58, 237, 0.22)',
-            pointBackgroundColor: '#7c3aed'
-          }
-        ]
-      },
-      options: {
-        responsive: true,
-        maintainAspectRatio: false,
-        animation: false,
-        scales: { r: { beginAtZero: true } }
-      }
-    });
-  }
-
-  const c5 = document.getElementById('iot-chart-wind-speed-column');
-  const hasC5 = _hasAnyNumericPoint(data.windSpeedColumn.windSpeed) || _hasAnyNumericPoint(data.windSpeedColumn.windGust);
-  _setChartCardVisibility(c5, hasC5);
-  if (c5 && hasC5) {
-    _upsertIotChart('windSpeedColumn', c5, {
-      type: 'bar',
-      data: {
-        labels: data.labels,
-        datasets: [
-          {
-            label: 'Tốc độ gió TB (km/h)',
-            data: data.windSpeedColumn.windSpeed,
-            backgroundColor: 'rgba(2, 132, 199, 0.75)',
-            borderColor: '#0369a1',
-            borderWidth: 1,
-            borderRadius: 4
-          },
-          {
-            label: 'Gió giật (km/h)',
-            data: data.windSpeedColumn.windGust,
-            backgroundColor: 'rgba(245, 158, 11, 0.65)',
-            borderColor: '#d97706',
-            borderWidth: 1,
-            borderRadius: 4
-          }
-        ]
-      },
-      options: {
-        responsive: true,
-        maintainAspectRatio: false,
-        animation: false,
-        plugins: { zoom: IOT_ZOOM_OPTIONS },
-        scales: { y: { beginAtZero: true } }
-      }
-    });
-  }
-
-  const cRain = document.getElementById('iot-chart-rainfall-column');
-  const hasRain = Array.isArray(timelineRows) && timelineRows.some(r => {
-    const v = r && r.values;
-    return v && (v.rainfall_last_24hrs || v.rainfall_total || v.rainfall);
-  });
-  _setChartCardVisibility(cRain, hasRain);
-  if (hasRain) {
-    _renderRainfallColumnChart(_iotTimelineState.rawRows && _iotTimelineState.rawRows.length ? _iotTimelineState.rawRows : timelineRows);
-  }
-}
-
-function _renderIotPivotTablePage(page) {
-  const thead = document.getElementById('iot-normalized-table-head');
-  const tbody = document.getElementById('iot-normalized-table-body');
-  const pagBar = document.getElementById('iot-telemetry-pagination');
-  const pagInfo = document.getElementById('iot-pagination-info');
-  const pagBtns = document.getElementById('iot-pagination-controls');
-
-  const paged = paginateTimelineRows(_iotTimelineState.rows, page, _iotTimelineState.pageSize);
-  _iotTimelineState.page = paged.page;
-  const tableCols = Array.isArray(_iotTimelineState.tableColumns) ? _iotTimelineState.tableColumns : _iotTimelineState.columns;
-
-  if (thead) {
-    thead.innerHTML = '';
-    const trHead = document.createElement('tr');
-    const thTime = document.createElement('th');
-    thTime.scope = 'col';
-    thTime.textContent = 'Cột mốc thời gian (UTC+7)';
-    trHead.appendChild(thTime);
-
-    tableCols.forEach(col => {
-      const th = document.createElement('th');
-      th.scope = 'col';
-      th.textContent = col.unit ? `${col.label} (${col.unit})` : col.label;
-      trHead.appendChild(th);
-    });
-    thead.appendChild(trHead);
-  }
-
-  if (tbody) {
-    tbody.innerHTML = '';
-    paged.items.forEach(row => {
-      const tr = document.createElement('tr');
-      const tdTime = document.createElement('td');
-      if (row.period_label) {
-        tdTime.textContent = row.period_label;
-      } else if (row.timestamp_utc) {
-        const timeEl = document.createElement('time');
-        timeEl.dateTime = row.timestamp_utc;
-        timeEl.title = row.timestamp_utc;
-        const formatted = _formatUtcTimestamp(row.timestamp_utc);
-        timeEl.textContent = (formatted && formatted !== '--') ? formatted : row.timestamp_utc;
-        tdTime.appendChild(timeEl);
-      } else {
-        tdTime.textContent = '--';
-      }
-      tr.appendChild(tdTime);
-
-      tableCols.forEach(col => {
-        const td = document.createElement('td');
-        const cell = row.values ? row.values[col.key] : null;
-        if (cell && cell.value !== undefined && cell.value !== null) {
-          td.textContent = _formatMetricValue(cell.value, '');
-        } else {
-          td.textContent = '--';
-        }
-        tr.appendChild(td);
-      });
-      tbody.appendChild(tr);
-    });
-  }
-
-  if (pagBar && pagInfo && pagBtns) {
-    if (paged.totalRows === 0) {
-      pagBar.style.display = 'none';
-      return;
-    }
-    pagBar.style.display = 'flex';
-    pagInfo.textContent = `Hiển thị ${paged.startIndex}–${paged.endIndex} / ${paged.totalRows} mốc thời gian (10 dòng/trang)`;
-    pagBtns.innerHTML = '';
-
-    const prevBtn = document.createElement('button');
-    prevBtn.type = 'button';
-    prevBtn.className = 'iot-page-btn';
-    prevBtn.textContent = 'Trước';
-    prevBtn.disabled = paged.page <= 1;
-    prevBtn.setAttribute('aria-label', 'Trang trước');
-    prevBtn.addEventListener('click', () => _renderIotPivotTablePage(paged.page - 1));
-    pagBtns.appendChild(prevBtn);
-
-    for (let p = 1; p <= paged.totalPages; p++) {
-      const pBtn = document.createElement('button');
-      pBtn.type = 'button';
-      pBtn.className = `iot-page-btn${p === paged.page ? ' active' : ''}`;
-      pBtn.textContent = String(p);
-      pBtn.setAttribute('aria-label', `Trang ${p}`);
-      if (p === paged.page) pBtn.setAttribute('aria-current', 'page');
-      pBtn.addEventListener('click', () => _renderIotPivotTablePage(p));
-      pagBtns.appendChild(pBtn);
-    }
-
-    const nextBtn = document.createElement('button');
-    nextBtn.type = 'button';
-    nextBtn.className = 'iot-page-btn';
-    nextBtn.textContent = 'Sau';
-    nextBtn.disabled = paged.page >= paged.totalPages;
-    nextBtn.setAttribute('aria-label', 'Trang sau');
-    nextBtn.addEventListener('click', () => _renderIotPivotTablePage(paged.page + 1));
-    pagBtns.appendChild(nextBtn);
+  _bindAndRenderTimelineCharts(filtered, _iotTimelineState.readings, _iotTimelineState.columns, _iotTimelineState.chartConfig);
+  if (window.PBIotPivot) {
+    window.PBIotPivot.renderPivotTablePage(_iotTimelineState, 1, paginateTimelineRows);
   }
 }
 
 function _renderTelemetryCards(res) {
-  const soil = res.soil_data && typeof res.soil_data === 'object' ? res.soil_data : null;
-  const water = res.water_data && typeof res.water_data === 'object' ? res.water_data : null;
   const readings = Array.isArray(res.normalized_readings) ? res.normalized_readings : [];
-
-  const soilCard = document.getElementById('iot-card-soil');
-  const depthBar = document.getElementById('iot-soil-depth-bar');
-  const depthKeys = _getSoilDepthKeys(soil);
-  const hasTopSoil = Boolean(
-    soil && (
-      _pickFiniteNumber(soil.moisture, soil.temperature, soil.temp, soil.ph, soil.ec, soil.salinity, soil.vic) !== null ||
-      (soil.npk && (_pickFiniteNumber(soil.npk.n, soil.npk.p, soil.npk.k) !== null))
-    )
-  );
-  const hasDepthSoil = depthKeys.some(dk => {
-    const b = soil[dk];
-    if (!b || typeof b !== 'object') return false;
-    return _pickFiniteNumber(b.moisture, b.temperature, b.temp, b.ph, b.ec, b.salinity, b.vic) !== null ||
-      (b.npk && _pickFiniteNumber(b.npk.n, b.npk.p, b.npk.k) !== null);
-  });
-  const hasSoil = hasTopSoil || hasDepthSoil;
-
-  if (soilCard) soilCard.style.display = hasSoil ? 'block' : 'none';
-  if (depthBar) {
-    depthBar.innerHTML = '';
-    if (hasSoil && depthKeys.length > 0) {
-      const availableDepths = depthKeys.map(dk => dk.replace(/^depth_/i, ''));
-      if (!_selectedSoilDepth || !availableDepths.includes(_selectedSoilDepth)) {
-        _selectedSoilDepth = availableDepths.includes('20cm') ? '20cm' : availableDepths[0];
-      }
-      availableDepths.forEach(depthLabel => {
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.id = `soil-depth-btn-${depthLabel}`;
-        btn.className = `iot-soil-depth-btn${depthLabel === _selectedSoilDepth ? ' active' : ''}`;
-        btn.setAttribute('data-depth', depthLabel);
-        btn.textContent = `Tầng ${depthLabel}`;
-        btn.addEventListener('click', () => selectSoilDepth(depthLabel));
-        depthBar.appendChild(btn);
-      });
-    }
-  }
-  if (hasSoil) {
-    selectSoilDepth(_selectedSoilDepth || '');
-  }
-
-  const waterCard = document.getElementById('iot-card-water');
-  const wPh = water ? _pickFiniteNumber(water.ph) : null;
-  const wDo = water ? _pickFiniteNumber(water.do) : null;
-  const wTurb = water ? _pickFiniteNumber(water.turbidity) : null;
-  const wLevel = water ? _pickFiniteNumber(water.level) : null;
-  const wFullPct = water ? _pickFiniteNumber(water.full_pct) : null;
-  const wInstFlow = water ? _pickFiniteNumber(water.instantaneous_flow) : null;
-  const wFlowVol = water ? _pickFiniteNumber(water.flow_volume) : null;
-  const wCumul = water ? _pickFiniteNumber(water.cumulative_water) : null;
-  const wRawDist = water ? _pickFiniteNumber(water.raw_distance) : null;
-  const hasWater = Boolean(
-    water && (
-      wPh !== null || wDo !== null || wTurb !== null || wLevel !== null ||
-      wFullPct !== null || wInstFlow !== null || wFlowVol !== null ||
-      wCumul !== null || wRawDist !== null ||
-      _pickFiniteNumber(water.ec, water.temperature, water.orp) !== null
-    )
-  );
-
-  if (waterCard) waterCard.style.display = hasWater ? 'block' : 'none';
-  if (hasWater) {
-    const elWPh = document.getElementById('iot-water-ph');
-    const elWDo = document.getElementById('iot-water-do');
-    const elWTurb = document.getElementById('iot-water-turbidity');
-    const elWLevel = document.getElementById('iot-water-level');
-
-    if (elWPh) elWPh.textContent = wPh !== null ? _formatMetricValue(wPh) : '--';
-    if (elWDo) elWDo.textContent = wDo !== null ? _formatMetricValue(wDo, 'mg/L') : '--';
-    if (elWTurb) elWTurb.textContent = wTurb !== null ? _formatMetricValue(wTurb, 'NTU') : '--';
-    if (elWLevel) {
-      if (wLevel !== null) {
-        elWLevel.textContent = _formatMetricValue(wLevel, 'm');
-      } else if (wFullPct !== null) {
-        elWLevel.textContent = _formatMetricValue(wFullPct, '%');
-      } else if (wInstFlow !== null) {
-        elWLevel.textContent = _formatMetricValue(wInstFlow, 'm³/h');
-      } else if (wFlowVol !== null) {
-        elWLevel.textContent = _formatMetricValue(wFlowVol, 'L/min');
-      } else if (wCumul !== null) {
-        elWLevel.textContent = _formatMetricValue(wCumul, 'm³');
-      } else if (wRawDist !== null) {
-        elWLevel.textContent = _formatMetricValue(wRawDist, 'm');
-      } else {
-        elWLevel.textContent = '--';
-      }
-    }
+  let hasSoil = false;
+  let hasWater = false;
+  if (window.PBIotEnvCards) {
+    const envRes = window.PBIotEnvCards.renderSoilAndWaterCards(res, _selectedSoilDepth, selectSoilDepth);
+    hasSoil = envRes.hasSoil;
+    hasWater = envRes.hasWater;
+    _selectedSoilDepth = envRes.selectedDepth;
   }
 
   const normSection = document.getElementById('iot-normalized-section');
@@ -1796,6 +782,7 @@ function _renderTelemetryCards(res) {
   const extraKpiGrid = document.getElementById('iot-extra-kpi-grid');
   const toggleRow = document.getElementById('iot-kpi-toggle-row');
 
+  let latestList = [];
   if (readings.length > 0) {
     if (normSection) normSection.style.display = 'block';
     const grouped = groupReadingsByTimestamp(readings);
@@ -1833,136 +820,36 @@ function _renderTelemetryCards(res) {
       const uidPart = uidCount > 0 ? ` · ${uidCount} UID` : '';
       normCount.textContent = `${tableColumns.length} trường · ${grouped.rows.length} mốc thời gian${uidPart}`;
     }
-
-    const latestByMetric = new Map();
-    readings.forEach(r => {
-      if (!r || typeof r !== 'object') return;
-      const cfg = cfgByMetric.get(String(r.metric_key || '').trim());
-      if (cfg && cfg.show_in_kpi === false) return;
-      const rawUnit = r.unit ? String(r.unit) : '';
-      const displayUnit = (String(r.metric_key || '').toLowerCase() === 'cell_signal_quality' && (!rawUnit || rawUnit.toLowerCase() === 'mv'))
-        ? 'CSQ'
-        : rawUnit;
-      const nextReading = {
-        ...r,
-        unit: displayUnit,
-        label: (cfg && cfg.label_vi && String(cfg.label_vi).trim()) ? String(cfg.label_vi).trim() : r.label
-      };
-      const mKey = `${String(nextReading.metric_key || nextReading.label || '')}::${nextReading.depth_cm || ''}`;
-      if (!latestByMetric.has(mKey)) {
-        latestByMetric.set(mKey, nextReading);
-      } else {
-        const prev = latestByMetric.get(mKey);
-        const prevTs = prev && prev.recorded_at_utc ? Date.parse(prev.recorded_at_utc) : 0;
-        const curTs = nextReading.recorded_at_utc ? Date.parse(nextReading.recorded_at_utc) : 0;
-        if (Number.isFinite(curTs) && (!Number.isFinite(prevTs) || curTs >= prevTs)) {
-          latestByMetric.set(mKey, nextReading);
-        }
-      }
-    });
-
-    const { primary, extra } = partitionKpiCards(Array.from(latestByMetric.values()));
-    const renderKpiBucket = (container, items) => {
-      if (!container) return;
-      const signature = items.map(r => `${r.metric_key || ''}::${r.depth_cm || ''}`).join('|');
-      if (container.dataset.sig === signature && container.children.length === items.length) {
-        items.forEach((r, idx) => {
-          const card = container.children[idx];
-          const valEl = card.querySelector('.iot-kpi-val');
-          const metaEl = card.querySelector('.iot-kpi-meta');
-          if (valEl) valEl.textContent = _formatMetricValue(r.value, r.unit ? String(r.unit) : '');
-          if (metaEl) {
-            const parts = [];
-            if (r.depth_cm) parts.push(`${r.depth_cm}cm`);
-            if (r.source_vendor) parts.push(String(r.source_vendor));
-            if (r.recorded_at_utc) {
-              const ft = _formatUtcTimestamp(r.recorded_at_utc);
-              if (ft && ft !== '--') parts.push(ft);
-            }
-            metaEl.textContent = parts.join(' • ') || '--';
-          }
-        });
-        return;
-      }
-
-      container.dataset.sig = signature;
-      container.innerHTML = '';
-      items.forEach(r => {
-        const vis = getMetricVisualMeta(r.metric_key);
-        const card = document.createElement('div');
-        card.className = 'iot-kpi-card';
-        card.style.setProperty('--kpi-accent', vis.accent);
-        card.style.setProperty('--kpi-bg', vis.bg);
-        card.style.setProperty('--kpi-icon-bg', vis.iconBg);
-        card.style.setProperty('--kpi-border', vis.border);
-
-        const top = document.createElement('div');
-        top.className = 'iot-kpi-top';
-
-        const lbl = document.createElement('div');
-        lbl.className = 'iot-kpi-label';
-        lbl.textContent = localizeMetricLabel(r.metric_key, r.label);
-
-        const iconBadge = document.createElement('span');
-        iconBadge.className = 'iot-kpi-icon-badge';
-        iconBadge.setAttribute('aria-hidden', 'true');
-        const iconEl = document.createElement('i');
-        iconEl.setAttribute('data-lucide', vis.icon);
-        iconEl.className = 'lucide-xs';
-        iconBadge.appendChild(iconEl);
-
-        top.appendChild(lbl);
-        top.appendChild(iconBadge);
-
-        const val = document.createElement('div');
-        val.className = 'iot-kpi-val';
-        val.textContent = _formatMetricValue(r.value, r.unit ? String(r.unit) : '');
-
-        const metaLine = document.createElement('div');
-        metaLine.className = 'iot-kpi-meta';
-        const parts = [];
-        if (r.depth_cm) parts.push(`${r.depth_cm}cm`);
-        if (r.source_vendor) parts.push(String(r.source_vendor));
-        if (r.recorded_at_utc) {
-          const formattedTime = _formatUtcTimestamp(r.recorded_at_utc);
-          if (formattedTime && formattedTime !== '--') parts.push(formattedTime);
-        }
-        metaLine.textContent = parts.join(' • ') || '--';
-
-        card.appendChild(top);
-        card.appendChild(val);
-        card.appendChild(metaLine);
-        container.appendChild(card);
-      });
-      if (typeof window !== 'undefined' && window.lucide && typeof window.lucide.createIcons === 'function') {
-        try { window.lucide.createIcons(); } catch (_) {}
-      }
-    };
-
-    renderKpiBucket(normCardsGrid, primary);
-    renderKpiBucket(extraKpiGrid, extra);
-    if (toggleRow) {
-      toggleRow.style.display = extra.length > 0 ? 'flex' : 'none';
+    if (window.PBIotKpi) {
+      latestList = window.PBIotKpi.extractLatestByMetric(readings, cfgByMetric);
+      const { primary, extra } = partitionKpiCards(latestList);
+      window.PBIotKpi.renderKpiBucket(normCardsGrid, primary, getMetricVisualMeta, localizeMetricLabel);
+      window.PBIotKpi.renderKpiBucket(extraKpiGrid, extra, getMetricVisualMeta, localizeMetricLabel);
+      if (toggleRow) toggleRow.style.display = extra.length > 0 ? 'flex' : 'none';
+      window.PBIotKpi.syncKpiExpandState(_iotKpiExpanded);
     }
-    _syncKpiExpandState();
-
-    _renderIotAnalyticsCharts(filteredRows, readings, grouped.columns, modChartCfg);
-    _renderIotPivotTablePage(1);
+    _bindAndRenderTimelineCharts(filteredRows, readings, grouped.columns, modChartCfg);
+    if (window.PBIotPivot) {
+      window.PBIotPivot.renderPivotTablePage(_iotTimelineState, 1, paginateTimelineRows);
+    }
   } else {
     _iotTimelineState = { columns: [], rawRows: [], rows: [], page: 1, pageSize: 10, readings: [], chartConfig: [] };
-    if (normCardsGrid) { normCardsGrid.innerHTML = ''; delete normCardsGrid.dataset.sig; }
-    if (extraKpiGrid) { extraKpiGrid.innerHTML = ''; delete extraKpiGrid.dataset.sig; }
+    if (window.PBIotKpi) {
+      window.PBIotKpi.clearKpiGrid(normCardsGrid);
+      window.PBIotKpi.clearKpiGrid(extraKpiGrid);
+    }
     if (toggleRow) toggleRow.style.display = 'none';
-    _renderIotAnalyticsCharts([], [], [], []);
-    _renderIotPivotTablePage(1);
+    _bindAndRenderTimelineCharts([], [], [], []);
+    if (window.PBIotPivot) window.PBIotPivot.renderPivotTablePage(_iotTimelineState, 1, paginateTimelineRows);
     if (normSection) normSection.style.display = 'none';
     if (normCount) normCount.textContent = '0 chỉ số';
   }
 
+  if (window.PBIotLucian) window.PBIotLucian.syncTelemetryAlerts(res, latestList);
+
   const emptyNote = document.getElementById('iot-telemetry-empty-note');
-  const hasAnyTelemetry = hasSoil || hasWater || readings.length > 0;
   if (emptyNote) {
-    emptyNote.style.display = hasAnyTelemetry ? 'none' : 'block';
+    emptyNote.style.display = (hasSoil || hasWater || readings.length > 0) ? 'none' : 'block';
   }
 }
 
@@ -1970,22 +857,19 @@ function _applyIoTDemoDataToUI(res) {
   const emptyStateEl = document.getElementById('iot-unassigned-empty-state');
   const connectedEl = document.getElementById('iot-connected-container');
   const forecast = Array.isArray(res && res.weather_forecast) ? res.weather_forecast : [];
+  const iframeUi = window.PBIotIframe;
 
   if (!res || !res.device_connected || res.status === 'NO_DEVICE_CONNECTED') {
-    _setStatusBadge('iot-status-unassigned', 'Chưa gắn thiết bị IoT');
+    if (iframeUi) iframeUi.setStatusBadge('iot-status-unassigned', 'Chưa gắn thiết bị IoT');
     if (emptyStateEl) emptyStateEl.style.display = 'block';
     if (connectedEl) connectedEl.style.display = 'none';
-    _resetIframeElement();
-    const pagePanel = document.getElementById('iot-api-page-panel');
-    const telemetryPanel = document.getElementById('iot-telemetry-panel');
-    const noticeEl = document.getElementById('iot-iframe-fallback-notice');
-    const switcherBar = document.getElementById('iot-view-switcher-bar');
-    if (pagePanel) pagePanel.style.display = 'none';
-    if (telemetryPanel) telemetryPanel.style.display = 'none';
-    if (noticeEl) noticeEl.style.display = 'none';
-    if (switcherBar) switcherBar.style.display = 'none';
-    if (forecast.length > 0) {
-      _renderForecastGrid(forecast);
+    if (iframeUi) iframeUi.resetIframeElement();
+    ['iot-api-page-panel', 'iot-telemetry-panel', 'iot-iframe-fallback-notice', 'iot-view-switcher-bar'].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.style.display = 'none';
+    });
+    if (forecast.length > 0 && window.PBIotWeatherForecast) {
+      window.PBIotWeatherForecast.renderForecastGrid(forecast, _userSelectedHourlyDayMode, selectUserHourlyForecastDay);
     }
     if (window.lucide) {
       try { lucide.createIcons(); } catch (_) {}
@@ -1993,18 +877,17 @@ function _applyIoTDemoDataToUI(res) {
     return;
   }
 
-  _setStatusBadge('iot-status-connected', 'Đã kết nối thiết bị IoT');
+  if (iframeUi) iframeUi.setStatusBadge('iot-status-connected', 'Đã kết nối thiết bị IoT');
   if (emptyStateEl) emptyStateEl.style.display = 'none';
   if (connectedEl) connectedEl.style.display = 'block';
 
-  _renderDeviceMetaBar(res);
+  if (window.PBIotDeviceMeta) window.PBIotDeviceMeta.renderDeviceMetaBar(res, isSafeLogoUrl);
   _renderTelemetryCards(res);
   _applyApiPageAndMode(res);
 
-  if (forecast.length > 0) {
-    _renderForecastGrid(forecast);
+  if (forecast.length > 0 && window.PBIotWeatherForecast) {
+    window.PBIotWeatherForecast.renderForecastGrid(forecast, _userSelectedHourlyDayMode, selectUserHourlyForecastDay);
   }
-
   if (window.lucide) {
     try { lucide.createIcons(); } catch (_) {}
   }
@@ -2019,8 +902,8 @@ export async function refreshIoTDemoData() {
   if (retryBtn) retryBtn.disabled = true;
   try {
     const res = await renderIoTDemoData(farmId, true);
-    if (res && res.success) {
-      if (window.toast) window.toast('Đã làm mới dữ liệu IoT thành công!', 'success');
+    if (res && res.success && window.toast) {
+      window.toast('Đã làm mới dữ liệu IoT thành công!', 'success');
     }
   } catch (err) {
     console.warn('Lỗi làm mới dữ liệu IoT:', err);
@@ -2031,32 +914,9 @@ export async function refreshIoTDemoData() {
 }
 window.refreshIoTDemoData = refreshIoTDemoData;
 
-const WMO_FORECAST_CONFIG = {
-  0: { icon: 'sun', color: '#f59e0b', bg: '#fffbeb', border: '#fde68a', label: 'Trời nắng trong xanh', advice: 'Nắng ấm: Rất thích hợp bón phân rễ & tưới nước buổi sáng sớm.' },
-  1: { icon: 'sun-medium', color: '#059669', bg: '#ecfdf5', border: '#a7f3d0', label: 'Quang mây, ít mây', advice: 'Mát mẻ: Thời điểm lý tưởng để tỉa cành, tạo tán và làm cỏ vườn.' },
-  2: { icon: 'cloud-sun', color: '#0284c7', bg: '#f0f9ff', border: '#bae6fd', label: 'Mây rải rác', advice: 'Nắng gián đoạn: Thích hợp phun phân bón lá & vi lượng hấp thu nhanh.' },
-  3: { icon: 'cloud', color: '#64748b', bg: '#f8fafc', border: '#e2e8f0', label: 'Nhiều mây âm u', advice: 'Trời nhiều mây: Thuận lợi thu hoạch trái và kiểm tra sâu bệnh hại.' },
-  45: { icon: 'cloud-fog', color: '#64748b', bg: '#f8fafc', border: '#cbd5e1', label: 'Sương mù sáng sớm', advice: 'Sương mù ẩm: Chú ý phòng ngừa nấm bệnh sương mai trên đọt non.' },
-  48: { icon: 'cloud-fog', color: '#64748b', bg: '#f8fafc', border: '#cbd5e1', label: 'Sương mù đọng sương', advice: 'Đọng sương ẩm: Tránh tưới quá ẩm làm tăng nguy cơ thối rễ.' },
-  51: { icon: 'cloud-drizzle', color: '#38bdf8', bg: '#f0fdfa', border: '#99f6e4', label: 'Mưa phùn nhẹ', advice: 'Mưa phùn nhẹ: Có thể giảm lượng tưới nước, theo dõi độ ẩm đất.' },
-  53: { icon: 'cloud-drizzle', color: '#0284c7', bg: '#eff6ff', border: '#bfdbfe', label: 'Mưa phùn vừa', advice: 'Mưa phùn: Hoãn phun thuốc BVTV để tránh lãng phí và trôi thuốc.' },
-  55: { icon: 'cloud-rain', color: '#1d4ed8', bg: '#eff6ff', border: '#93c5fd', label: 'Mưa phùn nặng', advice: 'Mưa kéo dài: Cần đảm bảo hệ thống rãnh thoát nước vườn thông thoáng.' },
-  61: { icon: 'cloud-rain', color: '#0284c7', bg: '#eff6ff', border: '#bfdbfe', label: 'Mưa rào nhẹ', advice: 'Mưa rào rải rác: Tận dụng nguồn đạm tự nhiên, tạm hoãn bón phân đạm.' },
-  63: { icon: 'cloud-rain-wind', color: '#2563eb', bg: '#eff6ff', border: '#93c5fd', label: 'Mưa rào vừa', advice: 'Mưa rào vừa: Kiểm tra thoát nước gốc cây, tránh đọng nước cổ rễ.' },
-  65: { icon: 'cloud-rain-wind', color: '#1d4ed8', bg: '#eff6ff', border: '#60a5fa', label: 'Mưa to nặng hạt', advice: 'Mưa to nặng hạt: Khơi thông dòng chảy thoát lũ, không đi lại làm nén đất.' },
-  80: { icon: 'cloud-sun-rain', color: '#0284c7', bg: '#eff6ff', border: '#bfdbfe', label: 'Mưa rào thoáng qua', advice: 'Mưa rào ngắn: Thời tiết thuận lợi sau mưa để tiến hành thăm vườn.' },
-  81: { icon: 'cloud-rain-wind', color: '#2563eb', bg: '#eff6ff', border: '#93c5fd', label: 'Mưa rào từng cơn', advice: 'Mưa từng đợt: Cắt tỉa cành khô, cành sâu bệnh bị gãy đổ.' },
-  82: { icon: 'cloud-rain-wind', color: '#1e40af', bg: '#f1f5f9', border: '#94a3b8', label: 'Mưa rất to xối xả', advice: 'Mưa xối xả: Kê cao vật tư phân bón, kiểm tra an toàn điện trạm bơm.' },
-  95: { icon: 'cloud-lightning', color: '#ea580c', bg: '#fff7ed', border: '#fed7aa', label: 'Mưa dông sét', advice: 'Dông sét: Gia cố cọc chống cây trồng lớn, ngắt nguồn điện tưới ngoài trời.' },
-  96: { icon: 'cloud-lightning', color: '#dc2626', bg: '#fef2f2', border: '#fecaca', label: 'Dông lốc, mưa đá nhẹ', advice: 'Cảnh báo dông lốc: Kiểm tra neo giàn và lưới che chắn nhà màng.' },
-  99: { icon: 'cloud-lightning', color: '#991b1b', bg: '#fef2f2', border: '#f87171', label: 'Dông lốc nguy hiểm', advice: 'Dông bão mạnh: Tạm dừng toàn bộ hoạt động ngoài đồng ruộng để an toàn.' }
-};
-
-let _userCachedForecastData = null;
-let _userSelectedHourlyDayMode = 'live24';
-
 export async function fetchLiveOpenMeteoForecast(lat, lng, opts = {}) {
   try {
+    if (window.PBIotLucian) window.PBIotLucian.setWeatherLoading(true);
     const isStaleFn = opts && typeof opts.isStale === 'function' ? opts.isStale : null;
     const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lng}&current=temperature_2m,relative_humidity_2m,apparent_temperature,precipitation,rain,weather_code,surface_pressure,wind_speed_10m,wind_direction_10m,wind_gusts_10m,uv_index&hourly=temperature_2m,relative_humidity_2m,dew_point_2m,apparent_temperature,precipitation_probability,precipitation,weather_code,surface_pressure,et0_fao_evapotranspiration,soil_temperature_0cm,soil_temperature_18cm,soil_moisture_0_to_1cm,soil_moisture_1_to_3cm,wind_speed_10m,wind_gusts_10m,uv_index,direct_normal_irradiance&daily=weather_code,temperature_2m_max,temperature_2m_min,apparent_temperature_max,apparent_temperature_min,precipitation_sum,rain_sum,precipitation_probability_max,wind_speed_10m_max,wind_gusts_10m_max,uv_index_max,et0_fao_evapotranspiration,shortwave_radiation_sum&forecast_days=7&timezone=auto`;
     const controller = new AbortController();
@@ -2068,199 +928,25 @@ export async function fetchLiveOpenMeteoForecast(lat, lng, opts = {}) {
     if (isStaleFn && isStaleFn()) return null;
     _userCachedForecastData = data;
 
-    const daily = data.daily || {};
-    if (!daily.time || !Array.isArray(daily.time)) return null;
-
-    const dayNames = ['Chủ Nhật', 'Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy'];
-    const forecastList = [];
-    const count = Math.min(daily.time.length, 7);
-
-    for (let i = 0; i < count; i++) {
-      const dateStr = daily.time[i];
-      const d = new Date(dateStr);
-      const code = daily.weather_code ? daily.weather_code[i] : 0;
-      const tMax = daily.temperature_2m_max && daily.temperature_2m_max[i] != null ? Math.round(daily.temperature_2m_max[i]) : null;
-      const tMin = daily.temperature_2m_min && daily.temperature_2m_min[i] != null ? Math.round(daily.temperature_2m_min[i]) : null;
-      const rain = daily.precipitation_probability_max && daily.precipitation_probability_max[i] != null ? daily.precipitation_probability_max[i] : 0;
-      const rainSum = daily.precipitation_sum && daily.precipitation_sum[i] != null ? daily.precipitation_sum[i] : 0;
-      const humidity = daily.relative_humidity_2m_mean && daily.relative_humidity_2m_mean[i] != null ? Math.round(daily.relative_humidity_2m_mean[i]) : null;
-      const wind = daily.wind_speed_10m_max && daily.wind_speed_10m_max[i] != null ? Math.round(daily.wind_speed_10m_max[i]) : null;
-      const windGusts = daily.wind_gusts_10m_max && daily.wind_gusts_10m_max[i] != null ? Math.round(daily.wind_gusts_10m_max[i]) : null;
-      const et0 = daily.et0_fao_evapotranspiration && daily.et0_fao_evapotranspiration[i] != null ? Math.round(daily.et0_fao_evapotranspiration[i] * 10) / 10 : null;
-
-      const cfg = WMO_FORECAST_CONFIG[code] || WMO_FORECAST_CONFIG[0];
-      let advice = cfg.advice;
-      if (rain >= 70 || rainSum >= 15) {
-        advice = 'Khả năng mưa rất cao: Tuyệt đối không bón phân hay phun xịt thuốc BVTV vì sẽ bị rửa trôi.';
-      } else if (et0 !== null && et0 >= 5.0) {
-        advice = `Bốc thoát hơi nước cao (${et0}mm/ngày): Khuyến nghị tưới bù ~${Math.round(et0 * 30 * 0.85)}L/cây và che phủ gốc.`;
-      } else if (windGusts && windGusts >= 35) {
-        advice = `Cảnh báo gió giật ${windGusts} km/h: Kiểm tra giàn chống cành mang trái non.`;
-      }
-
-      forecastList.push({
-        date: dateStr,
-        day_index: i,
-        day_label: i === 0 ? 'Hôm nay' : dayNames[d.getDay()],
-        date_str: `${d.getDate()}/${d.getMonth() + 1}`,
-        icon: cfg.icon,
-        color: cfg.color,
-        bg: cfg.bg,
-        border: cfg.border,
-        temp: (tMin !== null && tMax !== null) ? `${tMin}°C - ${tMax}°C` : '--',
-        rain: `${rain}%`,
-        rainSum: rainSum,
-        humidity: humidity !== null ? `${humidity}%` : '--',
-        wind: wind !== null ? `${wind} km/h` : '--',
-        windGusts: windGusts,
-        et0: et0,
-        advice: advice,
-        is_live_meteo: true
-      });
-    }
+    const forecastList = window.PBIotWeatherCfg ? window.PBIotWeatherCfg.buildForecastListFromOpenMeteo(data) : null;
+    if (!forecastList) return null;
 
     if (isStaleFn && isStaleFn()) return null;
     renderUser24HourHourlySection(data.hourly, data.daily, _userSelectedHourlyDayMode);
-
     return forecastList;
   } catch (err) {
     console.warn('[IoTWeather] Could not fetch live Open-Meteo forecast:', err);
     return null;
+  } finally {
+    if (window.PBIotLucian) window.PBIotLucian.setWeatherLoading(false);
   }
 }
 window.fetchLiveOpenMeteoForecast = fetchLiveOpenMeteoForecast;
 
 export function renderUser24HourHourlySection(hourlyData, dailyData, selectedMode = 'live24') {
-  if (!hourlyData || !hourlyData.time || !Array.isArray(hourlyData.time)) return;
-
   _userSelectedHourlyDayMode = selectedMode;
-  const daysOfWeek = ['Chủ Nhật', 'Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy'];
-
-  const pillsContainer = document.getElementById('user-iot-hourly-day-pills');
-  if (pillsContainer && dailyData && dailyData.time) {
-    let pillsHtml = `
-      <button type="button" class="btn btn-sm ${selectedMode === 'live24' ? 'active' : ''}" onclick="selectUserHourlyForecastDay('live24')" style="padding:3px 9px; font-size:11px; font-weight:800; border-radius:6px; white-space:nowrap; cursor:pointer; ${selectedMode === 'live24' ? 'background:#059669; color:#fff; border:1px solid #059669;' : 'background:#ffffff; color:#475569; border:1px solid #cbd5e1;'}">
-        <i data-lucide="clock" class="lucide-xs"></i> 24h Tiếp theo (Live)
-      </button>
-    `;
-
-    const dayCount = Math.min(dailyData.time.length, 7);
-    for (let i = 0; i < dayCount; i++) {
-      const d = new Date(dailyData.time[i]);
-      const dayName = i === 0 ? 'Hôm nay' : i === 1 ? 'Ngày mai' : daysOfWeek[d.getDay()];
-      const isAct = selectedMode === `day_${i}`;
-      pillsHtml += `
-        <button type="button" class="btn btn-sm ${isAct ? 'active' : ''}" onclick="selectUserHourlyForecastDay('day_${i}')" style="padding:3px 9px; font-size:11px; font-weight:700; border-radius:6px; white-space:nowrap; cursor:pointer; ${isAct ? 'background:#059669; color:#fff; border:1px solid #059669;' : 'background:#ffffff; color:#475569; border:1px solid #cbd5e1;'}">
-          ${esc(dayName)} (${d.getDate()}/${d.getMonth() + 1})
-        </button>
-      `;
-    }
-    pillsContainer.innerHTML = pillsHtml;
-  }
-
-  let startIdx = 0;
-  let viewTitleStr = '';
-
-  if (selectedMode === 'live24') {
-    const nowIso = new Date().toISOString().slice(0, 13);
-    let curIdx = hourlyData.time.findIndex(t => t.startsWith(nowIso));
-    if (curIdx === -1) curIdx = 0;
-    startIdx = curIdx + 1;
-    if (startIdx >= hourlyData.time.length) startIdx = curIdx;
-
-    const startObj = new Date(hourlyData.time[startIdx]);
-    const endObj = new Date(hourlyData.time[Math.min(startIdx + 23, hourlyData.time.length - 1)]);
-    viewTitleStr = `Dự báo 24 giờ liên tục từ ${startObj.getHours()}:00 ${startObj.getDate()}/${startObj.getMonth() + 1} đến ${endObj.getHours()}:00 ${endObj.getDate()}/${endObj.getMonth() + 1}`;
-  } else {
-    const dayIdx = parseInt(selectedMode.replace('day_', ''), 10) || 0;
-    startIdx = dayIdx * 24;
-    if (startIdx >= hourlyData.time.length) startIdx = 0;
-    const targetDate = new Date(hourlyData.time[startIdx]);
-    const dayLabel = dayIdx === 0 ? 'Hôm nay' : dayIdx === 1 ? 'Ngày mai' : daysOfWeek[targetDate.getDay()];
-    viewTitleStr = `Dự báo trọn vẹn 24 khung giờ của ${dayLabel} (${targetDate.toLocaleDateString('vi-VN')}) (00:00 - 23:00)`;
-  }
-
-  const titleEl = document.getElementById('user-iot-hourly-title');
-  if (titleEl) titleEl.textContent = viewTitleStr;
-
-  const endIdx = Math.min(startIdx + 24, hourlyData.time.length);
-  const sliceTimes = hourlyData.time.slice(startIdx, endIdx);
-  const sliceTemps = hourlyData.temperature_2m ? hourlyData.temperature_2m.slice(startIdx, endIdx) : [];
-  const sliceRainProbs = hourlyData.precipitation_probability ? hourlyData.precipitation_probability.slice(startIdx, endIdx) : [];
-  const sliceRainSums = hourlyData.precipitation ? hourlyData.precipitation.slice(startIdx, endIdx) : [];
-  const sliceWmoCodes = hourlyData.weather_code ? hourlyData.weather_code.slice(startIdx, endIdx) : [];
-  const sliceWinds = hourlyData.wind_speed_10m ? hourlyData.wind_speed_10m.slice(startIdx, endIdx) : [];
-  const sliceWindGusts = hourlyData.wind_gusts_10m ? hourlyData.wind_gusts_10m.slice(startIdx, endIdx) : [];
-  const sliceEt0s = hourlyData.et0_fao_evapotranspiration ? hourlyData.et0_fao_evapotranspiration.slice(startIdx, endIdx) : [];
-
-  const track = document.getElementById('user-iot-24h-hourly-track');
-  if (track) {
-    let cardsHtml = '';
-    const firstDateDay = sliceTimes.length > 0 ? new Date(sliceTimes[0]).getDate() : null;
-
-    for (let i = 0; i < sliceTimes.length; i++) {
-      const dObj = new Date(sliceTimes[i]);
-      const hourNum = dObj.getHours();
-      const hourLabel = (hourNum < 10 ? '0' : '') + hourNum + ':00';
-      const isNextDay = firstDateDay !== null && dObj.getDate() !== firstDateDay;
-
-      const code = sliceWmoCodes[i] !== undefined ? sliceWmoCodes[i] : 0;
-      const cfg = WMO_FORECAST_CONFIG[code] || WMO_FORECAST_CONFIG[0];
-      const temp = sliceTemps[i] !== undefined ? Math.round(sliceTemps[i]) : '--';
-      const rainP = sliceRainProbs[i] !== undefined ? sliceRainProbs[i] : 0;
-      const rainM = sliceRainSums[i] !== undefined ? sliceRainSums[i] : 0;
-      const wind = sliceWinds[i] !== undefined ? Math.round(sliceWinds[i]) : 0;
-      const gusts = sliceWindGusts[i] !== undefined ? Math.round(sliceWindGusts[i]) : null;
-      const et0 = sliceEt0s[i] !== undefined ? (Math.round(sliceEt0s[i] * 10) / 10) : null;
-
-      let sprayBadge = '<span style="font-size:9.5px; font-weight:800; background:#ecfdf5; color:#047857; border:1px solid #a7f3d0; padding:2px 6px; border-radius:6px; display:inline-flex; align-items:center; gap:3px;"><i data-lucide="check-circle-2" class="lucide-xs"></i> Phun tốt</span>';
-      if (rainP >= 50 || wind >= 25 || (gusts && gusts >= 35)) {
-        sprayBadge = '<span style="font-size:9.5px; font-weight:800; background:#fef2f2; color:#b91c1c; border:1px solid #fecaca; padding:2px 6px; border-radius:6px; display:inline-flex; align-items:center; gap:3px;"><i data-lucide="x-circle" class="lucide-xs"></i> Không phun</span>';
-      } else if (rainP >= 25 || wind >= 15) {
-        sprayBadge = '<span style="font-size:9.5px; font-weight:800; background:#fffbeb; color:#b45309; border:1px solid #fde68a; padding:2px 6px; border-radius:6px; display:inline-flex; align-items:center; gap:3px;"><i data-lucide="alert-triangle" class="lucide-xs"></i> Thận trọng</span>';
-      }
-
-      cardsHtml += `
-        <div style="min-width:130px; max-width:134px; background:#ffffff; border:1.5px solid ${i === 0 ? '#059669' : '#e2e8f0'}; border-radius:12px; padding:9px; display:flex; flex-direction:column; justify-content:space-between; box-shadow:0 1px 3px rgba(0,0,0,0.02); flex-shrink:0;">
-          <div>
-            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:3px;">
-              <span style="font-size:12px; font-weight:900; color:#0f172a; background:#f1f5f9; padding:2px 5px; border-radius:6px;">${esc(hourLabel)}</span>
-              ${isNextDay ? '<span style="font-size:9px; font-weight:800; color:#059669; background:#ecfdf5; padding:1px 3px; border-radius:4px;">+1d</span>' : ''}
-            </div>
-
-            <div style="text-align:center; padding:5px 0 3px;">
-              <i data-lucide="${esc(cfg.icon)}" style="width:24px; height:24px; color:${esc(cfg.color)}; margin-bottom:2px; display:inline-block;"></i>
-              <div style="font-size:16px; font-weight:900; color:#0f172a;">${esc(String(temp))}°C</div>
-            </div>
-
-            <div style="font-size:10.5px; color:#475569; display:flex; flex-direction:column; gap:2px; background:#f8fafc; padding:5px 6px; border-radius:6px; margin:3px 0 5px;">
-              <div style="display:flex; align-items:center; justify-content:space-between;">
-                <span style="color:#0284c7;"><i data-lucide="cloud-rain" class="lucide-xs"></i> Mưa:</span>
-                <strong>${esc(String(rainP))}%${rainM > 0 ? ` (${esc(String(rainM))}mm)` : ''}</strong>
-              </div>
-              <div style="display:flex; align-items:center; justify-content:space-between;">
-                <span style="color:#64748b;"><i data-lucide="wind" class="lucide-xs"></i> Gió:</span>
-                <strong>${esc(String(wind))}km/h</strong>
-              </div>
-              ${et0 !== null ? `
-              <div style="display:flex; align-items:center; justify-content:space-between;">
-                <span style="color:#16a34a;"><i data-lucide="sprout" class="lucide-xs"></i> ET₀:</span>
-                <strong style="color:#15803d;">${esc(String(et0))}mm</strong>
-              </div>` : ''}
-            </div>
-          </div>
-
-          <div style="text-align:center;">
-            ${sprayBadge}
-          </div>
-        </div>
-      `;
-    }
-    track.innerHTML = cardsHtml;
-  }
-
-  if (window.lucide) {
-    try { lucide.createIcons(); } catch (_) {}
+  if (window.PBIotWeatherHourly) {
+    window.PBIotWeatherHourly.render24HourHourlySection(hourlyData, dailyData, selectedMode, selectUserHourlyForecastDay);
   }
 }
 window.renderUser24HourHourlySection = renderUser24HourHourlySection;
@@ -2275,9 +961,7 @@ window.selectUserHourlyForecastDay = selectUserHourlyForecastDay;
 
 function _loadFarmWeatherForecast(farmId, seq, forceRefresh = false) {
   const now = Date.now();
-  if (!forceRefresh && String(_lastForecastFarmId) === String(farmId) && (now - _lastForecastAt) < 300000) {
-    return;
-  }
+  if (!forceRefresh && String(_lastForecastFarmId) === String(farmId) && (now - _lastForecastAt) < 300000) return;
   const farmObj = (getFarmsCache() && getFarmsCache().length) ? getFarmsCache().find(f => String(f.id) === String(farmId)) : null;
   let lat = null;
   let lng = null;
@@ -2301,6 +985,7 @@ function _loadFarmWeatherForecast(farmId, seq, forceRefresh = false) {
     lng = null;
   }
 
+  const badge = document.getElementById('iot-weather-source-badge');
   if (lat && lng) {
     const isStale = () => seq !== _iotFetchSeq || String(_activeIotFarmId) !== String(farmId);
     fetchLiveOpenMeteoForecast(lat, lng, { isStale }).then(liveForecast => {
@@ -2308,8 +993,9 @@ function _loadFarmWeatherForecast(farmId, seq, forceRefresh = false) {
       if (liveForecast && liveForecast.length > 0) {
         _lastForecastFarmId = farmId;
         _lastForecastAt = Date.now();
-        _renderForecastGrid(liveForecast);
-        const badge = document.getElementById('iot-weather-source-badge');
+        if (window.PBIotWeatherForecast) {
+          window.PBIotWeatherForecast.renderForecastGrid(liveForecast, _userSelectedHourlyDayMode, selectUserHourlyForecastDay);
+        }
         if (badge) {
           badge.innerHTML = `<i data-lucide="satellite" class="lucide-xs" style="color:#059669;"></i> Realtime (${lat.toFixed(2)}°, ${lng.toFixed(2)}°)`;
         }
@@ -2318,17 +1004,13 @@ function _loadFarmWeatherForecast(farmId, seq, forceRefresh = false) {
         }
       }
     });
-  } else {
-    const badge = document.getElementById('iot-weather-source-badge');
-    if (badge) {
-      badge.innerHTML = `<i data-lucide="map-pin-off" class="lucide-xs" style="color:#f59e0b;"></i> GPS: null (Chưa thiết lập tọa độ)`;
-    }
+  } else if (badge) {
+    badge.innerHTML = '<i data-lucide="map-pin-off" class="lucide-xs" style="color:#f59e0b;"></i> GPS: null (Chưa thiết lập tọa độ)';
   }
 }
 
 export async function renderIoTDemoData(farmId, forceRefresh = false) {
   if (!farmId) return null;
-
   if (!forceRefresh && _inFlightFetch && String(_inFlightFetch.farmId) === String(farmId)) {
     return _inFlightFetch.promise;
   }
@@ -2348,6 +1030,7 @@ export async function renderIoTDemoData(farmId, forceRefresh = false) {
     _iotRefreshTimer = null;
   }
 
+  const iframeUi = window.PBIotIframe;
   if (String(_activeIotFarmId) !== String(farmId)) {
     _iframeRuntimeBlocked = false;
     _iframeRuntimeBlockReason = null;
@@ -2355,12 +1038,12 @@ export async function renderIoTDemoData(farmId, forceRefresh = false) {
     _activeViewMode = 'page';
     _currentFarmIoTData = null;
     _selectedSoilDepth = null;
-    _resetIframeElement();
-    _hideIoTContentContainers();
-  } else if (forceRefresh) {
-    if (_iframeRuntimeBlocked) {
-      _activeViewMode = 'page';
+    if (iframeUi) {
+      iframeUi.resetIframeElement();
+      iframeUi.hideIoTContentContainers();
     }
+  } else if (forceRefresh) {
+    if (_iframeRuntimeBlocked) _activeViewMode = 'page';
     _iframeRuntimeBlocked = false;
     _iframeRuntimeBlockReason = null;
     _iframeBlockedPageUrl = null;
@@ -2369,9 +1052,13 @@ export async function renderIoTDemoData(farmId, forceRefresh = false) {
   _activeIotFarmId = farmId;
   const seq = ++_iotFetchSeq;
 
-  _setStatusBadge('iot-status-loading', 'Đang kiểm tra kết nối...');
+  if (iframeUi) iframeUi.setStatusBadge('iot-status-loading', 'Đang kiểm tra kết nối...');
   const errBanner = document.getElementById('iot-fetch-error-banner');
   if (errBanner) errBanner.style.display = 'none';
+  if (window.PBIotLucian) {
+    window.PBIotLucian.clearConnectionAlerts();
+    if (!_currentFarmIoTData || forceRefresh) window.PBIotLucian.setTelemetryLoading(true);
+  }
 
   _loadFarmWeatherForecast(farmId, seq, forceRefresh);
 
@@ -2381,9 +1068,7 @@ export async function renderIoTDemoData(farmId, forceRefresh = false) {
       const method = forceRefresh ? 'POST' : 'GET';
       const res = await api(endpoint, { method });
 
-      if (seq !== _iotFetchSeq || String(_activeIotFarmId) !== String(farmId)) {
-        return null;
-      }
+      if (seq !== _iotFetchSeq || String(_activeIotFarmId) !== String(farmId)) return null;
 
       if (res && res.success) {
         _currentFarmIoTData = res;
@@ -2397,33 +1082,48 @@ export async function renderIoTDemoData(farmId, forceRefresh = false) {
         return res;
       }
 
-      _setStatusBadge('iot-status-error', 'Lỗi phản hồi IoT');
-      if (!_currentFarmIoTData) {
-        _resetIframeElement();
-        _hideIoTContentContainers();
+      if (iframeUi) iframeUi.setStatusBadge('iot-status-error', 'Lỗi phản hồi IoT');
+      if (!_currentFarmIoTData && iframeUi) {
+        iframeUi.resetIframeElement();
+        iframeUi.hideIoTContentContainers();
       }
+      const errMsg = (res && res.error) ? String(res.error) : 'Không thể tải dữ liệu thiết bị IoT.';
       const errTextEl = document.getElementById('iot-fetch-error-text');
-      if (errTextEl) errTextEl.textContent = (res && res.error) ? String(res.error) : 'Không thể tải dữ liệu thiết bị IoT.';
+      if (errTextEl) errTextEl.textContent = errMsg;
       if (errBanner) errBanner.style.display = 'flex';
+      if (window.PBIotLucian) {
+        window.PBIotLucian.pushConnectionAlert({
+          id: 'iot-api-fail',
+          type: 'danger',
+          title: 'Lỗi phản hồi máy chủ IoT',
+          message: errMsg
+        });
+      }
       return res;
     } catch (err) {
-      if (seq !== _iotFetchSeq || String(_activeIotFarmId) !== String(farmId)) {
-        return null;
+      if (seq !== _iotFetchSeq || String(_activeIotFarmId) !== String(farmId)) return null;
+      if (iframeUi) iframeUi.setStatusBadge('iot-status-error', 'Lỗi kết nối IoT');
+      if (!_currentFarmIoTData && iframeUi) {
+        iframeUi.resetIframeElement();
+        iframeUi.hideIoTContentContainers();
       }
-      _setStatusBadge('iot-status-error', 'Lỗi kết nối IoT');
-      if (!_currentFarmIoTData) {
-        _resetIframeElement();
-        _hideIoTContentContainers();
-      }
+      const errMsg = (err && err.message) ? String(err.message) : 'Không thể tải dữ liệu thiết bị IoT.';
       const errTextEl = document.getElementById('iot-fetch-error-text');
-      if (errTextEl) errTextEl.textContent = (err && err.message) ? String(err.message) : 'Không thể tải dữ liệu thiết bị IoT.';
+      if (errTextEl) errTextEl.textContent = errMsg;
       if (errBanner) errBanner.style.display = 'flex';
+      if (window.PBIotLucian) {
+        window.PBIotLucian.pushConnectionAlert({
+          id: 'iot-net-fail',
+          type: 'danger',
+          title: 'Mất kết nối dữ liệu IoT',
+          message: errMsg
+        });
+      }
       console.warn('Lỗi tải dữ liệu IoT từ Database:', err);
       return null;
     } finally {
-      if (_inFlightFetch && _inFlightFetch.seq === seq) {
-        _inFlightFetch = null;
-      }
+      if (window.PBIotLucian) window.PBIotLucian.setTelemetryLoading(false);
+      if (_inFlightFetch && _inFlightFetch.seq === seq) _inFlightFetch = null;
     }
   })();
 
@@ -2431,173 +1131,3 @@ export async function renderIoTDemoData(farmId, forceRefresh = false) {
   return runPromise;
 }
 window.renderIoTDemoData = renderIoTDemoData;
-
-function _cleanUtf8Mojibake(str) {
-  if (!str || typeof str !== 'string') return str || '';
-  return str
-    .replace(/ã˜Ë¡|ðŸŒ¦ï¸|ã€\.\.\.|ðŸŒ¤ï¸|ðŸ[^\s]*|ã[^\s]*/gu, '')
-    .replace(/Â°/g, '°')
-    .replace(/Thá»©\s*Hai/g, 'Thứ Hai')
-    .replace(/Thá»©\s*Ba/g, 'Thứ Ba')
-    .replace(/Thá»©\s*TÆ°/g, 'Thứ Tư')
-    .replace(/Thá»©\s*NÄƒm/g, 'Thứ Năm')
-    .replace(/Thá»©\s*Sáu|Thá»©\s*Su/g, 'Thứ Sáu')
-    .replace(/Thá»©\s*Bảy|Thá»©\s*By/g, 'Thứ Bảy')
-    .replace(/Chá»§\s*Nháº­t|Chá»§\s*Nháºt/g, 'Chủ Nhật')
-    .replace(/HÃ´m\s*nay|Hm\s*nay/g, 'Hôm nay')
-    .replace(/Náº¯ng/g, 'Nắng')
-    .replace(/áº¥m/g, 'ấm')
-    .replace(/Thích\s*há»£p/g, 'Thích hợp')
-    .replace(/phân\s*rá»\.\.\.|phân\s*rá»/g, 'phân rễ')
-    .replace(/tÆ°á»›i/g, 'tưới')
-    .replace(/nÆ°á»›c/g, 'nước')
-    .replace(/buá»•i/g, 'buổi')
-    .replace(/MÆ°a/g, 'Mưa')
-    .replace(/Hạn\s*cháº¿/g, 'Hạn chế')
-    .replace(/thuá»‘c/g, 'thuốc')
-    .replace(/dá»\.\.\.|dá»/g, 'dễ')
-    .replace(/bá»‹/g, 'bị')
-    .replace(/rá»a/g, 'rửa')
-    .replace(/Nhiá»\s*u/g, 'Nhiều')
-    .replace(/Thá»\s*i/g, 'Thời')
-    .replace(/Ä'iá»ƒm|Ä'iểm/g, 'điểm')
-    .replace(/tá»'t|tốt/g, 'tốt')
-    .replace(/nháº¥t/g, 'nhất')
-    .replace(/Ä'á»ƒ/g, 'để')
-    .replace(/gián\s*Ä'oạn/g, 'gián đoạn')
-    .replace(/vi\s*lÆ°á»£ng/g, 'vi lượng')
-    .replace(/dông\s*chiá»\s*u|giông\s*chiá»\s*u/g, 'dông chiều')
-    .replace(/KhÆ¡i/g, 'Khơi')
-    .replace(/ngáºp/g, 'ngập')
-    .replace(/rá»±c/g, 'rực')
-    .replace(/rá»¡/g, 'rỡ')
-    .replace(/há»‡\s*thá»‘ng/g, 'hệ thống')
-    .replace(/tá»±\s*Ä'á»™ng/g, 'tự động')
-    .replace(/Thá»©/g, 'Thứ')
-    .replace(/TÆ°/g, 'Tư')
-    .replace(/NÄƒm/g, 'Năm')
-    .replace(/Æ°/g, 'ư')
-    .replace(/Æ¡/g, 'ơ')
-    .replace(/Äƒ/g, 'ă')
-    .replace(/Ä'/g, 'đ')
-    .replace(/á»©/g, 'ứ')
-    .replace(/á»±/g, 'ự')
-    .replace(/á»›/g, 'ớ')
-    .replace(/á»£/g, 'ợ')
-    .replace(/áº¯/g, 'ắ')
-    .replace(/áº¥/g, 'ấ')
-    .replace(/áº¿/g, 'ế')
-    .replace(/á»‘/g, 'ố')
-    .replace(/á»•/g, 'ổ')
-    .replace(/á»‡/g, 'ệ')
-    .replace(/á»‹/g, 'ị')
-    .replace(/áº¡/g, 'ạ')
-    .replace(/áº£/g, 'ả')
-    .replace(/á»/g, 'ộ')
-    .replace(/TÃ¢y/g, 'Tây')
-    .replace(/Ã¢/g, 'â')
-    .replace(/Ã´/g, 'ô')
-    .replace(/Ãª/g, 'ê')
-    .replace(/Ä\x90Ã´ng/g, 'Đông')
-    .replace(/Ä\x90/g, 'Đ')
-    .replace(/Ã¡/g, 'á')
-    .replace(/Ã\xa0/g, 'à')
-    .replace(/áº£/g, 'ả')
-    .replace(/Ã£/g, 'ã')
-    .replace(/áº¡/g, 'ạ')
-    .replace(/Ã©/g, 'é')
-    .replace(/Ã¨/g, 'è')
-    .replace(/áº½/g, 'ẽ')
-    .replace(/áº¹/g, 'ẹ')
-    .replace(/Ã\xad/g, 'í')
-    .replace(/Ã¬/g, 'ì')
-    .replace(/á»\x89/g, 'ỉ')
-    .replace(/Ä©/g, 'ĩ')
-    .replace(/á»\x8b/g, 'ị')
-    .replace(/Ã³/g, 'ó')
-    .replace(/Ã²/g, 'ò')
-    .replace(/á»\x8f/g, 'ỏ')
-    .replace(/Ãµ/g, 'õ')
-    .replace(/á»\x8d/g, 'ọ')
-    .replace(/Ãº/g, 'ú')
-    .replace(/Ã¹/g, 'ù')
-    .replace(/á»§/g, 'ủ')
-    .replace(/Å©/g, 'ũ')
-    .replace(/á»¥/g, 'ụ')
-    .replace(/Ã½/g, 'ý')
-    .replace(/á»³/g, 'ỳ')
-    .replace(/á»·/g, 'ỷ')
-    .replace(/á»¹/g, 'ỹ')
-    .replace(/á»µ/g, 'ỵ')
-    .replace(/Ä\x91/g, 'đ')
-    .trim();
-}
-
-function _renderForecastGrid(forecast) {
-  const grid = document.getElementById('iot-weather-forecast-grid');
-  if (!grid || !forecast || !forecast.length) return;
-
-  grid.innerHTML = forecast.map((w, idx) => {
-    let iconName = (w.icon || 'sun').trim();
-    if (iconName.includes('⚡') || iconName.includes('⛈') || iconName.includes('🌩')) iconName = 'cloud-lightning';
-    else if (iconName.includes('🌦')) iconName = 'cloud-sun-rain';
-    else if (iconName.includes('🌧')) iconName = 'cloud-rain';
-    else if (iconName.includes('⛅') || iconName.includes('🌤')) iconName = 'cloud-sun';
-    else if (iconName.includes('☁')) iconName = 'cloud';
-    else if (iconName.includes('☀️') || iconName.includes('☀')) iconName = 'sun';
-    else if (iconName.startsWith('fa-')) {
-      if (iconName.includes('sun-rain')) iconName = 'cloud-sun-rain';
-      else if (iconName.includes('cloud-sun')) iconName = 'cloud-sun';
-      else if (iconName.includes('sun')) iconName = 'sun';
-      else if (iconName.includes('showers') || iconName.includes('rain')) iconName = 'cloud-rain';
-      else if (iconName.includes('bolt') || iconName.includes('lightning')) iconName = 'cloud-lightning';
-      else if (iconName.includes('cloud')) iconName = 'cloud';
-      else iconName = 'sun';
-    } else if (!/^[a-z0-9-]+$/.test(iconName)) {
-      iconName = 'sun';
-    }
-    const isAct = _userSelectedHourlyDayMode === `day_${idx}`;
-    const dayLabelClean = _cleanUtf8Mojibake(w.day_label || 'Hôm nay');
-    const adviceClean = _cleanUtf8Mojibake(w.advice || '');
-    const windClean = _cleanUtf8Mojibake(w.wind || '--');
-    const tempClean = _cleanUtf8Mojibake(w.temp || '--');
-    const gridCardClass = idx < 4 ? 'weather-card-top-4' : 'weather-card-bottom-3';
-
-    return `
-      <div class="${gridCardClass}" onclick="selectUserHourlyForecastDay('day_${idx}')" style="background:${isAct ? '#ecfdf5' : esc(w.bg || '#fff7ed')}; border:1.5px solid ${isAct ? '#059669' : esc(w.border || '#ffedd5')}; border-radius:14px; padding:14px; display:flex; flex-direction:column; justify-content:space-between; box-shadow:${isAct ? '0 2px 8px rgba(5,150,105,0.15)' : '0 2px 8px rgba(0,0,0,0.02)'}; cursor:pointer; transition:transform 0.15s ease;" title="Nhấp để xem 24 khung giờ chi tiết của ${esc(dayLabelClean)}">
-        <div>
-          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
-            <strong style="font-size:13.5px; color:#0f172a;">${esc(dayLabelClean)}</strong>
-            <span style="font-size:11px; color:#64748b; font-weight:700;">${esc(w.date_str || '')}</span>
-          </div>
-          <div style="text-align:center; padding:8px 0;">
-            <i data-lucide="${esc(iconName)}" style="width:34px; height:34px; stroke-width:2.2; color:${esc(w.color || '#f59e0b')}; margin-bottom:4px; display:inline-block;"></i>
-            <div style="font-size:16px; font-weight:900; color:#0f172a;">${esc(tempClean)}</div>
-          </div>
-          <div style="font-size:11px; color:#475569; display:flex; flex-direction:column; gap:5px; margin-bottom:10px; background:rgba(255,255,255,0.75); padding:8px 10px; border-radius:8px;">
-            <div style="display:flex; align-items:center; justify-content:space-between;">
-              <span style="display:inline-flex; align-items:center; gap:4px;"><i data-lucide="cloud-rain" class="lucide-xs" style="color:#0284c7;"></i> Mưa:</span>
-              <strong>${esc(w.rain || '0%')}${w.rainSum > 0 ? ` (${esc(String(w.rainSum))}mm)` : ''}</strong>
-            </div>
-            <div style="display:flex; align-items:center; justify-content:space-between;">
-              <span style="display:inline-flex; align-items:center; gap:4px;"><i data-lucide="sprout" class="lucide-xs" style="color:#16a34a;"></i> Bốc hơi ET₀:</span>
-              <strong style="color:#15803d;">${w.et0 !== null && w.et0 !== undefined ? esc(String(w.et0)) + ' mm' : '--'}</strong>
-            </div>
-            <div style="display:flex; align-items:center; justify-content:space-between;">
-              <span style="display:inline-flex; align-items:center; gap:4px;"><i data-lucide="wind" class="lucide-xs" style="color:#64748b;"></i> Gió:</span>
-              <strong>${esc(windClean)}${w.windGusts ? ` (${esc(String(w.windGusts))})` : ''}</strong>
-            </div>
-          </div>
-        </div>
-        <div style="font-size:11px; color:#334155; font-weight:700; line-height:1.4; border-top:1px dashed ${esc(w.border || '#ffedd5')}; padding-top:8px; display:flex; align-items:flex-start; gap:5px;">
-          <i data-lucide="info" class="lucide-xs" style="color:${esc(w.color || '#059669')}; margin-top:2px; flex-shrink:0;"></i>
-          <span>${esc(adviceClean)}</span>
-        </div>
-      </div>
-    `;
-  }).join('');
-
-  if (window.lucide) {
-    try { lucide.createIcons(); } catch (_) {}
-  }
-}
