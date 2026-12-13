@@ -21,7 +21,10 @@ const VERSION_TARGETS = [
   'frontend/public/sub.html',
   'frontend/public/mobile-preview.html',
   'mobile_app/pubspec.yaml',
-  'mobile_app/lib/core/state/app_state_and_concepts.dart'
+  'mobile_app/lib/core/state/app_state_and_concepts.dart',
+  'mobile_app/test/widget_test.dart',
+  '.github/workflows/build-apk.yml',
+  '.github/workflows/build-ios.yml'
 ];
 
 const ALL_STRANGLER_FACADES = [

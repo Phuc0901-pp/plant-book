@@ -72,7 +72,7 @@ void main() {
         bodyJson: '{"care_logs":[]}',
         jwtToken: 'sample-jwt-token',
       );
-      expect(signedHeaders['X-Client-Version'], equals('1.3.7+21'));
+      expect(signedHeaders['X-Client-Version'], equals('2.0.0+22'));
       expect(signedHeaders['X-Client-Signature']?.length, equals(64));
     });
   });
@@ -156,17 +156,17 @@ void main() {
   });
 
   group('Suite 4: PlantBookApp Root Widget Smoke Verification', () {
-    testWidgets('Renders PlantBookApp with v1.3.7 constants', (WidgetTester tester) async {
-      expect(AppConstants.appVersion, equals('v1.3.7'));
-      expect(AppConstants.fullBuildTag, equals('v1.3.7+21'));
+    testWidgets('Renders PlantBookApp with v2.0.0 constants', (WidgetTester tester) async {
+      expect(AppConstants.appVersion, equals('v2.0.0'));
+      expect(AppConstants.fullBuildTag, equals('v2.0.0+22'));
       await tester.pumpWidget(
         PlantBookApp(
           initialScreen: Container(
-            child: const Text('TBSG v1.3.7+21', textDirection: TextDirection.ltr),
+            child: const Text('TBSG v2.0.0+22', textDirection: TextDirection.ltr),
           ),
         ),
       );
-      expect(find.text('TBSG v1.3.7+21'), findsOneWidget);
+      expect(find.text('TBSG v2.0.0+22'), findsOneWidget);
     });
   });
 

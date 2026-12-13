@@ -270,7 +270,7 @@ void main() {
       expect(rateLimitMsg, equals('Rate limit exceeded'));
     });
 
-    test('CryptoSecurityService.signRequestHeaders uses v1.3.7+21 client version & 64-hex HMAC', () {
+    test('CryptoSecurityService.signRequestHeaders uses v2.0.0+22 client version & 64-hex HMAC', () {
       final headers = CryptoSecurityService.signRequestHeaders(
         method: 'POST',
         endpointPath: '/api/ai/chat',

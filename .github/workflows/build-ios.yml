@@ -1,4 +1,4 @@
-name: Build iOS IPA (AgTech ERP v1.3.7+21)
+name: Build iOS IPA (AgTech ERP v2.0.0+22)
 
 on:
   push:
@@ -15,7 +15,7 @@ concurrency:
 
 jobs:
   build-ios:
-    name: Build & Package Flutter iOS IPA (v1.3.7+21)
+    name: Build & Package Flutter iOS IPA (v2.0.0+22)
     runs-on: macos-latest
     permissions:
       contents: write
@@ -38,7 +38,7 @@ jobs:
         working-directory: mobile_app
         run: flutter test --reporter expanded
 
-      - name: Build iOS Application (Release Unsigned v1.3.7+21)
+      - name: Build iOS Application (Release Unsigned v2.0.0+22)
         working-directory: mobile_app
         run: |
           flutter build ios --release --no-codesign 2>&1 | tee ../build_ios.log || {
@@ -93,22 +93,22 @@ jobs:
           if [ -n "$APP_PATH" ]; then
             cp -r "$APP_PATH" mobile_app/Payload/
             cd mobile_app
-            zip -r ../build_output/PlantBook-Mobile-ERP-v1.3.7-ios.ipa Payload
+            zip -r ../build_output/PlantBook-Mobile-ERP-v2.0.0-ios.ipa Payload
             cd ../build_output
-            shasum -a 256 PlantBook-Mobile-ERP-v1.3.7-ios.ipa > PlantBook-Mobile-ERP-v1.3.7-ios-SHA256.txt
+            shasum -a 256 PlantBook-Mobile-ERP-v2.0.0-ios.ipa > PlantBook-Mobile-ERP-v2.0.0-ios-SHA256.txt
             cp ../mobile_app/ios/manifest.plist manifest.plist
-            echo "✅ iOS IPA packaged: $(ls -lh PlantBook-Mobile-ERP-v1.3.7-ios.ipa)"
+            echo "✅ iOS IPA packaged: $(ls -lh PlantBook-Mobile-ERP-v2.0.0-ios.ipa)"
           else
             echo "::error::Runner.app not found in mobile_app/build!"
             exit 1
           fi
 
-      - name: Upload iOS IPA Artifact (v1.3.7+21)
+      - name: Upload iOS IPA Artifact (v2.0.0+22)
         uses: actions/upload-artifact@v4
         with:
-          name: PlantBook-Mobile-ERP-v1.3.7-iOS-IPA
+          name: PlantBook-Mobile-ERP-v2.0.0-iOS-IPA
           path: |
-            build_output/PlantBook-Mobile-ERP-v1.3.7-ios*
+            build_output/PlantBook-Mobile-ERP-v2.0.0-ios*
             build_output/manifest.plist
           retention-days: 30
 
@@ -123,12 +123,12 @@ jobs:
         uses: softprops/action-gh-release@v2
         if: success()
         with:
-          tag_name: v1.3.7
-          name: ${{ steps.ios_sign.outputs.signed == 'true' && 'Plant Book Mobile ERP v1.3.7 (Build 21) - Signed iOS IPA' || 'Plant Book Mobile ERP v1.3.7 (Build 21) - Unsigned IPA (No-Codesign)' }}
+          tag_name: v2.0.0
+          name: ${{ steps.ios_sign.outputs.signed == 'true' && 'Plant Book Mobile ERP v2.0.0 (Build 22) - Signed iOS IPA' || 'Plant Book Mobile ERP v2.0.0 (Build 22) - Unsigned IPA (No-Codesign)' }}
           draft: false
           prerelease: false
           files: |
-            build_output/PlantBook-Mobile-ERP-v1.3.7-ios*
+            build_output/PlantBook-Mobile-ERP-v2.0.0-ios*
             build_output/manifest.plist
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
