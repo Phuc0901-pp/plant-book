@@ -1,4 +1,4 @@
-const CACHE_NAME = 'pb-farmer-cache-v1.3.7-m4';
+const CACHE_NAME = 'pb-farmer-cache-v2.0.0';
 
 const STATIC_ASSETS = [
   '/user/',

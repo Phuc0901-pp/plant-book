@@ -23,10 +23,10 @@ function getFallbackConfig() {
   }
   return {
     app: {
-      version: '1.3.7',
-      versionTag: 'v1.3.7',
-      buildNumber: 21,
-      releaseDate: '2026-11-13'
+      version: '2.0.0',
+      versionTag: 'v2.0.0',
+      buildNumber: 22,
+      releaseDate: '2026-12-13'
     }
   };
 }

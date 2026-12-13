@@ -68,6 +68,48 @@ if (fs.existsSync(swPath)) {
   console.log(`  ✔ frontend/user/sw.js -> ${swCache}`);
 }
 
+const versionRoutePath = path.join(ROOT_DIR, 'backend/routes/version.js');
+if (fs.existsSync(versionRoutePath)) {
+  let vr = fs.readFileSync(versionRoutePath, 'utf8');
+  vr = vr
+    .replace(/(app:\s*\{\s*version:\s*')[^']+(')/, `$1${version}$2`)
+    .replace(/(versionTag:\s*')[^']+(')/, `$1${versionTag}$2`)
+    .replace(/(buildNumber:\s*)\d+/, `$1${buildNumber}`)
+    .replace(/(releaseDate:\s*')[^']+(')/, `$1${config.app.releaseDate}$2`);
+  fs.writeFileSync(versionRoutePath, vr, 'utf8');
+  console.log(`  ✔ backend/routes/version.js -> ${versionTag}`);
+}
+
+const conceptsPath = path.join(ROOT_DIR, 'mobile_app/lib/core/state/app_state_and_concepts.dart');
+if (fs.existsSync(conceptsPath)) {
+  let cpDart = fs.readFileSync(conceptsPath, 'utf8');
+  cpDart = cpDart
+    .replace(/static const String appVersion = '[^']+';/, `static const String appVersion = '${versionTag}';`)
+    .replace(/static const String buildNumber = '[^']+';/, `static const String buildNumber = '${buildNumber}';`)
+    .replace(/static const String fullBuildTag = '[^']+';/, `static const String fullBuildTag = '${versionTag}+${buildNumber}';`)
+    .replace(/static const String clientVersionHeader = '[^']+';/, `static const String clientVersionHeader = '${version}+${buildNumber}';`)
+    .replace(/PlantBookMobileApp\/[0-9.]+/g, `PlantBookMobileApp/${version}`)
+    .replace(/Sổ Nông Tân Bảo v[0-9.]+/g, `Sổ Nông Tân Bảo ${versionTag}`);
+  fs.writeFileSync(conceptsPath, cpDart, 'utf8');
+  console.log(`  ✔ mobile_app/.../app_state_and_concepts.dart -> ${versionTag}+${buildNumber}`);
+}
+
+const publicPlantPath = path.join(ROOT_DIR, 'frontend/public/plant.html');
+if (fs.existsSync(publicPlantPath)) {
+  let pHtml = fs.readFileSync(publicPlantPath, 'utf8');
+  pHtml = pHtml.replace(/(<span class="app-version-badge">)[^<]*(<\/span>)/g, `$1${versionTag}$2`);
+  fs.writeFileSync(publicPlantPath, pHtml, 'utf8');
+  console.log(`  ✔ frontend/public/plant.html badge -> ${versionTag}`);
+}
+
+const mobilePreviewPath = path.join(ROOT_DIR, 'frontend/public/mobile-preview.html');
+if (fs.existsSync(mobilePreviewPath)) {
+  let mHtml = fs.readFileSync(mobilePreviewPath, 'utf8');
+  mHtml = mHtml.replace(/Sổ Nông Tân Bảo v[0-9.]+/g, `Sổ Nông Tân Bảo ${versionTag}`);
+  fs.writeFileSync(mobilePreviewPath, mHtml, 'utf8');
+  console.log(`  ✔ frontend/public/mobile-preview.html -> ${versionTag}`);
+}
+
 const userConfigJs = path.join(ROOT_DIR, 'frontend/user/js/core/config.js');
 const adminConfigJs = path.join(ROOT_DIR, 'frontend/admin/js/core/config.js');
 

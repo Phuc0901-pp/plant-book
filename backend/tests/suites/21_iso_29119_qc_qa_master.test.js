@@ -203,18 +203,23 @@ describe('Suite 21: ISO/IEC 29119 & ISO/IEC 25010 Enterprise QC/QA Master Suite'
     expect(apkWorkflow.includes('flutter test --reporter expanded')).toBe(true);
   });
 
-  it('21.14 [QA][SSOT-01] Version 1.3.7+21 is synchronized across config, backend, web SW & mobile', () => {
+  it('21.14 [QA][SSOT-01] Version SSOT is synchronized across config, backend, web SW & mobile', () => {
     const appConfig = JSON.parse(fs.readFileSync(path.join(rootDir, 'config/app.config.json'), 'utf8'));
     const backendPkg = JSON.parse(fs.readFileSync(path.join(rootDir, 'backend/package.json'), 'utf8'));
     const pubspec = fs.readFileSync(path.join(rootDir, 'mobile_app/pubspec.yaml'), 'utf8');
     const swJs = fs.readFileSync(path.join(rootDir, 'frontend/user/sw.js'), 'utf8');
     const versionRoute = fs.readFileSync(path.join(rootDir, 'backend/routes/version.js'), 'utf8');
+    const mobileConcepts = fs.readFileSync(path.join(rootDir, 'mobile_app/lib/core/state/app_state_and_concepts.dart'), 'utf8');
 
-    expect(appConfig.app.version).toBe('1.3.7');
-    expect(appConfig.app.buildNumber).toBe(21);
-    expect(backendPkg.version).toBe('1.3.7');
-    expect(pubspec.includes('version: 1.3.7+21')).toBe(true);
-    expect(swJs.includes('pb-farmer-cache-v1.3.7')).toBe(true);
-    expect(versionRoute.includes("version: '1.3.7'")).toBe(true);
+    const ver = appConfig.app.version;
+    const tag = appConfig.app.versionTag;
+    const bNum = appConfig.app.buildNumber;
+
+    expect(Boolean(ver && tag && bNum >= 22)).toBe(true);
+    expect(backendPkg.version).toBe(ver);
+    expect(pubspec.includes(`version: ${ver}+${bNum}`)).toBe(true);
+    expect(swJs.includes(`pb-farmer-cache-${tag}`)).toBe(true);
+    expect(versionRoute.includes(`version: '${ver}'`)).toBe(true);
+    expect(mobileConcepts.includes(`appVersion = '${tag}'`)).toBe(true);
   });
 });

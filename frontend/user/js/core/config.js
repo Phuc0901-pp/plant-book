@@ -1,11 +1,16 @@
+/* ═══════════════════════════════════════════════════════════════
+   Plant Book – User Portal
+   core/config.js — Centralized App Configuration (SSOT)
+   ═══════════════════════════════════════════════════════════════ */
+
 export const APP_CONFIG = {
   "app": {
     "name": "Sổ Nông Tân Bảo Agtech",
     "shortName": "Sổ Nông Số",
-    "version": "1.3.7",
-    "versionTag": "v1.3.7",
-    "buildNumber": 21,
-    "releaseDate": "2026-11-13",
+    "version": "2.0.0",
+    "versionTag": "v2.0.0",
+    "buildNumber": 22,
+    "releaseDate": "2026-12-13",
     "environment": "production"
   },
   "brand": {
@@ -15,8 +20,8 @@ export const APP_CONFIG = {
     "owner": "TBSG Agtech © 2026",
     "copyright": "Sổ Nông Tân Bảo · Bản quyền © 2026 TBSG Agtech",
     "loginFooter": "Bảo mật SSL/TLS · Phát triển & Sở hữu bởi TBSG Agtech © 2026",
-    "userPortalTitle": "Sổ Nông Tân Bảo Agtech v1.3.7 — Cổng nông hộ",
-    "adminPortalTitle": "Sổ Nông Tân Bảo Agtech v1.3.7 — Quản trị",
+    "userPortalTitle": "Sổ Nông Tân Bảo Agtech v2.0.0 — Cổng nông hộ",
+    "adminPortalTitle": "Sổ Nông Tân Bảo Agtech v2.0.0 — Quản trị",
     "plantProfileTitle": "Hồ sơ cây trồng — Sổ Nông Tân Bảo Agtech"
   },
   "api": {
@@ -27,8 +32,8 @@ export const APP_CONFIG = {
     "versionEndpoint": "/api/version"
   },
   "cache": {
-    "swCacheName": "pb-farmer-cache-v1.3.7",
-    "assetVersion": "1.3.7"
+    "swCacheName": "pb-farmer-cache-v2.0.0",
+    "assetVersion": "2.0.0"
   },
   "defaults": {
     "farmLatitude": 10.94152,
@@ -62,6 +67,9 @@ export function getAppConfig() {
   return APP_CONFIG;
 }
 
+/**
+ * Dynamically synchronizes application version from database via /api/version
+ */
 export async function syncAppVersionFromDB() {
   try {
     const res = await fetch('/api/version');
@@ -80,6 +88,9 @@ export async function syncAppVersionFromDB() {
   }
 }
 
+/**
+ * Updates version tags across the DOM dynamically
+ */
 export function updateAppVersionInDOM(versionTag) {
   if (!versionTag) return;
   document.querySelectorAll('.app-version-badge, .app-version-tag, [data-app-version]').forEach(el => {

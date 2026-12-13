@@ -9,18 +9,18 @@ class AppConcepts {
   AppConcepts._();
 
   // --- Version & Branding ---
-  static const String appVersion = 'v1.3.7';
-  static const String buildNumber = '21';
-  static const String fullBuildTag = 'v1.3.7+21';
-  static const String clientVersionHeader = '1.3.7+21';
+  static const String appVersion = 'v2.0.0';
+  static const String buildNumber = '22';
+  static const String fullBuildTag = 'v2.0.0+22';
+  static const String clientVersionHeader = '2.0.0+22';
   static const String userAgent =
-      'PlantBookMobileApp/1.3.7 (Android; Flutter; Enterprise-Security)';
+      'PlantBookMobileApp/2.0.0 (Android; Flutter; Enterprise-Security)';
   static const String appName = 'Sổ Nông Điện Tử';
   static const String brandOwner = 'TBSG Agtech © 2026';
   static const String loginFooter =
       'Bảo mật SSL/TLS · FIPS 180-4 SHA-256 · Phát triển & Sở hữu bởi TBSG Agtech © 2026';
   static const String appFooter =
-      'Sổ Nông Tân Bảo v1.3.7 · Bản quyền © 2026 TBSG Agtech';
+      'Sổ Nông Tân Bảo v2.0.0 · Bản quyền © 2026 TBSG Agtech';
   static const String securityStandardBadge =
       'OWASP MASVS v2.0 · ISO/IEC 27001 · Gallagher 8.30 · NIST FIPS 180-4';
 
