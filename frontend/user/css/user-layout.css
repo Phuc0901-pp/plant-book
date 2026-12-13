@@ -4378,23 +4378,53 @@ td[data-label="Thao tác"] {
   }
 
   .topbar {
-    padding: 0 12px !important;
+    padding: 0 10px !important;
     height: 54px !important;
-    gap: 8px !important;
+    gap: 6px !important;
+    max-width: 100vw !important;
+    box-sizing: border-box !important;
+    overflow: hidden !important;
+  }
+  .topbar-title-wrap {
+    min-width: 0 !important;
+    flex: 1 1 auto !important;
+    overflow: hidden !important;
   }
   .topbar h1 {
-    font-size: 14.5px !important;
-    max-width: calc(100vw - 160px) !important;
+    font-size: 13.5px !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
     white-space: nowrap !important;
     overflow: hidden !important;
     text-overflow: ellipsis !important;
     line-height: 1.2 !important;
   }
+  #topbar-actions {
+    gap: 5px !important;
+    flex-shrink: 0 !important;
+  }
+  .topbar-lang-globe {
+    display: none !important;
+  }
+  #topbar-actions [data-lang-btn] {
+    padding: 4px 5px !important;
+    font-size: 10px !important;
+    white-space: nowrap !important;
+  }
+  #btn-topbar-user-tour,
+  #topbar-actions button[onclick*="toggleNotificationDropdown"] {
+    width: 34px !important;
+    height: 34px !important;
+    flex-shrink: 0 !important;
+  }
   .topbar-btn-text {
     display: none !important;
   }
   #offline-sync-badge {
-    padding: 5px 8px !important;
+    padding: 6px !important;
+    min-width: 26px !important;
+    justify-content: center !important;
+    flex-shrink: 0 !important;
   }
 }
 

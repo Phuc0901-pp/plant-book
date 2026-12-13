@@ -104,7 +104,7 @@ window.onerror = function(message, source, lineno, colno, error) {
   <link rel="stylesheet" href="/assets/css/tokens.css?v=v1.3.7-51b24171">
   <link rel="stylesheet" href="/assets/css/ui-pro-polish.css?v=v1.3.7-d0db4b85">
   <link rel="stylesheet" href="/user/css/lucian-route-loader.css?v=v1.3.7-b50ea483">
-  <link rel="stylesheet" href="/user/css/user-layout.css?v=v1.3.7-84c3a43e">
+  <link rel="stylesheet" href="/user/css/user-layout.css?v=v1.3.7-81d7ebb6">
   <link rel="stylesheet" href="/user/css/plants-iot.css?v=v1.3.7-30e82e6d">
   <link rel="stylesheet" href="/assets/css/u417-collapsible-sidebar.css?v=v1.3.7-7efeb6c5">
   <link rel="stylesheet" href="/assets/css/u460-mascot-goo-menu.css?v=v1.3.7-f3871b83">
@@ -687,25 +687,25 @@ window.onerror = function(message, source, lineno, colno, error) {
 
   <main class="main">
         <div class="topbar">
-      <div style="display:flex;align-items:center;">
-        <button class="mobile-toggle-btn" onclick="toggleMobileSidebar()" style="display:none; background:#ffffff; border:1.5px solid #cbd5e1; color:#0f172a; border-radius:8px;">
+      <div class="topbar-title-wrap" style="display:flex;align-items:center;min-width:0;flex:1;gap:6px;">
+        <button class="mobile-toggle-btn" onclick="toggleMobileSidebar()" style="display:none; background:#ffffff; border:1.5px solid #cbd5e1; color:#0f172a; border-radius:8px; flex-shrink:0;">
           <i data-lucide="menu" class="lucide-sm"></i>
         </button>
         <h1 id="page-title"><i data-lucide="leaf" class="lucide-sm" style="color:#059669; font-size:16px;"></i> Trang chủ</h1>
       </div>
-      <div class="topbar-actions" id="topbar-actions" style="display:flex; align-items:center; gap:12px;">
-        <div style="display:inline-flex; align-items:center; gap:2px; background:#f1f5f9; border:1.5px solid #cbd5e1; border-radius:10px; padding:2px;" title="Chuyển đổi ngôn ngữ (Tiếng Việt / English / 中文)">
-          <i data-lucide="globe" class="lucide-xs" style="color:#059669; margin:0 4px;"></i>
-          <button type="button" data-lang-btn="vi" onclick="if(window.switchExportLanguage)window.switchExportLanguage('vi')" style="border:none; border-radius:7px; padding:4px 7px; font-size:11px; font-weight:800; cursor:pointer; background:#059669; color:#ffffff;">VI</button>
-          <button type="button" data-lang-btn="en" onclick="if(window.switchExportLanguage)window.switchExportLanguage('en')" style="border:none; border-radius:7px; padding:4px 7px; font-size:11px; font-weight:700; cursor:pointer; background:transparent; color:#334155;">EN</button>
-          <button type="button" data-lang-btn="zh" onclick="if(window.switchExportLanguage)window.switchExportLanguage('zh')" style="border:none; border-radius:7px; padding:4px 7px; font-size:11px; font-weight:700; cursor:pointer; background:transparent; color:#334155;">中文</button>
+      <div class="topbar-actions" id="topbar-actions" style="display:flex; align-items:center; gap:10px; flex-shrink:0;">
+        <div class="topbar-lang-switch" style="display:inline-flex; align-items:center; gap:2px; background:#f1f5f9; border:1.5px solid #cbd5e1; border-radius:10px; padding:2px; flex-shrink:0;" title="Chuyển đổi ngôn ngữ (Tiếng Việt / English / 中文)">
+          <i data-lucide="globe" class="lucide-xs topbar-lang-globe" style="color:#059669; margin:0 4px;"></i>
+          <button type="button" data-lang-btn="vi" onclick="if(window.switchExportLanguage)window.switchExportLanguage('vi')" style="border:none; border-radius:7px; padding:4px 7px; font-size:11px; font-weight:800; cursor:pointer; background:#059669; color:#ffffff; white-space:nowrap;">VI</button>
+          <button type="button" data-lang-btn="en" onclick="if(window.switchExportLanguage)window.switchExportLanguage('en')" style="border:none; border-radius:7px; padding:4px 7px; font-size:11px; font-weight:700; cursor:pointer; background:transparent; color:#334155; white-space:nowrap;">EN</button>
+          <button type="button" data-lang-btn="zh" onclick="if(window.switchExportLanguage)window.switchExportLanguage('zh')" style="border:none; border-radius:7px; padding:4px 7px; font-size:11px; font-weight:700; cursor:pointer; background:transparent; color:#334155; white-space:nowrap;">中文</button>
         </div>
 
-        <button type="button" id="btn-topbar-user-tour" data-pb-guide-action="start-tour" aria-label="Hướng dẫn tương tác 60s" data-ux-tooltip="Hướng dẫn tương tác 60s" style="background:#ffffff; border:1.5px solid #cbd5e1; border-radius:10px; width:38px; height:38px; cursor:pointer; display:inline-flex; align-items:center; justify-content:center; color:#059669; box-shadow:0 1px 2px rgba(0,0,0,0.05); transition:all 0.2s;">
+        <button type="button" id="btn-topbar-user-tour" data-pb-guide-action="start-tour" aria-label="Hướng dẫn tương tác 60s" data-ux-tooltip="Hướng dẫn tương tác 60s" style="background:#ffffff; border:1.5px solid #cbd5e1; border-radius:10px; width:38px; height:38px; cursor:pointer; display:inline-flex; align-items:center; justify-content:center; color:#059669; box-shadow:0 1px 2px rgba(0,0,0,0.05); transition:all 0.2s; flex-shrink:0;">
           <i data-lucide="compass" class="lucide-sm"></i>
         </button>
 
-        <div style="position:relative;">
+        <div style="position:relative; flex-shrink:0;">
           <button onclick="toggleNotificationDropdown()" title="Thông báo hệ thống" style="position:relative; background:#ffffff; border:1.5px solid #cbd5e1; border-radius:10px; width:38px; height:38px; cursor:pointer; display:inline-flex; align-items:center; justify-content:center; color:#334155; font-size:15px; box-shadow:0 1px 2px rgba(0,0,0,0.05); transition:all 0.2s;">
             <i data-lucide="bell" class="lucide-sm"></i>
             <span id="notif-badge" style="display:none; position:absolute; top:-4px; right:-4px; background:#ef4444; color:white; font-size:10px; font-weight:800; border-radius:10px; padding:2px 6px; border:2px solid #ffffff;">0</span>
@@ -1796,6 +1796,56 @@ if ('serviceWorker' in navigator) {
 <script src="/user/js/modules/logs/logs-print-template.js?v=v1.3.7-6a20c849"></script>
 <script src="/user/js/modules/logs/logs-report-store.js?v=v1.3.7-88042fbd"></script>
 <script src="/user/js/modules/logs/logs-report-library.js?v=v1.3.7-7b540389"></script>
+<script src="/user/js/modules/care/care-helpers.js?v=v1.3.7-bda455e6"></script>
+<script src="/user/js/modules/care/care-tree-selector.js?v=v1.3.7-19ee52a4"></script>
+<script src="/user/js/modules/care/care-supply-notices.js?v=v1.3.7-566d8384"></script>
+<script src="/user/js/modules/care/care-cost-previews.js?v=v1.3.7-4660626d"></script>
+<script src="/user/js/modules/care/care-fruit-harvest-previews.js?v=v1.3.7-b89cc855"></script>
+<script src="/user/js/modules/care/care-fields-inputs.js?v=v1.3.7-beb63b84"></script>
+<script src="/user/js/modules/care/care-fields-activities.js?v=v1.3.7-e47af1ac"></script>
+<script src="/user/js/modules/care/care-fields-binder.js?v=v1.3.7-31944ac8"></script>
+<script src="/user/js/modules/care/care-media.js?v=v1.3.7-70c6d9f9"></script>
+<script src="/user/js/modules/care/care-voice.js?v=v1.3.7-c651ce0a"></script>
+<script src="/user/js/modules/care/care-payload-builder.js?v=v1.3.7-6b5dd760"></script>
+<script src="/user/js/modules/care/care-submit.js?v=v1.3.7-2ef3e174"></script>
+<script src="/user/js/modules/care/care-modal-init.js?v=v1.3.7-eaf48fcf"></script>
+<script src="/user/js/modules/settings/settings-helpers.js?v=v1.3.7-e53d0250"></script>
+<script src="/user/js/modules/settings/settings-rbac-ui.js?v=v1.3.7-d0f9899f"></script>
+<script src="/user/js/modules/settings/settings-subtabs.js?v=v1.3.7-bcf6bac9"></script>
+<script src="/user/js/modules/settings/settings-profile.js?v=v1.3.7-9fa8b10c"></script>
+<script src="/user/js/modules/settings/settings-thresholds-renderer.js?v=v1.3.7-a27e3c9d"></script>
+<script src="/user/js/modules/settings/settings-thresholds-list.js?v=v1.3.7-f60d301e"></script>
+<script src="/user/js/modules/settings/settings-threshold-row-builder.js?v=v1.3.7-3321500f"></script>
+<script src="/user/js/modules/settings/settings-threshold-conditions.js?v=v1.3.7-21975885"></script>
+<script src="/user/js/modules/settings/settings-threshold-form.js?v=v1.3.7-6eac7fda"></script>
+<script src="/user/js/modules/settings/settings-threshold-modal.js?v=v1.3.7-f7f419f5"></script>
+<script src="/user/js/modules/settings/settings-team-renderer.js?v=v1.3.7-50c9f511"></script>
+<script src="/user/js/modules/settings/settings-team-list.js?v=v1.3.7-138ce361"></script>
+<script src="/user/js/modules/settings/settings-team-plant-grid.js?v=v1.3.7-6385ec7e"></script>
+<script src="/user/js/modules/settings/settings-team-plant-picker.js?v=v1.3.7-bd03b45d"></script>
+<script src="/user/js/modules/settings/settings-team-modal.js?v=v1.3.7-befb969e"></script>
+<script src="/user/js/modules/map/map-utils.js?v=v1.3.7-5b5ab037"></script>
+<script src="/user/js/modules/map/map-popup.js?v=v1.3.7-e783101d"></script>
+<script src="/user/js/modules/map/map-markers.js?v=v1.3.7-3181882c"></script>
+<script src="/user/js/modules/map/map-core.js?v=v1.3.7-9490e971"></script>
+<script src="/user/js/modules/map/map-contour-math.js?v=v1.3.7-fadaea6a"></script>
+<script src="/user/js/modules/map/map-contour-marcher.js?v=v1.3.7-57c8cdc2"></script>
+<script src="/user/js/modules/map/map-contour-layers.js?v=v1.3.7-17e2b64a"></script>
+<script src="/user/js/modules/map/map-contour-runner.js?v=v1.3.7-d24bd22e"></script>
+<script src="/user/js/modules/map/map-a4-context.js?v=v1.3.7-8416c533"></script>
+<script src="/user/js/modules/map/map-a4-canvas.js?v=v1.3.7-964a9675"></script>
+<script src="/user/js/modules/map/map-a4-template.js?v=v1.3.7-62463221"></script>
+<script src="/user/js/modules/map/map-a4-modal.js?v=v1.3.7-d082e920"></script>
+<script src="/user/js/modules/plants-erp/erp-formatters.js?v=v1.3.7-3c342327"></script>
+<script src="/user/js/modules/plants-erp/erp-profile-overview.js?v=v1.3.7-1e76285b"></script>
+<script src="/user/js/modules/plants-erp/erp-audit-chain.js?v=v1.3.7-516fb8c3"></script>
+<script src="/user/js/modules/plants-erp/erp-cost-calculator.js?v=v1.3.7-ecbb95f0"></script>
+<script src="/user/js/modules/plants-erp/erp-logs-filters.js?v=v1.3.7-800c0f72"></script>
+<script src="/user/js/modules/plants-erp/erp-logs-special-fields.js?v=v1.3.7-c613d926"></script>
+<script src="/user/js/modules/plants-erp/erp-logs-renderer.js?v=v1.3.7-7f75a9f4"></script>
+<script src="/user/js/modules/plants-erp/erp-cost-renderer.js?v=v1.3.7-2ee13b34"></script>
+<script src="/user/js/modules/plants-erp/erp-growth-gallery.js?v=v1.3.7-cbe41883"></script>
+<script src="/user/js/modules/plants-erp/erp-growth-upload.js?v=v1.3.7-a681026e"></script>
 <script src="/assets/js/lucian-legal-ui.js?v=v1.3.7-791716e2"></script>
 <script src="/user/js/modules/guide/guide-sop-data.js?v=v1.3.7-3e20b700" defer></script>
 <script src="/user/js/modules/guide/guide-progress-engine.js?v=v1.3.7-c8f673c1" defer></script>

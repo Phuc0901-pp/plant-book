@@ -75,6 +75,7 @@ require('./suites/71_iso_wcag_and_perf_certification_gate.test');
 require('./suites/72_user_guide_sop_and_lucian_tour.test');
 require('./suites/73_user_guide_integration_and_wcag_gate.test');
 require('./suites/74_v2_public_strangler_and_ux.test');
+require('./suites/75_v2_user_strangler_and_ux.test');
 
 async function main() {
   try {
