@@ -1,0 +1,116 @@
+00:00 +0: loading /home/runner/work/plant-book/plant-book/mobile_app/test/gs1_uri_parser_test.dart
+00:00 +0: /home/runner/work/plant-book/plant-book/mobile_app/test/gs1_uri_parser_test.dart: GS1 Offline URI & RFID Parser Tests (Phase 1) computeGs1CheckDigit and isValidGs1Numeric handle GTIN-8/12/13/14
+00:00 +1: /home/runner/work/plant-book/plant-book/mobile_app/test/gs1_uri_parser_test.dart: GS1 Offline URI & RFID Parser Tests (Phase 1) parseGs1DigitalLink parses identically across dev Render, prod Render, NAS, and path-only
+00:00 +2: /home/runner/work/plant-book/plant-book/mobile_app/test/gs1_uri_parser_test.dart: GS1 Offline URI & RFID Parser Tests (Phase 1) classifyOfflineScan distinguishes GS1 Digital Link, RFID ISO 11784, legacy URL, and unknown
+00:00 +3: /home/runner/work/plant-book/plant-book/mobile_app/test/gs1_uri_parser_test.dart: GS1 Offline URI & RFID Parser Tests (Phase 1) describeGs1SyncStatus returns accurate bilingual/Vietnamese badge metadata without raw errors
+00:02 +4: /home/runner/work/plant-book/plant-book/mobile_app/test/widget_test.dart: Suite 1: NIST FIPS 180-4 SHA-256 & FIPS 198-1 HMAC-SHA256 Cryptography SHA-256 matches standard NIST test vector ("abc")
+00:02 +5: /home/runner/work/plant-book/plant-book/mobile_app/test/widget_test.dart: Suite 1: NIST FIPS 180-4 SHA-256 & FIPS 198-1 HMAC-SHA256 Cryptography Gallagher 8.30 NTAG213 HMAC-SHA256 & 5-Layer Verification pass for valid tag within 8m Geofence
+00:02 +6: /home/runner/work/plant-book/plant-book/mobile_app/test/widget_test.dart: Suite 1: NIST FIPS 180-4 SHA-256 & FIPS 198-1 HMAC-SHA256 Cryptography ISO/IEC 27001 PlantLog SHA-256 Hash-Chain & HTTP Request Signing
+00:02 +6 -1: /home/runner/work/plant-book/plant-book/mobile_app/test/widget_test.dart: Suite 1: NIST FIPS 180-4 SHA-256 & FIPS 198-1 HMAC-SHA256 Cryptography ISO/IEC 27001 PlantLog SHA-256 Hash-Chain & HTTP Request Signing [E]
+  Expected: '1.3.7+21'
+    Actual: '2.0.0+22'
+     Which: is different.
+            Expected: 1.3.7+21
+              Actual: 2.0.0+22
+                      ^
+             Differ at offset 0
+  
+  package:matcher                                     expect
+  package:flutter_test/src/widget_tester.dart 474:18  expect
+  test/widget_test.dart 75:7                          main.<fn>.<fn>
+  
+00:02 +6 -1: /home/runner/work/plant-book/plant-book/mobile_app/test/widget_test.dart: Suite 2: Enterprise 4-Role RBAC & Finance Redaction Policy farm_owner sees full currency while care_worker and auditor_readonly are redacted
+00:02 +7 -1: /home/runner/work/plant-book/plant-book/mobile_app/test/widget_test.dart: Suite 3: Data Models & IPCC Tier-2 / Chave et al. (2014) Carbon MRV Plant, PlantLog, Farm, Supply models serialize and compute Carbon MRV accurately
+00:02 +8 -1: /home/runner/work/plant-book/plant-book/mobile_app/test/widget_test.dart: Suite 4: PlantBookApp Root Widget Smoke Verification Renders PlantBookApp with v1.3.7 constants
+══╡ EXCEPTION CAUGHT BY FLUTTER TEST FRAMEWORK ╞════════════════════════════════════════════════════
+The following TestFailure was thrown running a test:
+Expected: 'v1.3.7'
+  Actual: 'v2.0.0'
+   Which: is different.
+          Expected: v1.3.7
+            Actual: v2.0.0
+                     ^
+           Differ at offset 1
+
+When the exception was thrown, this was the stack:
+#4      main.<anonymous closure>.<anonymous closure> (file:///home/runner/work/plant-book/plant-book/mobile_app/test/widget_test.dart:160:7)
+#5      testWidgets.<anonymous closure>.<anonymous closure> (package:flutter_test/src/widget_tester.dart:193:29)
+<asynchronous suspension>
+#6      TestWidgetsFlutterBinding._runTestBody (package:flutter_test/src/binding.dart:1064:5)
+<asynchronous suspension>
+<asynchronous suspension>
+(elided one frame from package:stack_trace)
+
+This was caught by the test expectation on the following line:
+  file:///home/runner/work/plant-book/plant-book/mobile_app/test/widget_test.dart line 160
+The test description was:
+  Renders PlantBookApp with v1.3.7 constants
+════════════════════════════════════════════════════════════════════════════════════════════════════
+00:02 +8 -2: /home/runner/work/plant-book/plant-book/mobile_app/test/widget_test.dart: Suite 4: PlantBookApp Root Widget Smoke Verification Renders PlantBookApp with v1.3.7 constants [E]
+  Test failed. See exception logs above.
+  The test description was: Renders PlantBookApp with v1.3.7 constants
+  
+00:02 +8 -2: /home/runner/work/plant-book/plant-book/mobile_app/test/widget_test.dart: Suite 5: Executive BI Financial Analytics & Export Multi-Language (vi/en/zh) Supports instant translation across Vietnamese (vi), English (en), and Chinese (zh)
+00:02 +9 -2: /home/runner/work/plant-book/plant-book/mobile_app/test/widget_test.dart: Suite 5: Executive BI Financial Analytics & Export Multi-Language (vi/en/zh) Computes Cost per Tree, Cost per Hectare, and ROI (%) accurately
+00:03 +10 -2: /home/runner/work/plant-book/plant-book/mobile_app/test/comprehensive_mobile_suite_test.dart: Pillar 1 - Logic: Farm Area, Health, Geofence, Backoff, RBAC & Markdown AppConcepts.formatFarmArea handles zero, ha, sub-0.1 ha, and legacy m2 accurately
+00:03 +11 -2: /home/runner/work/plant-book/plant-book/mobile_app/test/comprehensive_mobile_suite_test.dart: Pillar 1 - Logic: Farm Area, Health, Geofence, Backoff, RBAC & Markdown AppConcepts.isSickOrWatch classifies plant health labels consistently
+00:03 +12 -2: /home/runner/work/plant-book/plant-book/mobile_app/test/comprehensive_mobile_suite_test.dart: Pillar 1 - Logic: Farm Area, Health, Geofence, Backoff, RBAC & Markdown GeoFenceService evaluates Haversine distance, swapped coords, >8m limit & GPS provider state
+00:03 +13 -2: /home/runner/work/plant-book/plant-book/mobile_app/test/comprehensive_mobile_suite_test.dart: Pillar 1 - Logic: Farm Area, Health, Geofence, Backoff, RBAC & Markdown WebSocketService.computeReconnectDelay uses bounded exponential backoff (5s..60s)
+00:03 +14 -2: /home/runner/work/plant-book/plant-book/mobile_app/test/comprehensive_mobile_suite_test.dart: Pillar 1 - Logic: Farm Area, Health, Geofence, Backoff, RBAC & Markdown RbacPolicy enforces finance redaction & role permissions across all 4 sub-roles
+00:03 +15 -2: /home/runner/work/plant-book/plant-book/mobile_app/test/comprehensive_mobile_suite_test.dart: Pillar 1 - Logic: Farm Area, Health, Geofence, Backoff, RBAC & Markdown SimpleMarkdownText.parseInlineSpans strips ** and formats bold & inline code
+00:03 +16 -2: /home/runner/work/plant-book/plant-book/mobile_app/test/comprehensive_mobile_suite_test.dart: Pillar 2 - Backend API Contract (MockClient) ApiService.login handles standard 200 login and populates AppStateStore
+00:03 +17 -2: /home/runner/work/plant-book/plant-book/mobile_app/test/comprehensive_mobile_suite_test.dart: Pillar 2 - Backend API Contract (MockClient) ApiService.login handles Admin TOTP MFA challenge, invalid OTP (401), and valid OTP (200)
+00:03 +18 -2: /home/runner/work/plant-book/plant-book/mobile_app/test/comprehensive_mobile_suite_test.dart: Pillar 2 - Backend API Contract (MockClient) ApiService.fetchNotifications returns Map with unread_count & notifications list (regression guard)
+00:03 +19 -2: /home/runner/work/plant-book/plant-book/mobile_app/test/comprehensive_mobile_suite_test.dart: Pillar 2 - Backend API Contract (MockClient) ApiService.sendAiChatMessage transmits history, active context, handles 200 & 429
+00:03 +20 -2: /home/runner/work/plant-book/plant-book/mobile_app/test/comprehensive_mobile_suite_test.dart: Pillar 2 - Backend API Contract (MockClient) CryptoSecurityService.signRequestHeaders uses v1.3.7+21 client version & 64-hex HMAC
+00:03 +21 -2: /home/runner/work/plant-book/plant-book/mobile_app/test/comprehensive_mobile_suite_test.dart: Pillar 3 - UI & Widgets: Login MFA Dialog, AiChat Markdown & Fluent Design LoginPage opens TOTP MFA dialog on mfa_required and validates OTP inline
+00:04 +22 -2: /home/runner/work/plant-book/plant-book/mobile_app/test/comprehensive_mobile_suite_test.dart: Pillar 3 - UI & Widgets: Login MFA Dialog, AiChat Markdown & Fluent Design LoginPage opens TOTP MFA dialog on mfa_required and validates OTP inline
+00:04 +23 -2: /home/runner/work/plant-book/plant-book/mobile_app/test/legal_consent_and_delete_test.dart: LegalDocumentPage renders Privacy Policy (Nghị định 13/2023/NĐ-CP)
+00:04 +24 -2: /home/runner/work/plant-book/plant-book/mobile_app/test/comprehensive_mobile_suite_test.dart: Pillar 3 - UI & Widgets: Login MFA Dialog, AiChat Markdown & Fluent Design AiChatPage renders welcome & reply formatted without raw ** markers
+00:04 +25 -2: /home/runner/work/plant-book/plant-book/mobile_app/test/comprehensive_mobile_suite_test.dart: Pillar 3 - UI & Widgets: Login MFA Dialog, AiChat Markdown & Fluent Design AiChatPage renders welcome & reply formatted without raw ** markers
+00:04 +26 -2: /home/runner/work/plant-book/plant-book/mobile_app/test/comprehensive_mobile_suite_test.dart: Pillar 3 - UI & Widgets: Login MFA Dialog, AiChat Markdown & Fluent Design AiChatPage renders welcome & reply formatted without raw ** markers
+00:05 +27 -2: /home/runner/work/plant-book/plant-book/mobile_app/test/comprehensive_mobile_suite_test.dart: Pillar 3 - UI & Widgets: Login MFA Dialog, AiChat Markdown & Fluent Design FluentCard and FluentSquircleIcon render and respond to taps
+00:05 +28 -2: /home/runner/work/plant-book/plant-book/mobile_app/test/comprehensive_mobile_suite_test.dart: Pillar 4 - Data Models & Centralized AppStateStore AppStateStore notifies listeners on snapshot, context, sync & reset
+00:05 +29 -2: /home/runner/work/plant-book/plant-book/mobile_app/test/comprehensive_mobile_suite_test.dart: Pillar 4 - Data Models & Centralized AppStateStore PlantLog ledger audit distinguishes valid hash chains from tampered entries
+00:05 +30 -2: /home/runner/work/plant-book/plant-book/mobile_app/test/comprehensive_mobile_suite_test.dart: Pillar 4 - Data Models & Centralized AppStateStore Supply model preserves PHI quarantine days cleanly
+00:05 +31 -2: /home/runner/work/plant-book/plant-book/mobile_app/test/comprehensive_mobile_suite_test.dart: Pillar 5 - Operational Flows: Reject Codes, Quiet Hours & Logout AppConcepts.permanentRejectCodes blocks unrecoverable items without infinite retry
+00:05 +32 -2: /home/runner/work/plant-book/plant-book/mobile_app/test/comprehensive_mobile_suite_test.dart: Pillar 5 - Operational Flows: Reject Codes, Quiet Hours & Logout NotificationService.isWithinQuietHoursFor evaluates overnight windows accurately
+00:05 +33 -2: /home/runner/work/plant-book/plant-book/mobile_app/test/comprehensive_mobile_suite_test.dart: Pillar 5 - Operational Flows: Reject Codes, Quiet Hours & Logout ApiService.logout clears token, closes WebSocket, and resets AppStateStore
+00:05 +34 -2: /home/runner/work/plant-book/plant-book/mobile_app/test/comprehensive_mobile_suite_test.dart: Pillar 6 - Features (Basic to Advanced): i18n, Executive BI, Carbon MRV & 5-Layer NTAG213 Basic: Multilingual i18n (vi/en/zh) & Executive BI ROI calculations
+00:05 +35 -2: /home/runner/work/plant-book/plant-book/mobile_app/test/comprehensive_mobile_suite_test.dart: Pillar 6 - Features (Basic to Advanced): i18n, Executive BI, Carbon MRV & 5-Layer NTAG213 Advanced: 5-Layer Gallagher NTAG213 verification & FIPS 180-4 integrity envelope
+00:06 +36 -2: /home/runner/work/plant-book/plant-book/mobile_app/test/admin_ui_redesign_test.dart: Admin Light Enterprise UI & Lucian Kit (390x844) AdminScaffold + LucianMetricCard + LucianSlidingTabs + LucianStatusPill render cleanly with 0 overflow
+00:06 +37 -2: /home/runner/work/plant-book/plant-book/mobile_app/test/admin_ui_redesign_test.dart: Admin Light Enterprise UI & Lucian Kit (390x844) AdminScaffold + LucianMetricCard + LucianSlidingTabs + LucianStatusPill render cleanly with 0 overflow
+00:06 +38 -2: /home/runner/work/plant-book/plant-book/mobile_app/test/admin_ui_redesign_test.dart: Admin Light Enterprise UI & Lucian Kit (390x844) AdminScaffold + LucianMetricCard + LucianSlidingTabs + LucianStatusPill render cleanly with 0 overflow
+00:06 +39 -2: /home/runner/work/plant-book/plant-book/mobile_app/test/admin_ui_redesign_test.dart: Admin Light Enterprise UI & Lucian Kit (390x844) AdminScaffold + LucianMetricCard + LucianSlidingTabs + LucianStatusPill render cleanly with 0 overflow
+00:06 +40 -2: /home/runner/work/plant-book/plant-book/mobile_app/test/admin_ui_redesign_test.dart: Admin Light Enterprise UI & Lucian Kit (390x844) AdminScaffold + LucianMetricCard + LucianSlidingTabs + LucianStatusPill render cleanly with 0 overflow
+00:07 +41 -2: /home/runner/work/plant-book/plant-book/mobile_app/test/smart_list_engine_test.dart: SmartListControls widget tests (390x844) SmartSearchFilterBar + SmartPaginationBar search, filter, reset, paginate, and Xem chi tiết with 0 overflow
+00:07 +42 -2: /home/runner/work/plant-book/plant-book/mobile_app/test/smart_list_engine_test.dart: SmartListControls widget tests (390x844) SmartSearchFilterBar + SmartPaginationBar search, filter, reset, paginate, and Xem chi tiết with 0 overflow
+00:07 +43 -2: /home/runner/work/plant-book/plant-book/mobile_app/test/smart_list_engine_test.dart: SmartListControls widget tests (390x844) SmartSearchFilterBar + SmartPaginationBar search, filter, reset, paginate, and Xem chi tiết with 0 overflow
+00:07 +44 -2: /home/runner/work/plant-book/plant-book/mobile_app/test/smart_list_engine_test.dart: SmartListControls widget tests (390x844) SmartSearchFilterBar + SmartPaginationBar search, filter, reset, paginate, and Xem chi tiết with 0 overflow
+00:07 +45 -2: /home/runner/work/plant-book/plant-book/mobile_app/test/smart_list_engine_test.dart: SmartListControls widget tests (390x844) SmartSearchFilterBar + SmartPaginationBar search, filter, reset, paginate, and Xem chi tiết with 0 overflow
+00:07 +46 -2: /home/runner/work/plant-book/plant-book/mobile_app/test/smart_list_engine_test.dart: SmartListControls widget tests (390x844) SmartSearchFilterBar + SmartPaginationBar search, filter, reset, paginate, and Xem chi tiết with 0 overflow
+00:07 +47 -2: /home/runner/work/plant-book/plant-book/mobile_app/test/smart_list_engine_test.dart: SmartListControls widget tests (390x844) SmartSearchFilterBar + SmartPaginationBar search, filter, reset, paginate, and Xem chi tiết with 0 overflow
+00:07 +48 -2: /home/runner/work/plant-book/plant-book/mobile_app/test/smart_list_engine_test.dart: SmartListControls widget tests (390x844) SmartSearchFilterBar + SmartPaginationBar search, filter, reset, paginate, and Xem chi tiết with 0 overflow
+00:07 +49 -2: /home/runner/work/plant-book/plant-book/mobile_app/test/smart_list_engine_test.dart: SmartListControls widget tests (390x844) SmartSearchFilterBar + SmartPaginationBar search, filter, reset, paginate, and Xem chi tiết with 0 overflow
+00:07 +50 -2: /home/runner/work/plant-book/plant-book/mobile_app/test/smart_list_engine_test.dart: SmartListControls widget tests (390x844) SmartSearchFilterBar + SmartPaginationBar search, filter, reset, paginate, and Xem chi tiết with 0 overflow
+00:07 +51 -2: /home/runner/work/plant-book/plant-book/mobile_app/test/smart_list_engine_test.dart: SmartListControls widget tests (390x844) SmartSearchFilterBar + SmartPaginationBar search, filter, reset, paginate, and Xem chi tiết with 0 overflow
+00:07 +52 -2: /home/runner/work/plant-book/plant-book/mobile_app/test/smart_list_engine_test.dart: SmartListControls widget tests (390x844) SmartSearchFilterBar + SmartPaginationBar search, filter, reset, paginate, and Xem chi tiết with 0 overflow
+00:08 +53 -2: /home/runner/work/plant-book/plant-book/mobile_app/test/smart_list_engine_test.dart: SmartListControls widget tests (390x844) SmartSearchFilterBar + SmartPaginationBar search, filter, reset, paginate, and Xem chi tiết with 0 overflow
+00:09 +54 -2: /home/runner/work/plant-book/plant-book/mobile_app/test/security_and_map_test.dart: NIST FIPS 180-4 & 198-1 CryptoSecurityService sha256Hex matches NIST standard test vector for "abc"
+00:09 +55 -2: /home/runner/work/plant-book/plant-book/mobile_app/test/security_and_map_test.dart: NIST FIPS 180-4 & 198-1 CryptoSecurityService hmacSha256Hex matches RFC 4231 test vector #1
+00:09 +56 -2: /home/runner/work/plant-book/plant-book/mobile_app/test/security_and_map_test.dart: NIST FIPS 180-4 & 198-1 CryptoSecurityService constantTimeEquals validates equal & rejects unequal strings
+00:09 +57 -2: /home/runner/work/plant-book/plant-book/mobile_app/test/security_and_map_test.dart: NIST FIPS 180-4 & 198-1 CryptoSecurityService verifyNtag213Scan5Layer passes 5/5 layers for valid card & geofence
+00:09 +58 -2: /home/runner/work/plant-book/plant-book/mobile_app/test/security_and_map_test.dart: NIST FIPS 180-4 & 198-1 CryptoSecurityService verifyNtag213Scan5Layer rejects cloned/revoked IssueLevel & >8m geofence
+00:09 +59 -2: /home/runner/work/plant-book/plant-book/mobile_app/test/security_and_map_test.dart: Enterprise RBAC Sub-Role Policy Admin & farm_owner have full finance & NFC issuance permissions
+00:09 +60 -2: /home/runner/work/plant-book/plant-book/mobile_app/test/security_and_map_test.dart: Enterprise RBAC Sub-Role Policy care_worker, warehouse_manager & auditor_readonly redact finance
+00:09 +61 -2: /home/runner/work/plant-book/plant-book/mobile_app/test/security_and_map_test.dart: InteractiveGisMapWidget Configuration Instantiates safely with default parameters
+00:10 +62 -2: /home/runner/work/plant-book/plant-book/mobile_app/test/admin_strangler_widgets_test.dart: Admin device strangler widgets render at 390x844 with 0 overflow
+00:10 +63 -2: /home/runner/work/plant-book/plant-book/mobile_app/test/alert_rules_page_test.dart: Owner sees Tạo quy tắc ngưỡng and real farm/IoT sources
+00:11 +64 -2: /home/runner/work/plant-book/plant-book/mobile_app/test/alert_rules_page_test.dart: Owner sees Tạo quy tắc ngưỡng and real farm/IoT sources
+00:12 +65 -2: /home/runner/work/plant-book/plant-book/mobile_app/test/alert_rules_page_test.dart: sub_user is blocked from creating, toggling, or deleting rules
+00:12 +66 -2: /home/runner/work/plant-book/plant-book/mobile_app/test/alert_rules_page_test.dart: getAlertRuleSources & saveAlertRule serialize and deserialize accurately
+00:12 +67 -2: /home/runner/work/plant-book/plant-book/mobile_app/test/gs1_badge_widget_test.dart: Gs1VerificationBadge & Gs1TechnicalProofCard render cleanly without emoji and keep >=48dp touch target
+00:13 +68 -2: /home/runner/work/plant-book/plant-book/mobile_app/test/gs1_badge_widget_test.dart: AdminGs1ConfigPage enforces Mod-10 inline, 5/page pagination & 0 overflow on 390.0x844.0
+00:13 +69 -2: /home/runner/work/plant-book/plant-book/mobile_app/test/gs1_badge_widget_test.dart: AdminGs1ConfigPage enforces Mod-10 inline, 5/page pagination & 0 overflow on 390.0x844.0
+00:14 +70 -2: /home/runner/work/plant-book/plant-book/mobile_app/test/gs1_badge_widget_test.dart: AdminGs1ConfigPage enforces Mod-10 inline, 5/page pagination & 0 overflow on 375.0x667.0
+00:14 +71 -2: Some tests failed.
