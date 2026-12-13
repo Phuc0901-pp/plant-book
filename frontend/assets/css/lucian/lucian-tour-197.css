@@ -1,0 +1,89 @@
+/* Lucian UX/UI Prompt #197 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#197 */
+.u197-layer {
+  position: fixed; inset: 0; z-index: 10050; pointer-events: none;
+  color: var(--ux-ink, #0f172a);
+  font-family: var(--pb-font-sans, 'Be Vietnam Pro', system-ui, sans-serif);
+}
+.u197-layer.is-tour { pointer-events: auto; }
+.u197-ov {
+  position: fixed; inset: 0; width: 100%; height: 100%;
+  opacity: 0; pointer-events: none; transition: opacity .35s var(--ux-ease, ease);
+}
+.u197-ov path { fill: rgba(10, 12, 22, .64); pointer-events: none; }
+.u197-layer.is-tour .u197-ov { opacity: 1; }
+.u197-layer.is-tour .u197-ov path { pointer-events: visiblePainted; }
+.u197-ring {
+  position: fixed; left: 0; top: 0; border-radius: 14px;
+  box-shadow: 0 0 0 2px var(--ux-accent, #059669);
+  pointer-events: none; opacity: 0; transition: opacity .3s var(--ux-ease, ease);
+}
+.u197-layer.is-tour .u197-ring { opacity: 1; }
+.u197-ring::after {
+  content: ""; position: absolute; inset: -2px; border-radius: inherit;
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--ux-accent, #059669) 55%, #ffffff);
+  animation: u197-pulse 1.5s ease-out infinite;
+}
+@keyframes u197-pulse {
+  0% { opacity: .9; transform: scale(1); }
+  100% { opacity: 0; transform: scale(1.22); }
+}
+.u197-tip {
+  position: fixed; left: 0; top: 0;
+  width: min(300px, calc(100vw - 24px)); max-width: min(300px, calc(100vw - 24px));
+  padding: 14px 15px 13px; border-radius: 16px;
+  background: var(--ux-surface, #ffffff);
+  box-shadow: 0 0 0 1px var(--ux-line, rgba(15, 23, 42, .09)), 0 18px 38px -12px var(--ux-shadow-strong, rgba(15, 23, 42, .28));
+  opacity: 0; visibility: hidden;
+  transform: translate3d(var(--tx, 0px), calc(var(--ty, 0px) + 6px), 0) scale(.97);
+  transition: transform .42s var(--ux-spring, cubic-bezier(.3, 1.3, .5, 1)), opacity .24s var(--ux-ease, ease), visibility 0s .3s;
+}
+.u197-layer.is-tour .u197-tip {
+  opacity: 1; visibility: visible;
+  transform: translate3d(var(--tx, 0px), var(--ty, 0px), 0) scale(1);
+  transition: transform .42s var(--ux-spring, cubic-bezier(.3, 1.3, .5, 1)), opacity .24s var(--ux-ease, ease);
+}
+.u197-tip::before {
+  content: ""; position: absolute; left: var(--ax, 30px); width: 12px; height: 12px; margin-left: -6px;
+  background: inherit; transform: rotate(45deg);
+  transition: left .35s var(--ux-spring, ease), top .35s var(--ux-spring, ease);
+}
+.u197-tip.dn::before { top: -6px; }
+.u197-tip.up::before { bottom: -6px; }
+.u197-tip.rt::before { left: -6px; top: var(--ay, 30px); margin: -6px 0 0; }
+.u197-tip.lt::before { left: auto; right: -6px; top: var(--ay, 30px); margin: -6px 0 0; }
+.u197-head { display: flex; align-items: center; gap: 6px; padding-right: 54px; }
+.u197-head small { font-size: 11px; font-weight: 800; color: var(--ux-accent, #059669); font-variant-numeric: tabular-nums; }
+.u197-badge {
+  padding: 2px 7px; border-radius: 999px;
+  background: var(--ux-accent-soft, rgba(5, 150, 105, .12));
+  color: var(--ux-accent, #059669); font-size: 10.5px; font-weight: 700;
+}
+.u197-badge:empty { display: none; }
+.u197-tip b { display: block; margin-top: 4px; font-size: 14.5px; font-weight: 800; color: var(--ux-ink, #0f172a); }
+.u197-tip p { margin: 4px 0 12px; font-size: 12.5px; line-height: 1.5; color: var(--ux-ink-2, #334155); }
+.u197-tip .ct { animation: u197-fade .3s var(--ux-ease, ease); }
+@keyframes u197-fade { from { opacity: 0; transform: translateY(4px); } }
+.u197-tf { display: flex; align-items: center; gap: 6px; }
+.u197-dots { display: flex; gap: 4px; margin-right: auto; }
+.u197-dots i {
+  width: 6px; height: 6px; border-radius: 3px; background: var(--ux-line-2, #cbd5e1);
+  transition: transform .25s var(--ux-spring, ease), background-color .25s;
+}
+.u197-dots i.on { transform: scaleX(1.8); background: var(--ux-accent, #059669); }
+.u197-tf button, .u197-x { cursor: pointer; border: 0; font-family: inherit; }
+.u197-tf button {
+  height: 30px; padding: 0 11px; border-radius: 8px;
+  background: var(--ux-surface-2, #f1f5f9); color: var(--ux-ink-2, #334155);
+  font-size: 12px; font-weight: 700;
+}
+.u197-tf .u197-nx { background: var(--ux-accent, #059669); color: var(--ux-accent-ink, #ffffff); }
+.u197-x {
+  position: absolute; right: 10px; top: 10px; height: 24px; padding: 0 8px;
+  border-radius: 7px; background: none; color: var(--ux-ink-3, #64748b);
+  font-size: 11px; font-weight: 700;
+}
+.u197-tip button:focus-visible { outline: 2px solid var(--ux-accent, #059669); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) {
+  .u197-ov, .u197-ring, .u197-tip, .u197-tip::before, .u197-dots i { transition: none !important; }
+  .u197-ring::after, .u197-tip .ct { animation: none !important; }
+}
