@@ -118,7 +118,8 @@ describe('Suite 65: Redis WS Pub/Sub Bridge, Read-Pool Scale & Encrypted Backup/
   });
 
   it('65.4 Verifies readPool+singleflight, encrypted backup/restore, ops alerts, CI globs, DPIA & k6 coop guard', () => {
-    const farmsSrc = fs.readFileSync(path.join(rootDir, 'backend/routes/farms.js'), 'utf8');
+    const farmsSvcDir = path.join(rootDir, 'backend/services/farms');
+    const farmsSrc = fs.readFileSync(path.join(rootDir, 'backend/routes/farms.js'), 'utf8') + '\n' + fs.readdirSync(farmsSvcDir).filter(f => f.endsWith('.js')).map(f => fs.readFileSync(path.join(farmsSvcDir, f), 'utf8')).join('\n');
     const backupSh = fs.readFileSync(path.join(rootDir, 'backend/scripts/backup-pg-encrypted.sh'), 'utf8');
     const restoreSh = fs.readFileSync(path.join(rootDir, 'backend/scripts/restore-pg-encrypted.sh'), 'utf8');
     const alertYml = fs.readFileSync(path.join(rootDir, 'ops/alert-rules.yml'), 'utf8');

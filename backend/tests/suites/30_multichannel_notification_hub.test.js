@@ -117,13 +117,15 @@ describe('Suite 30: Multi-Platform Notification Hub (Web, Admin, SW Push & Flutt
   });
 
   test('30.2 [NOTIF-02] Business & security notification hooks wired across NFC, care logs, auth, IP/DLP guards & IoT', () => {
-    const nfcSrc = fs.readFileSync(path.join(rootDir, 'backend/routes/plants/nfc.routes.js'), 'utf8');
-    const mediaSrc = fs.readFileSync(path.join(rootDir, 'backend/routes/plants/media-logs.routes.js'), 'utf8');
-    const coreSrc = fs.readFileSync(path.join(rootDir, 'backend/routes/plants/core.routes.js'), 'utf8');
+    const readSvc = (d) => fs.readdirSync(d).filter(f => f.endsWith('.js')).map(f => fs.readFileSync(path.join(d, f), 'utf8')).join('\n');
+    const plantsSvc = readSvc(path.join(rootDir, 'backend/services/plants'));
+    const nfcSrc = fs.readFileSync(path.join(rootDir, 'backend/routes/plants/nfc.routes.js'), 'utf8') + '\n' + plantsSvc;
+    const mediaSrc = fs.readFileSync(path.join(rootDir, 'backend/routes/plants/media-logs.routes.js'), 'utf8') + '\n' + plantsSvc;
+    const coreSrc = fs.readFileSync(path.join(rootDir, 'backend/routes/plants/core.routes.js'), 'utf8') + '\n' + plantsSvc;
     const authSrc = fs.readFileSync(path.join(rootDir, 'backend/routes/auth.js'), 'utf8');
     const usersSrc = fs.readFileSync(path.join(rootDir, 'backend/routes/users.js'), 'utf8');
     const historySrc = fs.readFileSync(path.join(rootDir, 'backend/routes/history.js'), 'utf8');
-    const farmsSrc = fs.readFileSync(path.join(rootDir, 'backend/routes/farms.js'), 'utf8');
+    const farmsSrc = fs.readFileSync(path.join(rootDir, 'backend/routes/farms.js'), 'utf8') + '\n' + readSvc(path.join(rootDir, 'backend/services/farms'));
     const devicesSrc = fs.readFileSync(path.join(rootDir, 'backend/routes/devices.js'), 'utf8');
     const ipGuardSrc = fs.readFileSync(path.join(rootDir, 'backend/middleware/adminIpGuard.js'), 'utf8');
     const dlpSrc = fs.readFileSync(path.join(rootDir, 'backend/middleware/dlpAntiExfiltration.js'), 'utf8');

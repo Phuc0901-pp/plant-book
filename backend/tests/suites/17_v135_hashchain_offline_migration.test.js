@@ -26,7 +26,8 @@ describe('Suite 17: v1.3.5 Hash-Chain Mutex Lock, Offline Batch Sync & Idempoten
   });
 
   it('17.2 Should verify Per-Farm Hash-Chain Mutex Lock (withFarmHashChainLock) prevents concurrent hash forks', async () => {
-    const plantsRoute = [path.join(path.join(rootDir, 'backend/routes'), 'plants.js'), ...fs.readdirSync(path.join(path.join(rootDir, 'backend/routes'), 'plants')).map(f => path.join(path.join(rootDir, 'backend/routes'), 'plants', f))].map(p => fs.readFileSync(p, 'utf8')).join('\n');
+    const plantsSvcDir = path.join(rootDir, 'backend/services/plants');
+    const plantsRoute = [path.join(path.join(rootDir, 'backend/routes'), 'plants.js'), ...fs.readdirSync(path.join(path.join(rootDir, 'backend/routes'), 'plants')).map(f => path.join(path.join(rootDir, 'backend/routes'), 'plants', f)), ...fs.readdirSync(plantsSvcDir).filter(f => f.endsWith('.js')).map(f => path.join(plantsSvcDir, f))].map(p => fs.readFileSync(p, 'utf8')).join('\n');
     expect(plantsRoute.includes('withFarmHashChainLock')).toBe(true);
     expect(plantsRoute.includes('p.farm_id IS NOT DISTINCT FROM')).toBe(true);
 
@@ -72,7 +73,8 @@ describe('Suite 17: v1.3.5 Hash-Chain Mutex Lock, Offline Batch Sync & Idempoten
   });
 
   it('17.3 Should verify Offline Batch Sync uses created_by column and supports /:id/logs + /:id/care-log aliases', () => {
-    const plantsRoute = [path.join(path.join(rootDir, 'backend/routes'), 'plants.js'), ...fs.readdirSync(path.join(path.join(rootDir, 'backend/routes'), 'plants')).map(f => path.join(path.join(rootDir, 'backend/routes'), 'plants', f))].map(p => fs.readFileSync(p, 'utf8')).join('\n');
+    const plantsSvcDir = path.join(rootDir, 'backend/services/plants');
+    const plantsRoute = [path.join(path.join(rootDir, 'backend/routes'), 'plants.js'), ...fs.readdirSync(path.join(path.join(rootDir, 'backend/routes'), 'plants')).map(f => path.join(path.join(rootDir, 'backend/routes'), 'plants', f)), ...fs.readdirSync(plantsSvcDir).filter(f => f.endsWith('.js')).map(f => path.join(plantsSvcDir, f))].map(p => fs.readFileSync(p, 'utf8')).join('\n');
     const offlineSyncJs = fs.readFileSync(offlineSyncJsPath, 'utf8');
 
     expect(plantsRoute.includes('INSERT INTO plant_logs (plant_id, created_by, log_date, log_type, note, media_urls, details, operator_name, equipment_used)')).toBe(true);

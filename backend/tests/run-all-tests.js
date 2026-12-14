@@ -79,6 +79,9 @@ require('./suites/75_v2_user_strangler_and_ux.test');
 require('./suites/76_v2_admin_strangler_and_ux.test');
 require('./suites/77_v2_release_version_parity_and_perf_gate.test');
 require('./suites/78_be_mam_vercel_sdk_streaming_and_iot_tool.test');
+require('./suites/79_backend_strangler_and_sub_gateway_gate.test');
+require('./suites/80_mobile_sse_parity_and_a11y_gate.test');
+require('./suites/81_owasp_pentest_and_load_gate.test');
 
 async function main() {
   try {

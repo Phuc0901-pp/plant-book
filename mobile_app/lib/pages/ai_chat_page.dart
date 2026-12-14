@@ -171,6 +171,8 @@ class _AiChatPageState extends State<AiChatPage> {
   final ScrollController _scrollController = ScrollController();
   final List<Map<String, dynamic>> _messages = [];
   bool _isLoading = false;
+  String _streamStatus = '';
+  List<String> _followUpSuggestions = const [];
 
   late stt.SpeechToText _speech;
   bool _isListening = false;
@@ -227,45 +229,89 @@ class _AiChatPageState extends State<AiChatPage> {
     final historyPayload = _buildHistoryPayload();
 
     _controller.clear();
+    final assistantIndex = _messages.length + 1;
     setState(() {
       _messages.add({
         'role': 'user',
         'text': text,
         'time': DateTime.now(),
       });
+      _messages.add({
+        'role': 'assistant',
+        'text': '',
+        'streaming': true,
+        'offline': false,
+        'time': DateTime.now(),
+      });
+      _followUpSuggestions = const [];
+      _streamStatus = 'Bé Mầm đang kết nối...';
       _isLoading = true;
     });
     _scrollToBottom();
 
     try {
       final store = AppStateStore();
-      final reply = await ApiService().sendAiChatMessage(
+      var streamedBuffer = '';
+      var completed = false;
+      await for (final ev in ApiService().streamAiChatMessage(
         text,
         history: historyPayload,
         activeFarmId: store.activeFarmId,
         activePlantId: store.activePlantId,
-      );
-      if (mounted) {
-        setState(() {
-          _messages.add({
-            'role': 'assistant',
-            'text': reply ??
-                'Dạ Bé Mầm đang bận một chút, Bác vui lòng hỏi lại sau ít giây nhé!',
-            'time': DateTime.now(),
+      )) {
+        if (!mounted) return;
+        if (ev.type == 'status') {
+          setState(() => _streamStatus = ev.statusLabel ?? 'Bé Mầm đang suy nghĩ...');
+        } else if (ev.type == 'delta') {
+          streamedBuffer += ev.text;
+          setState(() {
+            _messages[assistantIndex]['text'] = streamedBuffer;
           });
+          _scrollToBottom();
+        } else if (ev.type == 'done') {
+          completed = true;
+          final finalReply = ev.text.trim().isNotEmpty ? ev.text : streamedBuffer;
+          setState(() {
+            _messages[assistantIndex]['text'] = finalReply.isNotEmpty
+                ? finalReply
+                : 'Dạ Bé Mầm đang bận một chút, Bác vui lòng hỏi lại sau ít giây nhé!';
+            _messages[assistantIndex]['streaming'] = false;
+            _messages[assistantIndex]['offline'] = ev.offlineMode;
+            _followUpSuggestions = ev.followUpSuggestions;
+            _streamStatus = '';
+            _isLoading = false;
+          });
+          _scrollToBottom();
+        } else if (ev.type == 'error') {
+          completed = true;
+          setState(() {
+            _messages[assistantIndex]['text'] = streamedBuffer.isNotEmpty
+                ? streamedBuffer
+                : '⚠️ Không thể kết nối tới máy chủ AI. Bác vui lòng kiểm tra kết nối mạng nhé!';
+            _messages[assistantIndex]['streaming'] = false;
+            _streamStatus = '';
+            _isLoading = false;
+          });
+        }
+      }
+      if (!completed && mounted) {
+        setState(() {
+          _messages[assistantIndex]['streaming'] = false;
+          if ((_messages[assistantIndex]['text'] as String).isEmpty) {
+            _messages[assistantIndex]['text'] =
+                'Dạ Bé Mầm đã nhận được câu hỏi của Bác ạ!';
+          }
+          _streamStatus = '';
           _isLoading = false;
         });
-        _scrollToBottom();
       }
     } catch (e) {
       if (mounted) {
         setState(() {
-          _messages.add({
-            'role': 'assistant',
-            'text':
-                '⚠️ Không thể kết nối tới máy chủ AI. Bác vui lòng kiểm tra kết nối mạng nhé!',
-            'time': DateTime.now(),
-          });
+          _messages[assistantIndex]['text'] =
+              '⚠️ Không thể kết nối tới máy chủ AI. Bác vui lòng kiểm tra kết nối mạng nhé!';
+          _messages[assistantIndex]['streaming'] = false;
+          _streamStatus = '';
           _isLoading = false;
         });
         _scrollToBottom();
@@ -322,18 +368,22 @@ class _AiChatPageState extends State<AiChatPage> {
               ),
             ),
             const SizedBox(width: 10),
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: const [
-                Text(
-                  'Bé Mầm AI AgTech',
-                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
-                ),
-                Text(
-                  'Trợ lý Nông nghiệp Thông minh',
-                  style: TextStyle(fontSize: 11, color: Color(0xFF64748B)),
-                ),
-              ],
+            const Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Bé Mầm AI AgTech',
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                  ),
+                  Text(
+                    'Trợ lý Nông nghiệp Thông minh',
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(fontSize: 11, color: Color(0xFF64748B)),
+                  ),
+                ],
+              ),
             ),
           ],
         ),
@@ -359,8 +409,8 @@ class _AiChatPageState extends State<AiChatPage> {
         child: Column(
           children: [
             Container(
-              height: 44,
-              margin: const EdgeInsets.symmetric(vertical: 6),
+              height: 54,
+              margin: const EdgeInsets.symmetric(vertical: 4),
               child: ListView.separated(
                 padding: const EdgeInsets.symmetric(horizontal: 12),
                 scrollDirection: Axis.horizontal,
@@ -368,20 +418,25 @@ class _AiChatPageState extends State<AiChatPage> {
                 separatorBuilder: (_, __) => const SizedBox(width: 8),
                 itemBuilder: (context, index) {
                   final s = _quickSuggestions[index];
-                  return ActionChip(
-                    label: Text(
-                      s,
-                      style: const TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w500,
+                  return ConstrainedBox(
+                    constraints: const BoxConstraints(minHeight: 48),
+                    child: ActionChip(
+                      materialTapTargetSize: MaterialTapTargetSize.padded,
+                      label: Text(
+                        s,
+                        style: const TextStyle(
+                          fontSize: 12,
+                          color: Color(0xFF0F172A),
+                          fontWeight: FontWeight.w600,
+                        ),
                       ),
+                      backgroundColor: Colors.white,
+                      side: const BorderSide(
+                        color: Color(0xFF059669),
+                        width: 1.0,
+                      ),
+                      onPressed: () => _sendMessage(s),
                     ),
-                    backgroundColor: Colors.white,
-                    side: const BorderSide(
-                      color: Color(0xFF10B981),
-                      width: 0.8,
-                    ),
-                    onPressed: () => _sendMessage(s),
                   );
                 },
               ),
@@ -489,6 +544,44 @@ class _AiChatPageState extends State<AiChatPage> {
               ),
             ),
 
+            if (_followUpSuggestions.isNotEmpty && !_isLoading)
+              Container(
+                key: const Key('ai_followup_chips_bar'),
+                width: double.infinity,
+                padding: const EdgeInsets.fromLTRB(12, 6, 12, 6),
+                color: const Color(0xFFF8FAFC),
+                child: Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: _followUpSuggestions.take(3).map((label) {
+                    return ConstrainedBox(
+                      constraints: const BoxConstraints(minHeight: 48),
+                      child: OutlinedButton(
+                        style: OutlinedButton.styleFrom(
+                          minimumSize: const Size(48, 48),
+                          backgroundColor: Colors.white,
+                          foregroundColor: const Color(0xFF0F172A),
+                          side: const BorderSide(color: Color(0xFF059669), width: 1.1),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                        ),
+                        onPressed: () => _sendMessage(label),
+                        child: Text(
+                          label,
+                          style: const TextStyle(
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w600,
+                            color: Color(0xFF0F172A),
+                          ),
+                        ),
+                      ),
+                    );
+                  }).toList(),
+                ),
+              ),
+
             if (_isLoading)
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
@@ -504,12 +597,17 @@ class _AiChatPageState extends State<AiChatPage> {
                       ),
                     ),
                     const SizedBox(width: 10),
-                    Text(
-                      'Bé Mầm đang phân tích & tra cứu tài liệu...',
-                      style: TextStyle(
-                        fontSize: 12,
-                        color: AppTheme.textMuted,
-                        fontStyle: FontStyle.italic,
+                    Expanded(
+                      child: Text(
+                        _streamStatus.isNotEmpty
+                            ? _streamStatus
+                            : 'Bé Mầm đang phân tích & tra cứu tài liệu...',
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: AppTheme.textMuted,
+                          fontStyle: FontStyle.italic,
+                        ),
+                        overflow: TextOverflow.ellipsis,
                       ),
                     ),
                   ],

@@ -9,7 +9,8 @@ describe('Suite 27: ISO Master Upgrade — Schema, Offline Tx Sync, RBAC UX, Rep
     const mig016 = fs.readFileSync(path.join(rootDir, 'backend/db/migrations/016_iso_schema_parity_and_perf.sql'), 'utf8');
     const mig008 = fs.readFileSync(path.join(rootDir, 'backend/db/migrations/008_utf8_and_hashchain_optimization.sql'), 'utf8');
     const initJs = fs.readFileSync(path.join(rootDir, 'backend/db/init.js'), 'utf8');
-    const farmsJs = fs.readFileSync(path.join(rootDir, 'backend/routes/farms.js'), 'utf8');
+    const farmsSvcDir = path.join(rootDir, 'backend/services/farms');
+    const farmsJs = fs.readFileSync(path.join(rootDir, 'backend/routes/farms.js'), 'utf8') + '\n' + fs.readdirSync(farmsSvcDir).filter(f => f.endsWith('.js')).map(f => fs.readFileSync(path.join(farmsSvcDir, f), 'utf8')).join('\n');
 
     assert.ok(mig016.startsWith('-- +migrate Up'), 'Migration 016 header missing');
     assert.ok(mig016.includes('idx_plant_logs_client_uuid_uniq'), 'client_uuid unique index missing in Migration 016');
@@ -21,7 +22,8 @@ describe('Suite 27: ISO Master Upgrade — Schema, Offline Tx Sync, RBAC UX, Rep
   });
 
   test('27.2 [ISO-02] Transactional /offline-batch-sync, SAVEPOINT, PHI/Expiry gate & Web/Mobile parity', () => {
-    const mediaLogsJs = fs.readFileSync(path.join(rootDir, 'backend/routes/plants/media-logs.routes.js'), 'utf8');
+    const plantsSvcDir = path.join(rootDir, 'backend/services/plants');
+    const mediaLogsJs = fs.readFileSync(path.join(rootDir, 'backend/routes/plants/media-logs.routes.js'), 'utf8') + '\n' + fs.readdirSync(plantsSvcDir).filter(f => f.endsWith('.js')).map(f => fs.readFileSync(path.join(plantsSvcDir, f), 'utf8')).join('\n');
     const offlineSyncJs = fs.readFileSync(path.join(rootDir, 'frontend/user/js/core/offline-sync.js'), 'utf8');
     const apiJs = fs.readFileSync(path.join(rootDir, 'frontend/user/js/core/api.js'), 'utf8');
     const mobileSyncDart = fs.readFileSync(path.join(rootDir, 'mobile_app/lib/services/offline_sync_service.dart'), 'utf8');
@@ -59,9 +61,10 @@ describe('Suite 27: ISO Master Upgrade — Schema, Offline Tx Sync, RBAC UX, Rep
 
   test('27.4 [ISO-04] Report Query Engine, route ordering, active_ingredient propagation & public hashes', async () => {
     const reportSvc = require('../../services/reportQueryService');
-    const coreSrc = fs.readFileSync(path.join(rootDir, 'backend/routes/plants/core.routes.js'), 'utf8');
+    const readSvc = (d) => fs.readdirSync(d).filter(f => f.endsWith('.js')).map(f => fs.readFileSync(path.join(d, f), 'utf8')).join('\n');
+    const coreSrc = fs.readFileSync(path.join(rootDir, 'backend/routes/plants/core.routes.js'), 'utf8') + '\n' + readSvc(path.join(rootDir, 'backend/services/plants'));
     const publicSrc = fs.readFileSync(path.join(rootDir, 'backend/routes/plants/public.routes.js'), 'utf8');
-    const farmsSrc = fs.readFileSync(path.join(rootDir, 'backend/routes/farms.js'), 'utf8');
+    const farmsSrc = fs.readFileSync(path.join(rootDir, 'backend/routes/farms.js'), 'utf8') + '\n' + readSvc(path.join(rootDir, 'backend/services/farms'));
 
     const q = reportSvc.resolveReportDateRange({ period: 'quarter', year: 2026, quarter: 3 });
     assert.strictEqual(q.date_from, '2026-07-01');
@@ -117,7 +120,8 @@ describe('Suite 27: ISO Master Upgrade — Schema, Offline Tx Sync, RBAC UX, Rep
     const authMiddlewareSrc = fs.readFileSync(path.join(rootDir, 'backend/middleware/auth.js'), 'utf8');
     const analyticsSrc = fs.readFileSync(path.join(rootDir, 'backend/routes/analytics.js'), 'utf8');
     const singleflightSrc = fs.readFileSync(path.join(rootDir, 'backend/services/singleflight.js'), 'utf8');
-    const coreSrc = fs.readFileSync(path.join(rootDir, 'backend/routes/plants/core.routes.js'), 'utf8');
+    const plantsSvcDir = path.join(rootDir, 'backend/services/plants');
+    const coreSrc = fs.readFileSync(path.join(rootDir, 'backend/routes/plants/core.routes.js'), 'utf8') + '\n' + fs.readdirSync(plantsSvcDir).filter(f => f.endsWith('.js')).map(f => fs.readFileSync(path.join(plantsSvcDir, f), 'utf8')).join('\n');
 
     assert.ok(authMiddlewareSrc.includes('shouldPingUserActive'), 'Auth active-ping throttle missing');
     assert.strictEqual((analyticsSrc.match(/singleflight\.do\(/g) || []).length, 4, 'All 4 BI endpoints must use singleflight.do');

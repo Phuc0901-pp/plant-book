@@ -183,8 +183,9 @@ describe('Suite 2: Farms Management, GIS Spatial Algorithms & VietGAP PUC Code',
   it('2.8 Should prevent duplicate farms fan-out when multiple sub-users share farm_id', () => {
     const fs = require('fs');
     const path = require('path');
-    const farmsSrc = fs.readFileSync(path.join(__dirname, '../../routes/farms.js'), 'utf8');
-    const plantsSrc = fs.readFileSync(path.join(__dirname, '../../routes/plants/core.routes.js'), 'utf8');
+    const readDir = (d) => fs.readdirSync(d).filter(f => f.endsWith('.js')).map(f => fs.readFileSync(path.join(d, f), 'utf8')).join('\n');
+    const farmsSrc = fs.readFileSync(path.join(__dirname, '../../routes/farms.js'), 'utf8') + '\n' + readDir(path.join(__dirname, '../../services/farms'));
+    const plantsSrc = fs.readFileSync(path.join(__dirname, '../../routes/plants/core.routes.js'), 'utf8') + '\n' + readDir(path.join(__dirname, '../../services/plants'));
     const usersSrc = fs.readFileSync(path.join(__dirname, '../../routes/users.js'), 'utf8');
 
     expect(/LEFT\s+JOIN\s+users\s+u_assigned/i.test(farmsSrc)).toBe(false);

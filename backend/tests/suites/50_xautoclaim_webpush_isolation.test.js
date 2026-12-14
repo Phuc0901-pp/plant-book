@@ -147,7 +147,8 @@ describe('Suite 50: Redis Stream XAUTOCLAIM, Web Push VAPID & Strict User/Admin 
 
   it('50.4 [AUTH-PB-TOKEN] Syncs pb_token key across sub.html, sub-gateway.js & api.js and wires VAPID UI helper', () => {
     const subHtml = fs.readFileSync(path.join(rootDir, 'frontend/public/sub.html'), 'utf8');
-    const subGateway = fs.readFileSync(path.join(rootDir, 'frontend/public/js/sub-gateway.js'), 'utf8');
+    const subModDir = path.join(rootDir, 'frontend/public/js/modules/sub-gateway');
+    const subGateway = fs.readFileSync(path.join(rootDir, 'frontend/public/js/sub-gateway.js'), 'utf8') + '\n' + fs.readdirSync(subModDir).filter(f => f.endsWith('.js')).map(f => fs.readFileSync(path.join(subModDir, f), 'utf8')).join('\n');
     const apiJs = fs.readFileSync(path.join(rootDir, 'frontend/user/js/core/api.js'), 'utf8');
     const userNotifJs = fs.readFileSync(path.join(rootDir, 'frontend/user/js/modules/notifications.js'), 'utf8');
     const notifRoutes = fs.readFileSync(path.join(backendDir, 'routes/notifications.js'), 'utf8');

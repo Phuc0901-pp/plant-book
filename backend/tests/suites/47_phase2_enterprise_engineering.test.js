@@ -83,7 +83,8 @@ describe('Suite 47: Phase 2 Enterprise Engineering (Design System, NAS Offline, 
     expect(dispatcher.isWithinQuietHours(vnNightPref, new Date('2026-11-26T03:00:00.000Z'))).toBe(false);
 
     const helpersSrc = fs.readFileSync(path.join(backendDir, 'routes/plants/helpers.js'), 'utf8');
-    const farmsSrc = fs.readFileSync(path.join(backendDir, 'routes/farms.js'), 'utf8');
+    const farmsSvcDir = path.join(backendDir, 'services/farms');
+    const farmsSrc = fs.readFileSync(path.join(backendDir, 'routes/farms.js'), 'utf8') + '\n' + fs.readdirSync(farmsSvcDir).filter(f => f.endsWith('.js')).map(f => fs.readFileSync(path.join(farmsSvcDir, f), 'utf8')).join('\n');
     const authSrc = fs.readFileSync(path.join(backendDir, 'routes/auth.js'), 'utf8');
     const pullSrc = fs.readFileSync(path.join(backendDir, 'services/iotPullService.js'), 'utf8');
 

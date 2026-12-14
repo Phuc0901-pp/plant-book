@@ -36,7 +36,8 @@ describe('Suite 46: Phase 1 Enterprise Hardening (OWASP P0, DR Streaming, PII Bl
   });
 
   it('46.3 [P0-RBAC] Enforces auditor_readonly guard on plant batch-range, gps update & reorder-by-gps', () => {
-    const coreSrc = fs.readFileSync(path.join(backendDir, 'routes/plants/core.routes.js'), 'utf8');
+    const plantsSvcDir = path.join(backendDir, 'services/plants');
+    const coreSrc = fs.readFileSync(path.join(backendDir, 'routes/plants/core.routes.js'), 'utf8') + '\n' + fs.readdirSync(plantsSvcDir).filter(f => f.endsWith('.js')).map(f => fs.readFileSync(path.join(plantsSvcDir, f), 'utf8')).join('\n');
     const matches = coreSrc.match(/AUDITOR_READONLY/g) || [];
     expect(matches.length >= 3).toBe(true);
   });

@@ -55,7 +55,8 @@ describe('Suite 49: Phase 4 Over-9.0 Excellence (Offline Icon Consolidation, rAF
     expect(synCompose).toContain('init-nas-roles.sql:/docker-entrypoint-initdb.d/02_roles.sql:ro');
     expect(nasCompose).toContain('init-nas-roles.sql:/docker-entrypoint-initdb.d/02_roles.sql:ro');
 
-    const suppliesSrc = fs.readFileSync(path.join(backendDir, 'routes/supplies.js'), 'utf8');
+    const supSvcDir = path.join(backendDir, 'services/supplies');
+    const suppliesSrc = fs.readFileSync(path.join(backendDir, 'routes/supplies.js'), 'utf8') + '\n' + fs.readdirSync(supSvcDir).filter(f => f.endsWith('.js')).map(f => fs.readFileSync(path.join(supSvcDir, f), 'utf8')).join('\n');
     expect(suppliesSrc).toContain('SELECT * FROM supplies WHERE id = $1 FOR UPDATE');
     expect(suppliesSrc).toContain("await client.query('COMMIT')");
   });

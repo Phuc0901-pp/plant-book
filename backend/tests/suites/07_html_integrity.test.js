@@ -190,8 +190,9 @@ describe('Suite 7: HTML Template Compilation, Tag Balance & Critical DOM IDs Ver
     expect(fs.existsSync(subHtmlPath)).toBe(true);
     expect(fs.existsSync(subJsPath)).toBe(true);
 
+    const subModDir = path.join(__dirname, '../../../frontend/public/js/modules/sub-gateway');
     const subHtml = fs.readFileSync(subHtmlPath, 'utf8');
-    const subJs = fs.readFileSync(subJsPath, 'utf8');
+    const subJs = fs.readFileSync(subJsPath, 'utf8') + '\n' + fs.readdirSync(subModDir).filter(f => f.endsWith('.js')).map(f => fs.readFileSync(path.join(subModDir, f), 'utf8')).join('\n');
 
     const requiredIds = [
       'btn-opt-existing',
@@ -218,8 +219,9 @@ describe('Suite 7: HTML Template Compilation, Tag Balance & Critical DOM IDs Ver
   it('7.9 Should verify sub.html forms prevent native GET reload and wire direct handler dispatchers', () => {
     const subHtmlPath = path.join(__dirname, '../../../frontend/public/sub.html');
     const subJsPath = path.join(__dirname, '../../../frontend/public/js/sub-gateway.js');
+    const subModDir = path.join(__dirname, '../../../frontend/public/js/modules/sub-gateway');
     const subHtml = fs.readFileSync(subHtmlPath, 'utf8');
-    const subJs = fs.readFileSync(subJsPath, 'utf8');
+    const subJs = fs.readFileSync(subJsPath, 'utf8') + '\n' + fs.readdirSync(subModDir).filter(f => f.endsWith('.js')).map(f => fs.readFileSync(path.join(subModDir, f), 'utf8')).join('\n');
 
     expect(subHtml.includes('action="javascript:void(0);"') || subHtml.includes("action='javascript:void(0);'")).toBe(true);
     expect(subHtml.includes('handleSubLoginSubmit')).toBe(true);

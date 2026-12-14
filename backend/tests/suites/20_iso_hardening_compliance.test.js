@@ -74,10 +74,11 @@ describe('Suite 20: Migration 009 Enterprise ISO Hardening & Security Compliance
   });
 
   it('20.6 Backend Routes: Should handle Append-Only (403) and RESTRICT FK (409 / 23503) cleanly', () => {
+    const readSvc = (d) => fs.readdirSync(d).filter(f => f.endsWith('.js')).map(f => fs.readFileSync(path.join(d, f), 'utf8')).join('\n');
     const historyJs = fs.readFileSync(path.join(rootDir, 'backend/routes/history.js'), 'utf8');
-    const suppliesJs = fs.readFileSync(path.join(rootDir, 'backend/routes/supplies.js'), 'utf8');
+    const suppliesJs = fs.readFileSync(path.join(rootDir, 'backend/routes/supplies.js'), 'utf8') + '\n' + readSvc(path.join(rootDir, 'backend/services/supplies'));
     const usersJs = fs.readFileSync(path.join(rootDir, 'backend/routes/users.js'), 'utf8');
-    const farmsJs = fs.readFileSync(path.join(rootDir, 'backend/routes/farms.js'), 'utf8');
+    const farmsJs = fs.readFileSync(path.join(rootDir, 'backend/routes/farms.js'), 'utf8') + '\n' + readSvc(path.join(rootDir, 'backend/services/farms'));
 
     expect(historyJs.includes('status(403)')).toBe(true);
     expect(historyJs.includes('Append-Only')).toBe(true);

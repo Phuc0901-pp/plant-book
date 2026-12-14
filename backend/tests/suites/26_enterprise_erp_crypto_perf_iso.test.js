@@ -80,8 +80,9 @@ describe('Suite 26: Enterprise Agri-ERP, Zero-Trust Crypto, WMS, PHI, IoT & Ops 
   }
 
   it('26.1 [ERP-SUB-01] Sub-account real-time batch care attribution, LATERAL latest care & supply tracking', async () => {
-    const coreSrc = fs.readFileSync(path.join(backendDir, 'routes/plants/core.routes.js'), 'utf8');
-    const suppliesSrc = fs.readFileSync(path.join(backendDir, 'routes/supplies.js'), 'utf8');
+    const readSvc = (d) => fs.readdirSync(d).filter(f => f.endsWith('.js')).map(f => fs.readFileSync(path.join(d, f), 'utf8')).join('\n');
+    const coreSrc = fs.readFileSync(path.join(backendDir, 'routes/plants/core.routes.js'), 'utf8') + '\n' + readSvc(path.join(backendDir, 'services/plants'));
+    const suppliesSrc = fs.readFileSync(path.join(backendDir, 'routes/supplies.js'), 'utf8') + '\n' + readSvc(path.join(backendDir, 'services/supplies'));
     expect(coreSrc.includes('LEFT JOIN LATERAL')).toBe(true);
     expect(coreSrc.includes('last_care_operator')).toBe(true);
     expect(suppliesSrc.includes('updated_by_name')).toBe(true);
@@ -359,7 +360,8 @@ describe('Suite 26: Enterprise Agri-ERP, Zero-Trust Crypto, WMS, PHI, IoT & Ops 
 
     const usersJs = fs.readFileSync(path.join(rootDir, 'frontend/admin/js/users.js'), 'utf8');
     const notifJs = fs.readFileSync(path.join(rootDir, 'frontend/user/js/modules/notifications.js'), 'utf8');
-    const subJs = fs.readFileSync(path.join(rootDir, 'frontend/public/js/sub-gateway.js'), 'utf8');
+    const subModDir = path.join(rootDir, 'frontend/public/js/modules/sub-gateway');
+    const subJs = fs.readFileSync(path.join(rootDir, 'frontend/public/js/sub-gateway.js'), 'utf8') + '\n' + fs.readdirSync(subModDir).filter(f => f.endsWith('.js')).map(f => fs.readFileSync(path.join(subModDir, f), 'utf8')).join('\n');
     const biJs = fs.readFileSync(path.join(rootDir, 'frontend/public/js/bi-analytics-widget.js'), 'utf8');
     const logsJs = fs.readFileSync(path.join(rootDir, 'frontend/user/js/modules/logs.js'), 'utf8');
 

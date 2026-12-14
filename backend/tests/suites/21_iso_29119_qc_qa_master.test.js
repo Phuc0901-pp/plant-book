@@ -79,11 +79,12 @@ describe('Suite 21: ISO/IEC 29119 & ISO/IEC 25010 Enterprise QC/QA Master Suite'
   });
 
   it('21.6 [QA][OP-API-02] farms.js, supplies.js, users.js contain zero unguarded DELETE FROM data_audit_logs in transactions and handle 23503 -> 409', () => {
-    const farmsCode = fs.readFileSync(path.join(rootDir, 'backend/routes/farms.js'), 'utf8');
-    const suppliesCode = fs.readFileSync(path.join(rootDir, 'backend/routes/supplies.js'), 'utf8');
+    const farmsCode = fs.readFileSync(path.join(rootDir, 'backend/services/farms/farms-delete.service.js'), 'utf8') + '\n' + fs.readFileSync(path.join(rootDir, 'backend/services/farms/farms-hard-delete.service.js'), 'utf8');
+    const supDir = path.join(rootDir, 'backend/services/supplies');
+    const suppliesCode = fs.readFileSync(path.join(rootDir, 'backend/routes/supplies.js'), 'utf8') + '\n' + fs.readdirSync(supDir).filter(f => f.endsWith('.js')).map(f => fs.readFileSync(path.join(supDir, f), 'utf8')).join('\n');
     const usersCode = fs.readFileSync(path.join(rootDir, 'backend/routes/users.js'), 'utf8');
 
-    const hdStart = farmsCode.indexOf('if (isHardDelete)');
+    const hdStart = farmsCode.indexOf('async function performHardDelete');
     const hdEnd = farmsCode.indexOf("await client.query('COMMIT')", hdStart);
     const hardDeleteSection = farmsCode.slice(hdStart, hdEnd);
     expect(hardDeleteSection.includes('DELETE FROM data_audit_logs')).toBe(false);
